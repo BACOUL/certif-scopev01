@@ -19,7 +19,7 @@ export default function SupplierSheet2026InfoPage() {
   return (
     <section className="mx-auto max-w-7xl px-6 py-10 md:px-8 md:py-16">
       <div className="max-w-4xl">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]/70">Certif-Scope · évolution de l'offre</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]/70">Certif-Scope · indicateurs européens B3</p>
         <h1 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
           Bilan carbone simplifié : énergie et émissions
         </h1>
@@ -43,10 +43,7 @@ export default function SupplierSheet2026InfoPage() {
           <strong className="text-[#0B3A63]">Simulation gratuite — aucun achat disponible.</strong>
           <p className="mt-2 text-sm leading-relaxed text-[#475569]">
             Rapport à 89 € envisagé, sans abonnement.
-            Un moteur de calcul est désormais intégré en simulation gratuite.
-            Les facteurs d'émission, les droits de réutilisation, les PDF,
-            les paiements et les droits des anciens clients doivent encore être
-            validés avant toute vente.
+            La simulation gratuite permet d’estimer vos indicateurs. La délivrance du rapport reste soumise à la validation de la méthode et du service.
           </p>
         </div>
       </div>

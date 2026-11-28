@@ -34,8 +34,7 @@ export default function ProductPageFR() {
   return (
     <section id="product" className="mx-auto max-w-7xl px-6 py-8 md:px-8 md:py-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-        "@context": "https://schema.org", "@type": "Service", name: "Attestation CO₂e indicative Certif-Scope",
-        offers: { "@type": "Offer", priceCurrency: "EUR", price: "89", url: "https://www.certif-scope.com/fr/pricing/" }
+        "@context": "https://schema.org", "@type": "Service", name: "Bilan carbone simplifié Certif-Scope"
       }) }} />
       <header className="max-w-3xl">
         <h1 className="text-3xl font-extrabold text-[#0B3A63] md:text-4xl">Votre rapport de bilan carbone simplifié</h1>

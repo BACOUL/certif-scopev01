@@ -6,7 +6,7 @@ import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 export const metadata: Metadata = {
   title: "Simulation gratuite — bilan carbone simplifié | Certif-Scope",
   description:
-    "Simulez les consommations d’énergie et émissions des scopes 1 et 2. Version de travail de la Déclaration carbone, sans commande ni paiement ; droits historiques préservés.",
+    "Simulez les consommations d’énergie et émissions des scopes 1 et 2. Simulation gratuite du bilan carbone simplifié, sans compte ni paiement.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/generate/",
     languages: {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Simulation gratuite — bilan carbone simplifié | Certif-Scope",
     description:
-      "Calcul indicatif énergie, scopes 1 et 2 ; parcours historique préservé pendant la préparation de la Déclaration carbone.",
+      "Estimation gratuite de l’énergie et des émissions des scopes 1 et 2.",
     url: "https://www.certif-scope.com/fr/generate/",
     siteName: "Certif-Scope",
     type: "website",

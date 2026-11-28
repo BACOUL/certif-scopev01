@@ -75,6 +75,13 @@ try {
   const legacy=await request("/fr/support/document-existant/");
   assert.equal(legacy.status,200);
   assert.ok((await legacy.text()).includes("Assistance pour les documents existants"));
+  const oldMethod=await request("/fr/support/document-existant/methode/");
+  assert.equal(oldMethod.status,200);
+  assert.ok((await oldMethod.text()).includes("Méthode des documents déjà délivrés"));
+  const visual=await request("/bilan-carbone-preview-fr.svg");
+  assert.equal(visual.status,200);
+  assert.ok((await visual.text()).includes("ILLUSTRATION"));
+  for(const path of ["/fr/product/methodology/","/fr/product/compliance/","/fr/contact/"]){const response=await request(path);assert.equal(response.status,200,path);}
   const supplier = await request("/fr/fiche-carbone-fournisseur/");
   assert.equal(supplier.status, 200, "New supplier information route missing");
   const supplierHtml = await supplier.text();
