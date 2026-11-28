@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calculate, type Calculation } from "@/lib/carbon/calculate";
 import { simulationCsv } from "@/lib/carbon/export";
 import { assessmentSchema } from "@/lib/carbon/schema";
@@ -16,7 +16,9 @@ import {
 } from "@/lib/carbon/factors";
 
 type SourceStatus = "known" | "not_applicable" | "unknown";
-type SourceMap = Record<Category, SourceStatus>;
+type DraftSourceStatus = SourceStatus | "unreviewed";
+type SourceMap = Record<Category, DraftSourceStatus>;
+const COMMON_SOURCES: readonly Category[] = ["electricity","gas","diesel_b7","petrol_e10","other_fuels"];
 type Quality = "invoice" | "estimate" | "declaration";
 type InputLine = {
   id: string;
@@ -72,6 +74,13 @@ function downloadSimulationCsv(result: Calculation) {
 }
 
 export default function SupplierPreviewForm() {
+  const [step,setStep]=useState<1|2|3>(1);
+  const firstRender=useRef(true);
+  useEffect(()=>{
+    if(firstRender.current){firstRender.current=false;return;}
+    document.getElementById("carbon-step-heading")?.focus({preventScroll:true});
+    document.getElementById("simulation-fournisseur")?.scrollIntoView({block:"start"});
+  },[step]);
   const [profile, setProfile] = useState({
     company: "",
     identifier: "",
@@ -82,7 +91,7 @@ export default function SupplierPreviewForm() {
     exclusions: "",
   });
   const [sources, setSources] = useState<SourceMap>(
-    () => Object.fromEntries(CATEGORIES.map((key) => [key, "unknown"])) as SourceMap,
+    () => Object.fromEntries(CATEGORIES.map((key) => [key, "unreviewed"])) as SourceMap,
   );
   const [lines, setLines] = useState<InputLine[]>([]);
   const [geographyConfirmed,setGeographyConfirmed]=useState(false);
@@ -103,7 +112,7 @@ export default function SupplierPreviewForm() {
     setError("");
   }
 
-  function editSource(key: Category, status: SourceStatus) {
+  function editSource(key: Category, status: DraftSourceStatus) {
     setSources((old) => ({ ...old, [key]: status }));
     if(key==="processes" && status!=="known")setProcesses([]);
     if(key==="purchased_heat" && status!=="known")setThermal([]);
@@ -128,6 +137,7 @@ export default function SupplierPreviewForm() {
 
   function calculatePreview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(step===1){setError("");setStep(2);return;}
     if(!geographyConfirmed){setError("Périmètre géographique non couvert ou non confirmé.");setResult(null);return;}
     setError("");
     setResult(null);
@@ -141,7 +151,7 @@ export default function SupplierPreviewForm() {
         ...profile,
         locale: "fr",
         country: "FR",
-        sources,
+        sources: Object.fromEntries(CATEGORIES.map(k=>[k,sources[k]==="unreviewed"?"unknown":sources[k]])),
         confirmed,
         geography: geographyConfirmed?REVIEW_GEOGRAPHY:undefined,
         processEmissions: processes.map(a=>({...a,grossTCO2e:a.grossTCO2e.trim()===""?NaN:Number(a.grossTCO2e)})),
@@ -166,24 +176,36 @@ export default function SupplierPreviewForm() {
         throw new Error((issue.path.join(".") || "Données") + " : " + issue.message);
       }
       setResult(calculate(validation.data));
-      document.getElementById("resultats-simulation-fournisseur")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setStep(3);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "La simulation a échoué.");
     }
   }
 
   const eligibility = result ? evaluateLaunch(result) : null;
+  const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
+  const sourceControl=(key:Category)=>(
+    <label key={key} className={labelClass}>
+      {SOURCE_LABELS[key]}
+      <select data-source={key} value={sources[key]} className={fieldClass}
+        onChange={event=>editSource(key,event.target.value as DraftSourceStatus)}>
+        <option value="unreviewed">À examiner</option>
+        <option value="known">Concerné — données disponibles</option>
+        <option value="not_applicable">Non concerné</option>
+        <option value="unknown">Concerné ou incertain — données inconnues</option>
+      </select>
+    </label>
+  );
 
   return (
     <div id="simulation-fournisseur" className="scroll-mt-28">
       <div className="mb-7 rounded-[26px] border border-[#0B3A63]/15 bg-[#F8FAFC] p-5 md:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]">Simulation gratuite · aucune commande</p>
         <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63] md:text-3xl">
-          Préparer la future fiche carbone fournisseur
+          Calculer gratuitement mes émissions
         </h2>
         <p className="mt-3 leading-relaxed text-[#475569]">
-          Renseignez les consommations de votre entreprise pour obtenir un calcul
-          indicatif à partir du moteur de la PR nº 107, sans paiement ni création de dossier.
+          Renseignez les consommations de votre entreprise pour obtenir une simulation indicative de votre Déclaration carbone, sans paiement ni création de compte.
           La simulation s’exécute dans le navigateur : aucune donnée saisie ici n’est
           envoyée à une API de calcul ou d’achat.
         </p>
@@ -194,8 +216,12 @@ export default function SupplierPreviewForm() {
         </p>
       </div>
 
-      <form onSubmit={calculatePreview} className="space-y-7">
-        <fieldset className={panelClass}>
+      <ol aria-label="Progression de la simulation" className="mb-6 grid grid-cols-3 gap-2 text-sm">
+        {["Entreprise","Consommations","Résultats"].map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined} className={"rounded-xl border p-3 text-center "+(step===i+1?"border-[#0B3A63] bg-[#0B3A63] font-semibold text-white":"border-[#0B3A63]/15 text-[#475569]")}>{i+1}. {label}</li>)}
+      </ol>
+      <h2 id="carbon-step-heading" tabIndex={-1} className="mb-4 text-xl font-bold text-[#0B3A63]">{step===1?"Votre entreprise et son exercice":step===2?"Vos consommations et sources d’émissions":"Votre résultat gratuit"}</h2>
+      {step!==3 && <form onSubmit={calculatePreview} className="space-y-7">
+        {step===1 && <><fieldset className={panelClass}>
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">1. Entreprise et exercice</legend>
           <div className="grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Entreprise
@@ -220,6 +246,8 @@ export default function SupplierPreviewForm() {
               <input required maxLength={180} className={fieldClass} value={profile.declarant}
                 onChange={(event) => editProfile("declarant", event.target.value)} />
             </label>
+          </div>
+          <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Début de la période
               <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
                 onChange={(event) => editProfile("start", event.target.value)} />
@@ -228,43 +256,30 @@ export default function SupplierPreviewForm() {
               <input required type="date" min={profile.start} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.end}
                 onChange={(event) => editProfile("end", event.target.value)} />
             </label>
-          </div>
+          </div></details>
           <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Je confirme que les activités déclarées relèvent uniquement de la France métropolitaine continentale (hors Corse et outre-mer). Les activités à l’étranger ou hors de ce périmètre ne sont pas encore couvertes par ce prototype.</label>
           <label className={labelClass + " mt-5"}>Périmètre : sites, entités et véhicules concernés
             <input required maxLength={180} className={fieldClass} value={profile.boundary}
               onChange={(event) => editProfile("boundary", event.target.value)} />
           </label>
         </fieldset>
-
+        <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white">Continuer vers mes consommations</button>
+        </>}
+        {step===2 && <>
         <fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">2. Sources d’énergie et d’émissions</legend>
+          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
           <p className="mb-5 text-sm leading-relaxed text-[#475569]">
-            Choisissez un état pour chacune des neuf catégories. « Non concerné »
-            signifie réellement absent ; « inconnu » ne signifie jamais zéro.
-            Les catégories non encore prises en charge restent visibles et empêchent
-            de présenter la simulation comme un bilan complet.
+            Indiquez uniquement les sources qui concernent votre entreprise. Si vous ne connaissez pas une quantité, choisissez « données inconnues ». Les sources non examinées restent inconnues tant que vous n’avez pas confirmé leur absence.
           </p>
-          <div className="grid gap-4 md:grid-cols-2">
-            {CATEGORIES.map((key) => {
-              const supported = Boolean(firstSupportedKind(key)) || key==="purchased_heat" || key==="processes";
-              return (
-                <label key={key} className={labelClass}>
-                  {SOURCE_LABELS[key]}
-                  <select value={sources[key]} className={fieldClass}
-                    onChange={(event) => editSource(key, event.target.value as SourceStatus)}>
-                    <option value="unknown">Inconnu / à documenter</option>
-                    <option value="not_applicable">Non concerné</option>
-                    <option value="known">Concerné — données disponibles</option>
-                  </select>
-                  {!supported && (
-                    <span className="mt-1 block text-xs font-normal text-amber-800">
-                      Source non calculée actuellement : une source concernée rend le total incomplet.
-                    </span>
-                  )}
-                </label>
-              );
-            })}
-          </div>
+          <div className="grid gap-4 md:grid-cols-2">{COMMON_SOURCES.map(sourceControl)}</div>
+          <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4">
+            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres sources : fuites frigorigènes, chaleur achetée, procédés, autoproduction</summary>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceControl)}</div>
+          </details>
+          {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
+            <p className="mb-2">Sources non examinées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
+            <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Je confirme que ces sources non examinées sont toutes absentes</button>
+          </div>}
           <label className={labelClass + " mt-5"}>Exclusions éventuelles (à justifier)
             <textarea maxLength={600} rows={2} className={fieldClass}
               value={profile.exclusions}
@@ -273,7 +288,7 @@ export default function SupplierPreviewForm() {
         </fieldset>
 
         <fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">3. Consommations et justificatifs</legend>
+          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Consommations et justificatifs</legend>
           <p className="mb-4 text-sm text-[#475569]">
             Seules les sources prises en charge permettent une ligne de calcul.
             Pour le diesel et l’essence, le contenu énergétique en kWh PCI doit
@@ -309,7 +324,7 @@ export default function SupplierPreviewForm() {
                     {group === "gas" && (
                       <label className={labelClass}>Unité indiquée sur votre facture
                         <select className={fieldClass} value={line.kind}
-                          onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind })}>
+                          onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind, quantity:"",energyKwh:"",renewableEnergyKwh:"",evidence:"" })}>
                           <option value="gas_pcs">Gaz naturel PCS</option>
                           <option value="gas_pci">Gaz naturel PCI</option>
                         </select>
@@ -452,16 +467,18 @@ export default function SupplierPreviewForm() {
               l’absence de contrôle externe.
             </span>
           </label>
+          <button type="button" onClick={()=>{setConfirmed(false);setStep(1);setError("");}} className="mr-3 mt-5 min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Retour</button>
           <button type="submit"
             className="mt-5 min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white hover:bg-[#082C4B]">
             Calculer ma simulation gratuite
           </button>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         </div>
-      </form>
+        </>}
+      </form>}
 
       <section id="resultats-simulation-fournisseur" aria-live="polite" className="mt-8 scroll-mt-28">
-        {result && (
+        {step===3 && result && (
           <div className={panelClass}>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]">
               Simulation indicative · non commercialisable
@@ -500,6 +517,14 @@ export default function SupplierPreviewForm() {
                 </p>
               </div>
             </div>
+            {result.report.scopeShares && <div className="mt-5 rounded-xl border border-[#0B3A63]/15 p-5">
+              <h3 className="font-bold text-[#0B3A63]">Répartition des émissions déclarées</h3>
+              <div className="mt-3 flex h-4 overflow-hidden rounded-full bg-[#E2E8F0]" aria-hidden="true">
+                <div className="bg-[#0B3A63]" style={{width:result.report.scopeShares.scope1*100+"%"}}/>
+                <div className="bg-[#54A9C6]" style={{width:result.report.scopeShares.scope2*100+"%"}}/>
+              </div>
+              <p className="mt-2 text-sm text-[#475569]">Scope 1 : {fmt(result.report.scopeShares.scope1*100)} % · Scope 2 : {fmt(result.report.scopeShares.scope2*100)} %</p>
+            </div>}
             <div className="mt-5 rounded-xl border border-[#0B3A63]/15 p-5 text-sm text-[#475569]">
               <h3 className="font-bold text-[#0B3A63]">Énergie déclarée</h3>
               <p className="mt-2">
@@ -550,7 +575,8 @@ export default function SupplierPreviewForm() {
                 <p className="mt-2 font-semibold">Commande indisponible : version de travail non commercialisée.</p>
               </div>
             )}
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
               <button type="button" onClick={() => downloadSimulationCsv(result)}
                 className="min-h-12 rounded-xl border border-[#0B3A63] bg-white px-5 py-3 font-semibold text-[#0B3A63] hover:bg-[#F8FAFC]">
                 Télécharger le CSV de simulation (non signé)
