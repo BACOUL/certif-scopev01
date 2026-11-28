@@ -15,9 +15,9 @@ import Homepage from "@/components/international/Homepage";
 
 export const metadata: Metadata = {
   title:
-    "Données carbone fournisseur 2026 et attestation CO₂e | Certif-Scope",
+    "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
   description:
-    "Certif-Scope conserve son attestation CO₂e historique fondée sur les dépenses et prépare une fiche de données carbone fournisseur sur l’énergie et les émissions scopes 1 et 2. Nouvelle fiche non disponible à l’achat. Aucun document ne garantit à lui seul la conformité B3.",
+     "Calculez gratuitement votre bilan carbone simplifié : énergie, scopes 1 et 2, indicateurs B3 du cadre volontaire européen. Rapport à 89 € envisagé ; simulation en revue.",
   keywords: [
     "bilan carbone entreprise",
     "bilan carbone PME",
@@ -29,9 +29,9 @@ export const metadata: Metadata = {
     "indicateur CO2e",
     "screening ESG fournisseur",
     "VSME PME",
-    "GHG Protocol spend-based",
+    "GHG Protocol scopes 1 et 2",
     "références carbone PME",
-    "méthode spend-based carbone",
+    "méthode physique émissions carbone",
     "attestation carbone PME",
   ],
   alternates: {
@@ -41,9 +41,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     title:
-      "Données carbone fournisseur 2026 et attestation CO₂e | Certif-Scope",
+      "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
     description:
-      "Découvrir la future fiche de données carbone fournisseur (énergie, scopes 1 et 2) et l’attestation historique fondée sur les dépenses, avec leurs limites. Nouvelle fiche en préparation.",
+       "Simulation gratuite de vos consommations et émissions des scopes 1 et 2. Bilan carbone simplifié et limites méthodologiques.",
     url: "https://www.certif-scope.com/fr/",
     siteName: "Certif-Scope",
     locale: "fr_FR",
@@ -51,9 +51,9 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title:
-      "Données carbone fournisseur 2026 et attestation CO₂e | Certif-Scope",
+      "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
     description:
-      "Ancienne attestation CO₂e fondée sur les dépenses et future fiche de données carbone fournisseur — information sur les limites et la réglementation volontaire 2026.",
+       "Bilan carbone simplifié pour PME et TPE : énergie, scopes 1 et 2, cadre volontaire européen B3.",
   },
   robots: {
     index: true,
@@ -83,10 +83,10 @@ export default function HomeFR() {
   const jsonLdWebPage = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Données carbone fournisseur 2026 et attestation CO₂e | Certif-Scope",
+    name: "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
     url: pageUrl,
     description:
-      "Accueil France : présentation de l’attestation CO₂e historique fondée sur les dépenses et de la future fiche de données carbone fournisseur. Informations sur la norme volontaire européenne 2026/1560. Nouvelle fiche non commercialisée et sans garantie de conformité réglementaire.",
+       "Bilan carbone simplifié, simulation gratuite de l’énergie et des scopes 1 et 2, inspirée des indicateurs B3 de la norme volontaire européenne. Rapport non commercialisé dans cet aperçu.",
     isPartOf: {
       "@type": "WebSite",
       name: "Certif-Scope",
