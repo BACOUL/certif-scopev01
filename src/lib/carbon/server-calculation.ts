@@ -23,7 +23,7 @@ export function recalculateOnServer(raw:string){
  let input:unknown;
  try{input=JSON.parse(raw);}catch{throw new CarbonRequestError("INVALID_BODY");}
  const parsed=assessmentSchema.safeParse(input);
- if(!parsed.success)throw new CarbonRequestError("INVALID_ASSESSMENT");
+ if(!parsed.success || parsed.data.simulationOnly)throw new CarbonRequestError("INVALID_ASSESSMENT");
  if(parsed.data.geography!==REVIEW_GEOGRAPHY)throw new CarbonRequestError("GEOGRAPHY_REQUIRED");
  // The shared engine independently parses the strict schema again.
  // Reject semantic conflicts, and do not expose raw validation inputs.
