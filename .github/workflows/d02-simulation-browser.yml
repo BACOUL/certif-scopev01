@@ -1,0 +1,52 @@
+name: D02 - Simulation carbone en trois etapes
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - refonte/conserver-site-existant-20261114
+    paths:
+      - 'src/components/fr/SupplierPreviewForm.tsx'
+      - 'src/lib/carbon/**'
+      - 'scripts/d02-simulation-browser.cjs'
+      - '.github/workflows/d02-simulation-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build isolated review site
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
+      - name: Browser on loopback only
+        run: |
+          sudo unshare --net bash -c '
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --clear-groups env -i PATH="$PATH" HOME="$3" CHROMIUM_EXECUTABLE_PATH="$4" NEXT_TELEMETRY_DISABLED=1 bash -c "$5"
+          ' _ "$(id -u)" "$(id -g)" "$HOME" "$(command -v google-chrome)" '
+            set -eu
+            node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100 > /tmp/d02-next.log 2>&1 &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            for i in $(seq 1 40); do
+              if curl -fsS http://127.0.0.1:3100/fr/generate/ >/dev/null; then break; fi
+              sleep 1
+            done
+            node scripts/d02-simulation-browser.cjs
+          '
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d02-simulation-browser
+          path: artifacts/d02-simulation/
+          retention-days: 30
+          if-no-files-found: warn
