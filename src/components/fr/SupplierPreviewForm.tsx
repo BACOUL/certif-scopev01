@@ -137,7 +137,11 @@ export default function SupplierPreviewForm() {
 
   function calculatePreview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(step===1){setError("");setStep(2);return;}
+    if(step===1){
+      const check=assessmentSchema.safeParse({...profile,locale:"fr",country:"FR",geography:geographyConfirmed?REVIEW_GEOGRAPHY:undefined,sources:Object.fromEntries(CATEGORIES.map(k=>[k,"unknown"])),activities:[],confirmed:true});
+      if(!geographyConfirmed || !check.success){setError("Vérifiez les informations de l’entreprise, le périmètre et les dates de l’exercice.");return;}
+      setError("");setStep(2);return;
+    }
     if(!geographyConfirmed){setError("Périmètre géographique non couvert ou non confirmé.");setResult(null);return;}
     setError("");
     setResult(null);
@@ -247,7 +251,7 @@ export default function SupplierPreviewForm() {
                 onChange={(event) => editProfile("declarant", event.target.value)} />
             </label>
           </div>
-          <details className="mt-4"><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
+          <details className="mt-4" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Début de la période
               <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
                 onChange={(event) => editProfile("start", event.target.value)} />
@@ -263,6 +267,7 @@ export default function SupplierPreviewForm() {
               onChange={(event) => editProfile("boundary", event.target.value)} />
           </label>
         </fieldset>
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white">Continuer vers mes consommations</button>
         </>}
         {step===2 && <>
