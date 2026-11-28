@@ -5,9 +5,9 @@ import AssessmentForm from "./AssessmentForm";
 import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 
 export const metadata: Metadata = {
-  title: "Simulation carbone fournisseur et ancienne attestation | Certif-Scope",
+  title: "Simulation gratuite — Déclaration carbone | Certif-Scope",
   description:
-    "Simulez une fiche de données carbone énergie et scopes 1/2 avec facteurs historiques. Nouvelle fiche non vendue ; le formulaire de l’ancienne attestation demeure disponible aux clients historiques.",
+    "Simulez les consommations d’énergie et émissions des scopes 1 et 2. Version de travail de la Déclaration carbone, sans commande ni paiement ; droits historiques préservés.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/generate/",
     languages: {
@@ -18,9 +18,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Simulation fournisseur et attestation historique | Certif-Scope",
+    title: "Simulation gratuite — Déclaration carbone | Certif-Scope",
     description:
-      "Calcul indicatif énergie, scopes 1 et 2 sur le site existant ; ancienne attestation basée sur les dépenses préservée pour les clients historiques.",
+      "Calcul indicatif énergie, scopes 1 et 2 ; parcours historique préservé pendant la préparation de la Déclaration carbone.",
     url: "https://www.certif-scope.com/fr/generate/",
     siteName: "Certif-Scope",
     type: "website",
@@ -34,14 +34,13 @@ export default function GenerateFRPage() {
     <section id="generate" className="mx-auto max-w-7xl px-6 pb-20 pt-8 md:px-8 md:pt-12">
       <header className="mb-9 max-w-4xl">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]/70">
-          Certif-Scope · nouvelle fiche en préparation
+          Certif-Scope · déclaration carbone en préparation
         </p>
         <h1 className="mt-3 text-3xl font-extrabold text-[#0B3A63] md:text-4xl">
-          Votre simulation de données carbone fournisseur
+          Votre Déclaration carbone
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-[#475569]">
-          Nous modernisons le formulaire du Certif-Scope existant pour préparer la
-          future fiche énergie et scopes 1 et 2. Le calcul ci-dessous est
+          Calculez gratuitement vos consommations énergétiques et vos émissions de scopes 1 et 2. Le calcul ci-dessous est
           indicatif : les facteurs et la méthodologie restent à valider avant
           toute commercialisation.
         </p>
@@ -53,12 +52,12 @@ export default function GenerateFRPage() {
 
       <section className="mt-12 max-w-5xl rounded-[26px] border border-[#0B3A63]/15 bg-[#F8FAFC] p-6 md:p-8">
         <h2 className="text-2xl font-extrabold text-[#0B3A63]">
-          Ancienne attestation CO₂e — clients historiques
+          Attestation CO₂e — parcours historique préservé
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-[#475569]">
           L’ancien formulaire fondé sur sept catégories de dépenses est conservé
           intact pour protéger les anciens parcours et droits. Il ne produit
-          pas la nouvelle fiche scopes 1 et 2. Dans cette Preview, les accès
+          pas la Déclaration carbone actualisée. Dans cette Preview, les accès
           aux API, les crédits et les paiements sont désactivés.
         </p>
         <details className="mt-5 rounded-xl border border-[#0B3A63]/15 bg-white p-5">
