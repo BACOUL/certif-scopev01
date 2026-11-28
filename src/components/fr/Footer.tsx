@@ -47,9 +47,9 @@ export default function FooterFR({
             </p>
 
             <h2 className="mt-3 text-2xl font-extrabold leading-tight text-[#0B3A63]">
-              {t("Attestation CO₂e indicative", copy.heroSecond)}
+              {t("Bilan carbone simplifié", copy.heroSecond)}
               <br />
-              {t("prête à transmettre", copy.ready)}
+              {t("Énergie et scopes 1 et 2", copy.ready)}
             </h2>
 
             <p className="mt-4 text-sm leading-relaxed text-[#475569]">
@@ -118,7 +118,7 @@ export default function FooterFR({
               </li>
               <li>
                 <Link className={navLinkClass} href={routes.generate}>
-                  {t("Générer une attestation", labels.generate)}
+                  {t("Calculer mon bilan carbone", labels.generate)}
                 </Link>
               </li>
               <li>
@@ -133,7 +133,7 @@ export default function FooterFR({
               </li>
               <li>
                 <Link className={navLinkClass} href={routes.methodology}>
-                  {t("Méthodologie (spend-based)", labels.methodology)}
+                  {t("Méthodologie", labels.methodology)}
                 </Link>
               </li>
             </ul>
@@ -227,7 +227,7 @@ export default function FooterFR({
         <div className="mt-10 rounded-[24px] border border-[#0B3A63]/10 bg-white/90 p-5 shadow-sm">
           <p className="text-center text-xs leading-relaxed text-[#64748B] md:text-sm">
             {t(
-              "Estimation CO₂e indicative en spend-based (dépenses × facteurs d’émission). Non auditée, non CSRD/ESRS, sans calcul des Scopes 1–2, et ne remplace pas un inventaire complet des émissions de GES. Les résultats dépendent des données fournies par l’utilisateur.",
+              "Bilan carbone simplifié déclaratif et non audité, limité aux scopes 1 et 2. Ne remplace pas un inventaire complet ni un rapport réglementaire. Les résultats dépendent des données fournies et des facteurs utilisés.",
               copy.faqLimits,
             )}
           </p>
