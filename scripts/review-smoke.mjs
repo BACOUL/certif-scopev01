@@ -61,10 +61,10 @@ try {
   const simHtml = await simulation.text();
   for (const phrase of [
     "simulation-fournisseur",
-    "Calculer ma simulation gratuite",
-    "Électricité achetée",
-    "Consommations et justificatifs",
-    "Ancienne attestation CO₂e",
+    "Calculer gratuitement mes émissions",
+    "Continuer vers mes consommations",
+    "Progression de la simulation",
+    "Attestation CO₂e — parcours historique préservé",
     "Consulter le formulaire historique",
   ]) {
     assert.ok(simHtml.includes(phrase), "Original generate page must preserve both forms: " + phrase);
