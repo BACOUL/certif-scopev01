@@ -23,7 +23,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await page.screenshot({path:out+"/"+width+"-step1.png"});
   const start=Date.now();await click("Continuer vers mes consommations");await step(2);
   assert.equal(await page.$eval(root+" [data-source=electricity]",el=>el.value),"unreviewed");
-  assert.equal(await page.$eval(root+" [data-source=purchased_heat]",el=>el.getClientRects().length),0);
+  assert.equal(await page.$eval(root+" [data-source=purchased_heat]",el=>el.closest("details")?.open),false);
   await page.select(root+" [data-source=electricity]","known");
   await page.select(root+" [data-source=gas]","unknown");
   await click("Je confirme que ces sources non examinées sont toutes absentes");
