@@ -46,11 +46,10 @@ export default function MethodologyBadge({ locale }: { locale: EuLocale }) {
         {label}
       </span>
       <span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-xs font-semibold leading-snug lg:justify-start">
-        <span>VSME</span>
+        <span>{locale === "fr" ? "VSME B3" : "VSME"}</span>
         <span aria-hidden="true">·</span>
         <span>GHG Protocol</span>
-        <span aria-hidden="true">·</span>
-        <span>{principles} ISO 14064-1</span>
+        {locale !== "fr" && <><span aria-hidden="true">·</span><span>{principles} ISO 14064-1</span></>}
       </span>
     </Link>
   );
