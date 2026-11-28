@@ -1,10 +1,6 @@
 import Link from "next/link";
 
-/**
- * This is an in-place information update for the EXISTING Certif-Scope website.
- * It must not imply that the current spend-based attestation covers VSME B3.
- * Keep the original design, navigation, purchasing flow and PDF unchanged.
- */
+/** Voluntary European B3 context, without certification or purchase claims. */
 export default function RegulatoryUpdate2026() {
   return (
     <section
@@ -32,7 +28,7 @@ export default function RegulatoryUpdate2026() {
               Des données de consommation et d’émissions sur une période de reporting,
               avec la ventilation de l’énergie renouvelable et non renouvelable lorsque
               les informations nécessaires sont disponibles. La rubrique prévoit des
-              modalités proportionnées, notamment pour les entreprises de dix salariés ou moins.
+              modalités proportionnées : les paragraphes 32 et 33 sont volontaires pour les entreprises de dix salariés ou moins.
             </p>
           </div>
           <div className="rounded-2xl border border-[#0B3A63]/10 bg-white p-5">
@@ -47,11 +43,7 @@ export default function RegulatoryUpdate2026() {
         <div className="mt-6 rounded-xl border-l-4 border-[#0B3A63] bg-white p-5">
           <h3 className="font-bold text-[#0B3A63]">Important avant de commander</h3>
           <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-            L’attestation Certif-Scope actuellement commercialisée est une estimation
-            indicative fondée sur les dépenses. Elle ne calcule pas un bilan B3 complet
-            fondé sur les consommations ni un inventaire réglementaire des scopes 1 et 2.
-            Si votre client exige ces informations, vérifiez sa demande avant tout achat.
-            L’adaptation du produit est en préparation, sans ouverture commerciale annoncée.
+            Le bilan simplifié Certif-Scope vise les indicateurs énergie et émissions des scopes 1 et 2 de B3. Il ne couvre pas un rapport VSME complet, un BEGES réglementaire ou un inventaire exhaustif du scope 3. La simulation utilise des facteurs en cours de validation ; aucune délivrance commerciale dans cet aperçu.
           </p>
         </div>
         <div className="mt-6 flex flex-wrap gap-5 text-sm font-semibold text-[#0B3A63]">
@@ -62,10 +54,10 @@ export default function RegulatoryUpdate2026() {
             Directive européenne 2026/470
           </a>
           <Link href="/fr/fiche-carbone-fournisseur/" className="underline">
-            Découvrir la future fiche fournisseur
+            Comprendre le périmètre B3
           </Link>
           <Link href="/fr/product/methodology/" className="underline">
-            Méthode de l’attestation actuelle
+            Méthodologie du bilan simplifié
           </Link>
         </div>
       </div>
