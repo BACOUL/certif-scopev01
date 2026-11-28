@@ -138,7 +138,7 @@ export default function SupplierPreviewForm() {
   function calculatePreview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(step===1){
-      const check=assessmentSchema.safeParse({...profile,locale:"fr",country:"FR",geography:geographyConfirmed?REVIEW_GEOGRAPHY:undefined,sources:Object.fromEntries(CATEGORIES.map(k=>[k,"unknown"])),activities:[],confirmed:true});
+      const check=assessmentSchema.safeParse({...profile,simulationOnly:true,locale:"fr",country:"FR",geography:geographyConfirmed?REVIEW_GEOGRAPHY:undefined,sources:Object.fromEntries(CATEGORIES.map(k=>[k,"unknown"])),activities:[],confirmed:true});
       if(!geographyConfirmed || !check.success){setError("Vérifiez les informations de l’entreprise, le périmètre et les dates de l’exercice.");return;}
       setError("");setStep(2);return;
     }
@@ -153,6 +153,7 @@ export default function SupplierPreviewForm() {
       }
       const payload = {
         ...profile,
+        simulationOnly:true,
         locale: "fr",
         country: "FR",
         sources: Object.fromEntries(CATEGORIES.map(k=>[k,sources[k]==="unreviewed"?"unknown":sources[k]])),
@@ -232,10 +233,6 @@ export default function SupplierPreviewForm() {
               <input required maxLength={180} className={fieldClass} value={profile.company}
                 onChange={(event) => editProfile("company", event.target.value)} />
             </label>
-            <label className={labelClass}>SIREN ou identifiant
-              <input required maxLength={180} className={fieldClass} value={profile.identifier}
-                onChange={(event) => editProfile("identifier", event.target.value)} />
-            </label>
             <label className={labelClass}>Exercice
               <select className={fieldClass} value={profile.year}
                 onChange={(event) => {
@@ -246,11 +243,8 @@ export default function SupplierPreviewForm() {
                 {reportingYears().map((year) => <option key={year} value={year}>{year}</option>)}
               </select>
             </label>
-            <label className={labelClass}>Nom et fonction du déclarant
-              <input required maxLength={180} className={fieldClass} value={profile.declarant}
-                onChange={(event) => editProfile("declarant", event.target.value)} />
-            </label>
           </div>
+          <p className="mt-3 text-sm text-[#475569]">Aucun SIREN, nom du déclarant ni compte requis pour cette simulation. Les informations de délivrance seront demandées uniquement au moment de la future commande.</p>
           <details className="mt-4" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Début de la période
               <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
