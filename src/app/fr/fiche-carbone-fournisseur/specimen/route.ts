@@ -10,7 +10,7 @@ export async function GET() {
     return new Response(bytes, {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="certif-scope-specimen-fournisseur-fr.pdf"',
+        "Content-Disposition": 'attachment; filename="certif-scope-specimen-bilan-carbone-fr.pdf"',
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
         "X-Robots-Tag": "noindex, nofollow, noarchive",

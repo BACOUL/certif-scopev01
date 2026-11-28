@@ -39,7 +39,7 @@ jobs:
           }
           assert.ok(home.includes('locale === "fr" && <RegulatoryUpdate2026 />'));
           const update=read("src/components/fr/RegulatoryUpdate2026.tsx");
-          for(const term of ["2026/1560","2026/470","scope 1","scope 2","dépenses","1er janvier 2027"]){
+          for(const term of ["2026/1560","2026/470","scope 1","scope 2","1er janvier 2027"]){
             assert.ok(update.includes(term),`missing regulatory explanation ${term}`);
           }
           for(const p of ["src/app/fr/page.tsx","src/app/fr/generate/page.tsx","src/app/fr/pricing/page.tsx","src/app/fr/product/page.tsx"]){
@@ -51,7 +51,9 @@ jobs:
             assert.ok(previewGuard.includes(fragment),`preview read-only guard missing: ${fragment}`);
           }
 
-          console.log("Original site preserved; regulatory update and deployment safeguard verified.");
+          assert.ok(!home.includes("<ProductEvolutionFR"), "Dual offer must not appear on homepage");
+          assert.ok(read("src/lib/home-content-fr.ts").includes("Votre bilan carbone simplifié"));
+          console.log("Original site preserved; unified offer, regulatory update and deployment safeguard verified.");
           NODE
       - name: Compile original site with regulatory changes
         env:

@@ -43,9 +43,10 @@ try {
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.ok(html.includes("reglementation-2026-title"), "Original homepage regulation section missing");
-  assert.ok(html.includes('data-offer-transition="2026"'), "Product transition missing from old homepage");
+  assert.ok(html.includes("Votre bilan carbone simplifié"), "Unified product missing");
+  assert.ok(!html.includes('data-offer-transition="2026"'), "Dual offer remains");
   assert.ok(html.includes("/fr/fiche-carbone-fournisseur/"), "New supplier sheet path not discoverable");
-  assert.ok(html.includes("Quelle différence entre"), "Regulatory FAQ missing");
+  assert.ok(html.includes("Que comprend le bilan carbone simplifié"), "Updated FAQ missing");
   assert.ok(html.includes("Aperçu Certif-Scope en lecture seule"), "Visible preview warning missing");
   assert.ok(html.includes("noindex,nofollow,noarchive"), "Review page must include noindex meta");
 
@@ -53,7 +54,8 @@ try {
     const page = await request(path);
     assert.equal(page.status, 200, "Original commercial page missing: " + path);
     const pageHtml = await page.text();
-    assert.ok(pageHtml.includes('data-offer-transition="2026"'), path + ": no updated commercial explanation");
+    assert.ok(pageHtml.includes("bilan carbone simplifié"), path + ": no updated commercial explanation");
+    assert.ok(!pageHtml.includes('data-offer-transition="2026"'), path + ": dual offer remains");
   }
 
   const simulation = await request("/fr/generate/");
@@ -61,19 +63,22 @@ try {
   const simHtml = await simulation.text();
   for (const phrase of [
     "simulation-fournisseur",
-    "Calculer gratuitement mes émissions",
+    "Calculer gratuitement mon bilan carbone",
     "Continuer vers mes consommations",
     "Progression de la simulation",
-    "Attestation CO₂e — parcours historique préservé",
-    "Consulter le formulaire historique",
+    "Contactez le support",
   ]) {
-    assert.ok(simHtml.includes(phrase), "Original generate page must preserve both forms: " + phrase);
+    assert.ok(simHtml.includes(phrase), "Original generate page must expose unified simulation: " + phrase);
   }
 
+  assert.ok(!simHtml.includes("Consulter le formulaire historique"));
+  const legacy=await request("/fr/support/document-existant/");
+  assert.equal(legacy.status,200);
+  assert.ok((await legacy.text()).includes("Assistance pour les documents existants"));
   const supplier = await request("/fr/fiche-carbone-fournisseur/");
   assert.equal(supplier.status, 200, "New supplier information route missing");
   const supplierHtml = await supplier.text();
-  for (const required of ["Offre en préparation","scope 1","scope 2","2026/1560","89 €","aucun achat disponible"]) {
+  for (const required of ["Simulation gratuite","scope 1","scope 2","2026/1560","89 €","aucun achat disponible"]) {
     assert.ok(supplierHtml.includes(required), "Supplier info missing: "+required);
   }
   assert.ok(supplierHtml.includes("noindex"), "Unlaunched product page must not be indexed");

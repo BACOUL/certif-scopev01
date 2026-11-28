@@ -14,9 +14,9 @@ function specimenCalculation() {
     company: "ENTREPRISE EXEMPLE - DONNEES FICTIVES",
     identifier: "000000000 (fictif)",
     country: "FR",
-    year: 2025,
-    start: "2025-01-01",
-    end: "2025-12-31",
+    year: 2023,
+    start: "2023-01-01",
+    end: "2023-12-31",
     boundary: "Site administratif et chauffage - France continentale (fictif)",
     declarant: "Responsable fictif",
     exclusions: "",
@@ -26,12 +26,12 @@ function specimenCalculation() {
     ),
     activities: [
       {
-        id: "electricite-exemple", kind: "electricity", quantity: 10000,
-        unit: "kWh", renewableEnergyKwh: 4000, quality: "invoice",
+        id: "electricite-exemple", kind: "electricity", quantity: 12000,
+        unit: "kWh", renewableEnergyKwh: 8000, quality: "invoice",
         evidence: "Facture fictive E-001",
       },
       {
-        id: "gaz-exemple", kind: "gas_pci", quantity: 20000,
+        id: "gaz-exemple", kind: "gas_pci", quantity: 18000,
         unit: "kWh PCI", renewableEnergyKwh: 0, quality: "invoice",
         evidence: "Facture fictive G-001",
       },
@@ -76,19 +76,19 @@ export async function createSupplierSpecimenPdf(): Promise<Uint8Array> {
   ];
 
   const buffer = await renderToBuffer(
-    <Document title="Certif-Scope - Specimen fiche carbone fournisseur" author="Certif-Scope">
+    <Document title="Certif-Scope - Specimen bilan carbone simplifie" author="Certif-Scope">
       <Page size="A4" style={styles.page}>
         <View style={styles.brandRow}>
           <Text style={styles.brand}>CERTIF-SCOPE</Text>
-          <Text style={styles.topLabel}>Fiche de donnees carbone fournisseur{'\n'}Simulation - non commercialisee</Text>
+          <Text style={styles.topLabel}>Bilan carbone simplifie{'\n'}Simulation - non commercialisee</Text>
         </View>
-        <Text style={styles.title}>Votre energie et vos emissions</Text>
-        <Text style={styles.subtitle}>Exemple du futur document fournisseur : consommations d'energie, scopes 1 et 2, sources et limites de la declaration.</Text>
+        <Text style={styles.title}>Bilan carbone simplifie</Text>
+        <Text style={styles.subtitle}>Consommations d'energie et emissions des scopes 1 et 2 - indicateurs B3.</Text>
         <Text style={styles.specimen}>SPECIMEN - ENTREPRISE FICTIVE - AUCUNE CERTIFICATION - NE PAS UTILISER COMME JUSTIFICATIF</Text>
         <Text style={styles.section}>Entreprise et periode</Text>
         <Text style={styles.line}>{result.assessment.company}</Text>
         <Text style={styles.line}>Identifiant : {result.assessment.identifier}</Text>
-        <Text style={styles.line}>Exercice : 1er janvier au 31 decembre 2025 - France</Text>
+        <Text style={styles.line}>Exercice : 1er janvier au 31 decembre 2023 - France</Text>
         <Text style={styles.subtle}>{result.assessment.boundary}</Text>
 
         <Text style={styles.section}>Emissions calculees - donnees fictives</Text>
@@ -139,7 +139,7 @@ export async function createSupplierSpecimenPdf(): Promise<Uint8Array> {
             <Text style={styles.subtle}>Justificatif fictif : {line.evidence}</Text>
           </View>)}
         <Text style={styles.section}>Perimetre et limites</Text>
-        <Text style={styles.subtle}>Exercice : 2025. Methode de calcul : {result.methodology}. Perimetre limite aux activites explicitement declarees. Emissions de scope 3 non calculees. Scope 2 en methode location-based uniquement. Les facteurs historiques ADEME v23.6 ne constituent pas des facteurs 2026 valides. Aucune piece fournie n'a ete verifiee.</Text>
+        <Text style={styles.subtle}>Exercice : 2023. Methode de calcul : {result.methodology}. Perimetre limite aux activites explicitement declarees. Emissions de scope 3 non calculees. Scope 2 en methode location-based uniquement. Les facteurs historiques restent en validation pour toute delivrance commerciale. Aucune piece fournie n'a ete verifiee.</Text>
         <Text style={styles.note}>Le reglement delegue (UE) 2026/1560, annexe I, B3, propose des informations relatives a l'energie et aux emissions pour une publication volontaire. Cet exemple ne constitue ni un rapport B3 complet, ni un bilan GES obligatoire, ni un document certifie.</Text>
         <Text style={styles.section}>Sources methodologiques</Text>
         <Text style={styles.subtle}>ADEME Base Carbone (facteurs historiques) : https://data.ademe.fr/datasets/base-carboner</Text>

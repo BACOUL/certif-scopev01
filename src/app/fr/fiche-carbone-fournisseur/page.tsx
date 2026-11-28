@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Fiche carbone fournisseur : projet 2026 et limites | Certif-Scope",
-  description: "Évolution de l'attestation historique Certif-Scope vers une fiche de consommations d'énergie et d'émissions scopes 1 et 2. Produit en préparation, non commercialisé.",
+  title: "Bilan carbone simplifié : indicateurs européens B3 | Certif-Scope",
+  description: "Périmètre du bilan carbone simplifié : énergie et scopes 1 et 2, cadre volontaire européen.",
   robots: { index: false, follow: true },
   alternates: { canonical: "https://www.certif-scope.com/fr/fiche-carbone-fournisseur/" },
 };
@@ -21,12 +21,10 @@ export default function SupplierSheet2026InfoPage() {
       <div className="max-w-4xl">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]/70">Certif-Scope · évolution de l'offre</p>
         <h1 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
-          Fiche de données carbone fournisseur
+          Bilan carbone simplifié : énergie et émissions
         </h1>
         <p className="mt-5 text-lg leading-relaxed text-[#475569]">
-          Notre prochaine évolution s'appuie sur l'identité et le site Certif-Scope
-          existants. Elle vise à structurer des données d'énergie et d'émissions
-          déclarées utiles dans les échanges entre une entreprise et ses partenaires.
+          Structurez vos données d’énergie et d’émissions des scopes 1 et 2 pour les échanges avec vos partenaires, selon les indicateurs B3 du cadre volontaire européen.
         </p>
         <Link href="/fr/generate/#simulation-fournisseur"
           className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white hover:bg-[#082C4B]">
@@ -35,16 +33,16 @@ export default function SupplierSheet2026InfoPage() {
         <div className="mt-4">
           <a href="/fr/fiche-carbone-fournisseur/specimen/"
             className="inline-flex min-h-12 items-center rounded-xl border border-[#0B3A63] px-6 py-3 text-sm font-semibold text-[#0B3A63] hover:bg-[#F8FAFC]">
-            Voir le spécimen PDF fictif de la future fiche
+            Voir le spécimen PDF du rapport
           </a>
           <p className="mt-2 text-sm text-[#475569]">
             Document de démonstration non signé, sans valeur réglementaire et sans données clients.
           </p>
         </div>
         <div role="status" className="mt-6 rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] p-5">
-          <strong className="text-[#0B3A63]">Offre en préparation — aucun achat disponible.</strong>
+          <strong className="text-[#0B3A63]">Simulation gratuite — aucun achat disponible.</strong>
           <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-            Prix de travail envisagé : 89 € par fiche, non confirmé pour la vente.
+            Rapport à 89 € envisagé, sans abonnement.
             Un moteur de calcul est désormais intégré en simulation gratuite.
             Les facteurs d'émission, les droits de réutilisation, les PDF,
             les paiements et les droits des anciens clients doivent encore être
@@ -68,7 +66,7 @@ export default function SupplierSheet2026InfoPage() {
           notamment la consommation d'énergie en MWh et les émissions directes
           (scope 1) et liées à l'énergie achetée (scope 2, location-based).
           Pour les entreprises de dix salariés ou moins, les points B3 concernés
-          sont volontaires. La fiche Certif-Scope n'est pas, à elle seule, un
+          sont volontaires. Le bilan simplifié Certif-Scope n'est pas, à lui seul, un
           rapport B3 ni un rapport de durabilité complet.
         </p>
         <a className="mt-5 inline-block text-sm font-semibold text-[#0B3A63] underline"
@@ -78,16 +76,13 @@ export default function SupplierSheet2026InfoPage() {
         </a>
       </section>
       <section className="mt-10 max-w-4xl">
-        <h2 className="text-2xl font-bold text-[#0B3A63]">Et les anciens clients ?</h2>
+        <h2 className="text-2xl font-bold text-[#0B3A63]">Assistance et documents déjà délivrés</h2>
         <p className="mt-3 leading-relaxed text-[#475569]">
-          L'ancienne attestation CO₂e indicative fondée sur les dépenses et ses
-          packs sont distincts de cette nouvelle fiche. Les commandes et crédits
-          historiques ne seront pas convertis automatiquement ; leurs droits
-          doivent d'abord être rapprochés et préservés. Vous n'avez pas à racheter
+          Les documents et crédits déjà acquis conservent leurs droits. Leur compatibilité avec le rapport actualisé sera contrôlée avant ouverture commerciale. Vous n'avez pas à racheter
           un document pour signaler un problème de livraison.
         </p>
         <div className="mt-5 flex flex-wrap gap-5">
-          <Link href="/fr/product/methodology/" className="font-semibold text-[#0B3A63] underline">Méthode historique</Link>
+          <Link href="/fr/product/methodology/" className="font-semibold text-[#0B3A63] underline">Méthodologie du bilan</Link>
           <Link href="/fr/contact/" className="font-semibold text-[#0B3A63] underline">Contacter le support</Link>
           <Link href="/fr/" className="font-semibold text-[#0B3A63] underline">Revenir à l'accueil</Link>
         </div>
