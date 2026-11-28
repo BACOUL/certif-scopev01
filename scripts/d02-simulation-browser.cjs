@@ -17,7 +17,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await step(1);assert.equal(await page.$(root+" [data-source]"),null);
   await click("Continuer vers mes consommations");await step(1);
   await labelInput("Entreprise","Entreprise fictive");await labelInput("Périmètre :","Site fictif");
-  assert.equal(await page.$eval(root+" form input[type=text], "+root+" form input:not([type])",els=>els.length),2);
+  assert.equal(await page.evaluate(root=>document.querySelectorAll(root+" form input[type=text], "+root+" form input:not([type])").length,root),2);
   await page.select(root+" form select","2024");
   await page.click(root+" form input[type=checkbox]");
   await page.screenshot({path:out+"/"+width+"-step1.png"});
