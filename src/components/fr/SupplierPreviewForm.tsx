@@ -207,17 +207,15 @@ export default function SupplierPreviewForm() {
       <div className="mb-7 rounded-[26px] border border-[#0B3A63]/15 bg-[#F8FAFC] p-5 md:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]">Simulation gratuite · aucune commande</p>
         <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63] md:text-3xl">
-          Calculer gratuitement mes émissions
+          Calculer gratuitement mon bilan carbone
         </h2>
         <p className="mt-3 leading-relaxed text-[#475569]">
-          Renseignez les consommations de votre entreprise pour obtenir une simulation indicative de votre Déclaration carbone, sans paiement ni création de compte.
+          Renseignez les consommations de votre entreprise pour obtenir une estimation de votre bilan carbone simplifié (scopes 1 et 2), sans paiement ni création de compte.
           La simulation s’exécute dans le navigateur : aucune donnée saisie ici n’est
           envoyée à une API de calcul ou d’achat.
         </p>
         <p className="mt-3 text-sm font-medium text-[#0B3A63]">
-          Attention : facteurs historiques ADEME et candidat électrique 2024, en cours de
-          révision. Résultats non audités, non certifiés, non exploitables comme
-          justificatif réglementaire. La future vente à 89 € n’est pas ouverte.
+          Estimation non auditée, limitée aux sources couvertes. Facteurs en validation : cette version de revue ne constitue pas un justificatif.
         </p>
       </div>
 
@@ -484,8 +482,7 @@ export default function SupplierPreviewForm() {
             </p>
             <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63]">Résultats des seules sources renseignées</h2>
             <p className="mt-3 text-sm text-[#475569]">
-              Méthode {result.methodology}. Les facteurs historiques doivent être actualisés
-              et validés avant toute vente. Aucun PDF ou JSON signé n’est produit par cette simulation.
+              Estimation calculée sur les sources renseignées. Les facteurs restent en validation ; aucun rapport signé n’est délivré dans cet aperçu.
             </p>
             {result.warnings.includes("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY") && (
               <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
@@ -556,7 +553,7 @@ export default function SupplierPreviewForm() {
             )}
             {eligibility && (
               <div className="mt-5 rounded-xl border border-[#0B3A63]/15 p-5 text-sm text-[#475569]">
-                <h3 className="font-bold text-[#0B3A63]">Préparation de votre déclaration</h3>
+                <h3 className="font-bold text-[#0B3A63]">Périmètre de votre bilan</h3>
                 <p className="mt-2">{eligibility.dataStatus==="launch_candidate"
                   ? "Vos données correspondent au périmètre de lancement envisagé. Les facteurs, comparatifs et contrôles de délivrance restent à valider."
                   : "Votre simulation est disponible, mais certaines données ou sources nécessitent une vérification complémentaire."}</p>
@@ -588,8 +585,7 @@ export default function SupplierPreviewForm() {
               </p>
             </div>
             <p className="mt-5 font-semibold text-[#0B3A63]">
-              Cette étape permet uniquement de vérifier la saisie et les calculs indicatifs.
-              La délivrance des PDF, les exports signés et Stripe ne sont pas connectés.
+              Le rapport personnalisé à 89 € sera disponible après validation du service. Aucun paiement ni crédit consommé dans cet aperçu.
             </p>
           </div>
         )}

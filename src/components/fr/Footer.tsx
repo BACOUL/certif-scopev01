@@ -54,7 +54,7 @@ export default function FooterFR({
 
             <p className="mt-4 text-sm leading-relaxed text-[#475569]">
               {t(
-                "Un document carbone spend-based conçu pour les contextes où un acheteur, un client, une banque ou un assureur demande une réponse lisible, standardisée et vérifiable rapidement.",
+                "Une estimation structurée de l’énergie et des émissions des scopes 1 et 2 pour les échanges avec vos partenaires.",
                 copy.description,
               )}
             </p>
@@ -77,7 +77,7 @@ export default function FooterFR({
                 href={routes.generate}
                 className={`${footerButtonBase} bg-[#0B3A63] text-white shadow-[0_12px_30px_rgba(31,182,193,0.20)] hover:-translate-y-0.5 hover:bg-[#082C4B]`}
               >
-                {t("Générer →", copy.finalGenerate)}
+                {t("Calculer mon bilan →", copy.finalGenerate)}
               </Link>
 
               <Link
