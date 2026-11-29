@@ -3,9 +3,9 @@
   "version": "2.2.1",
   "private": true,
   "scripts": {
-    "predev": "node scripts/generate-public-specimen.cjs",
+    "predev": "node scripts/restore-public-specimen.cjs",
     "dev": "next dev",
-    "prebuild": "node scripts/generate-public-specimen.cjs",
+    "prebuild": "node scripts/restore-public-specimen.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
