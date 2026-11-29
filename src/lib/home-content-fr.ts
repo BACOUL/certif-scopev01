@@ -108,7 +108,7 @@ export const FR_HOME_COPY: HomeContent = {
   ],
   stepsTitle:"Votre bilan carbone en trois étapes",
   prepare:"Commencer ma simulation",
-  included:["Rapport PDF personnalisé : format cible de deux pages","Énergie consommée et ventilation disponible","Émissions directes et liées à l’énergie achetée","Sources, méthode, facteurs et limites du calcul","Comparatif annuel si disponible et comparable, après intégration"],
+  included:["Rapport PDF personnalisé : quatre pages","Énergie consommée et ventilation disponible","Émissions directes et liées à l’énergie achetée","Sources, méthode, facteurs et limites du calcul","Comparatif annuel si disponible et comparable, après intégration"],
   includedTitle:"Le rapport carbone : contenu prévu",
   reuse:"Prix cible de 89 € par rapport, sans abonnement. La simulation est gratuite ; aucune commande de rapport ou de pack n’est ouverte dans cette prévisualisation.",
   support:"Contactez le support pour une question sur le périmètre ou une commande existante.",
