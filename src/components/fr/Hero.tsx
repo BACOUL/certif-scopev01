@@ -9,12 +9,12 @@ function HeroVisual({ copy }: { copy: HomeContent }) {
   return (
     <div className={copy.locale === "fr" ? "relative mx-auto max-w-[265px] sm:max-w-[320px] lg:max-w-[520px]" : "relative mx-auto max-w-[780px]"}>
       {copy.locale === "fr" ? (
-        <a href={copy.links.sample} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le spécimen PDF complet (2 pages)" className="group block rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B3A63]">
+        <a href={copy.links.sample} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le spécimen PDF complet (4 pages)" className="group block rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B3A63]">
           <div className="relative pb-3 pr-3">
             <div aria-hidden="true" className="absolute inset-0 translate-x-0 translate-y-0 rounded-md border border-[#0B3A63]/15 bg-white shadow-sm" />
             <Image itemProp="primaryImageOfPage" src={copy.image} alt={copy.sampleAlt} width={1191} height={1684} unoptimized priority className="relative h-auto w-full rounded-md border border-[#0B3A63]/15 bg-white shadow-lg transition-shadow group-hover:shadow-xl" />
           </div>
-          <span className="mt-3 block text-center text-xs font-medium text-[#475569]">Spécimen PDF · 2 pages · données fictives</span>
+          <span className="mt-3 block text-center text-xs font-medium text-[#475569]">Spécimen PDF · 4 pages · données fictives</span>
         </a>
       ) : <Image
         itemProp="primaryImageOfPage"
