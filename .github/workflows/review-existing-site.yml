@@ -55,6 +55,12 @@ jobs:
           assert.ok(read("src/lib/home-content-fr.ts").includes("Votre bilan carbone simplifié"));
           console.log("Original site preserved; unified offer, regulatory update and deployment safeguard verified.");
           NODE
+      - name: Ensure actual PDF rasterizer is available
+        run: |
+          if ! command -v pdftoppm; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
       - name: Compile original site with regulatory changes
         env:
           NEXT_TELEMETRY_DISABLED: "1"
@@ -68,5 +74,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Export fixed fictional PDF assets for reviewed static publication
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          for(const name of ['bilan-carbone-fr.pdf','bilan-carbone-fr-page-1.png','bilan-carbone-fr-page-2.png','manifest.json']){
+            const base=fs.readFileSync('public/specimens/'+name).toString('base64');
+            const chunks=base.match(/.{1,4096}/g);
+            for(let i=0;i<chunks.length;i++)console.log('CS_ASSET|'+name+'|'+i+'|'+chunks.length+'|'+chunks[i]);
+          }
+          NODE
       - name: HTTP smoke test read-only site (no secrets, no checkout)
         run: node scripts/review-smoke.mjs
