@@ -80,7 +80,7 @@ try {
   assert.ok((await oldMethod.text()).includes("Méthode des documents déjà délivrés"));
   assert.ok(html.includes("/specimens/bilan-carbone-fr-page-1.png"), "Homepage must display the actual specimen first page");
   assert.ok(!html.includes("/bilan-carbone-preview-fr.svg"), "Homepage must not display the old illustration");
-  for (const n of [1, 2]) {
+  for (const n of [1, 2, 3, 4]) {
     const visual=await request(`/specimens/bilan-carbone-fr-page-${n}.png`);
     assert.equal(visual.status,200, `Specimen page ${n} must be accessible`);
     assert.ok((visual.headers.get("content-type") || "").startsWith("image/png"));
@@ -105,7 +105,7 @@ try {
   const pdfBytes = new Uint8Array(await pdfSample.arrayBuffer());
   assert.ok(pdfBytes.length > 2500, "Specimen PDF is unexpectedly small");
   assert.equal(String.fromCharCode(...pdfBytes.slice(0, 5)), "%PDF-", "Response must be a real PDF");
-  assert.equal((Buffer.from(pdfBytes).toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 2);
+  assert.equal((Buffer.from(pdfBytes).toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 4);
   const staticPdf=await request("/specimens/bilan-carbone-fr.pdf");
   assert.equal(staticPdf.status,200);
   assert.deepEqual(Buffer.from(await staticPdf.arrayBuffer()),Buffer.from(pdfBytes),"PDF download must be the exact same generated specimen");
