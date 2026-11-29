@@ -23,7 +23,7 @@ async function main() {
   const { calculate } = load("calculate.ts");
   const { CATEGORIES } = load("factors.ts");
   const { REVIEW_GEOGRAPHY } = load("period.ts");
-  const { renderCompactDeclarationSpecimen } = load("declaration-compact-specimen.ts");
+  const { renderDeclarationReportHtml } = load("declaration-report-template.ts");
   const template = fs.readFileSync(path.resolve(__dirname, "../src/lib/attestation-pdf-template.ts"), "utf8");
   const marker = "const RAW_CERTIF_SCOPE_LOGO_BASE64 = " + String.fromCharCode(96);
   const start = template.indexOf(marker);
@@ -48,7 +48,13 @@ async function main() {
   });
   assert.equal(result.report.energy.value, 30);
   assert.ok(result.report.total.value !== null && result.report.total.value > 0);
-  const html = renderCompactDeclarationSpecimen(result, logo);
+  const qrDataUrl = await require("qrcode").toDataURL("CERTIF-SCOPE | SPECIMEN FICTIF | SPECIMEN-2023-0001 | NON VALABLE", { errorCorrectionLevel:"M", margin:2, width:240 });
+  const html = renderDeclarationReportHtml(result, logo, {kind:"specimen",reference:"SPECIMEN-2023-0001",issuedDate:"2024-01-15",qrDataUrl});
+  const draft = renderDeclarationReportHtml(result, logo, {kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2024-01-15"});
+  assert.ok(draft.includes("PROJET NON SIGNÉ — NON VALABLE"));
+  assert.ok(draft.includes("CS-B3") || draft.includes("Bilan carbone simplifié"));
+  assert.equal(html.match(/<style>[\s\S]+?<\/style>/)[0],draft.match(/<style>[\s\S]+?<\/style>/)[0],"Specimen and draft must share identical CSS");
+  assert.throws(()=>renderDeclarationReportHtml(result,logo,{kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2024-01-15",qrDataUrl}),/ISSUANCE_DISABLED/);
   const out = path.resolve(__dirname, "../public/specimens");
   fs.mkdirSync(out, { recursive: true });
   const chromiumImport = require("@sparticuz/chromium");
