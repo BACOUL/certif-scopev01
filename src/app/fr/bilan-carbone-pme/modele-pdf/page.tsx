@@ -39,7 +39,7 @@ export default function BilanCarbonePMEModelePDFPageFR() {
   const faq = [
     {
       q: "À quoi ressemble un modèle PDF de document carbone PME ?",
-      a: "Un modèle PDF de document carbone PME doit être simple, lisible et utilisable dans un dossier. Il contient généralement un résultat CO₂e agrégé, l’année couverte, la méthode déclarée, les limites explicites et un format stable pouvant être partagé ou archivé.",
+      a: "Le modèle de bilan simplifié présente l’énergie en MWh, les émissions séparées des scopes 1 et 2 en tCO₂e, l’exercice, le périmètre, les facteurs et les limites. Il doit être lisible et archivable.",
     },
     {
       q: "Ce modèle PDF remplace-t-il un audit ou un inventaire complet ?",
@@ -51,11 +51,11 @@ export default function BilanCarbonePMEModelePDFPageFR() {
     },
     {
       q: "Que doit contenir un bon PDF carbone PME ?",
-      a: "Il doit contenir un titre clair, l’année couverte, une identification minimale de l’entreprise, un résultat CO₂e agrégé, la méthode, les limites du document et, idéalement, un identifiant ou un moyen de vérification.",
+      a: "Il doit contenir l’identification de l’entreprise, l’exercice, le périmètre, l’énergie en MWh, les émissions des scopes 1 et 2 en tCO₂e, la méthode, les facteurs et les limites. La ventilation énergétique et les comparatifs sont présentés lorsque disponibles et pertinents.",
     },
     {
       q: "Dans quels cas ce type de PDF suffit-il ?",
-      a: "Souvent dans les cas de screening : client, référencement fournisseur, banque, assurance, appel d’offres sans exigence méthodologique détaillée, ou besoin d’un document rapide à joindre à un dossier.",
+      a: "Le format peut convenir si le client, la banque, l’assureur ou le donneur d’ordre accepte les indicateurs énergie et scopes 1 et 2. Il ne remplace pas un inventaire exhaustif.",
     },
     {
       q: "Que faut-il éviter dans un modèle PDF ?",
@@ -67,7 +67,7 @@ export default function BilanCarbonePMEModelePDFPageFR() {
     },
     {
       q: "Le document Certif-Scope suit-il cette logique de modèle PDF ?",
-      a: "Oui. Certif-Scope vise un document CO₂e indicatif, standardisé, vérifiable, réutilisable et adapté aux situations de screening, sans se présenter comme un audit ou un inventaire complet.",
+      a: "Le rapport prévu par Certif-Scope vise les indicateurs énergie et scopes 1 et 2 de B3. Le modèle est fictif ; la vérification et la délivrance commerciale restent à valider.",
     },
   ];
 
@@ -147,12 +147,12 @@ export default function BilanCarbonePMEModelePDFPageFR() {
       {
         "@type": "HowToStep",
         name: "Contrôler les éléments essentiels",
-        text: "Vérifiez la présence du résultat CO₂e, de l’année couverte, de la méthode, des limites et de l’identification minimale.",
+        text: "Vérifiez les indicateurs énergie et scopes 1 et 2, l’exercice, le périmètre, les facteurs et les limites.",
       },
       {
         "@type": "HowToStep",
         name: "Comparer avec votre dossier réel",
-        text: "Si le dossier n’impose ni standard détaillé ni vérification tierce, un modèle PDF de screening peut souvent suffire.",
+        text: "Confirmez que le destinataire accepte le périmètre énergie et scopes 1 et 2.",
       },
     ],
   };
@@ -211,7 +211,7 @@ export default function BilanCarbonePMEModelePDFPageFR() {
 
       <header className="mb-8 md:mb-14">
         <p className="uppercase text-xs tracking-wider text-[#64748B] mb-3">
-          Cluster FR — Bilan carbone PME : modèle PDF
+          Modèle PDF · Énergie · Scopes 1 et 2
         </p>
 
         <h1 className="text-3xl md:text-5xl font-extrabold text-[#0B3A63] mb-4 leading-tight tracking-tight">
@@ -248,9 +248,9 @@ export default function BilanCarbonePMEModelePDFPageFR() {
 
           <ul className="list-disc ml-6 text-gray-700 space-y-2 leading-relaxed">
             <li>format PDF stable et partageable ;</li>
-            <li>résultat CO₂e agrégé ;</li>
+            <li>énergie consommée en MWh et émissions des scopes 1 et 2 en tCO₂e ;</li>
             <li>année couverte et date d’émission ;</li>
-            <li>méthode déclarée ;</li>
+            <li>périmètre, méthode et facteurs d’émission ;</li>
             <li>limites visibles ;</li>
             <li>document lisible et archivable.</li>
           </ul>
@@ -261,8 +261,9 @@ export default function BilanCarbonePMEModelePDFPageFR() {
             href="/fr/generate/"
             className="inline-block text-sm px-5 py-2.5 rounded-md bg-[#0B3A63] text-white hover:bg-[#0B3A63]/90 transition-colors font-semibold"
           >
-            Obtenir un document carbone →
+            Calculer gratuitement mon bilan →
           </Link>
+          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="inline-flex items-center rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63] underline">Voir le modèle PDF fictif</a>
 
           <Link
             href="/fr/pricing/"
@@ -386,9 +387,9 @@ export default function BilanCarbonePMEModelePDFPageFR() {
                   <li>titre clair du document ;</li>
                   <li>année couverte ;</li>
                   <li>identification minimale de l’entreprise ;</li>
-                  <li>résultat CO₂e agrégé ;</li>
+                  <li>énergie en MWh et émissions séparées des scopes 1 et 2 en tCO₂e ;</li>
                   <li>date d’émission ;</li>
-                  <li>méthode déclarée.</li>
+                  <li>périmètre, méthode, facteurs et ventilation énergétique disponible.</li>
                 </ul>
               </div>
 
@@ -453,8 +454,8 @@ export default function BilanCarbonePMEModelePDFPageFR() {
             <div className="rounded-2xl border border-gray-200 bg-white p-6">
               <ol className="list-decimal ml-6 text-gray-700 space-y-3">
                 <li>
-                  <strong>Titre du document</strong> — document CO₂e indicatif,
-                  résultat carbone ou attestation.
+                  <strong>Titre du document</strong> — bilan carbone simplifié,
+                  énergie et scopes 1 et 2.
                 </li>
                 <li>
                   <strong>Référence de l’entité</strong> — identification
@@ -465,11 +466,11 @@ export default function BilanCarbonePMEModelePDFPageFR() {
                   temporelle.
                 </li>
                 <li>
-                  <strong>Résultat CO₂e</strong> — valeur agrégée lisible.
+                  <strong>Indicateurs</strong> — énergie en MWh, scopes 1 et 2 en tCO₂e.
                 </li>
                 <li>
-                  <strong>Méthode déclarée</strong> — spend-based ou autre
-                  méthode annoncée.
+                  <strong>Méthode déclarée</strong> — consommations physiques,
+                  facteurs d’émission et couverture des sources.
                 </li>
                 <li>
                   <strong>Limites du document</strong> — non audit, non
@@ -611,9 +612,9 @@ export default function BilanCarbonePMEModelePDFPageFR() {
                 Le bon modèle PDF est celui qui répond vraiment au dossier
               </h2>
               <p className="text-white/90 leading-relaxed max-w-2xl">
-                Certif-Scope permet de produire un document CO₂e indicatif,
-                standardisé, lisible, vérifiable et réutilisable dans un dossier
-                client, fournisseur, banque, assurance ou appel d’offres.
+                Le rapport prévu par Certif-Scope présente les indicateurs énergie et scopes 1 et 2.
+                Consultez le modèle fictif et la simulation gratuite ; la vérification du nouveau rapport
+                et sa délivrance commerciale restent à valider.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -621,7 +622,7 @@ export default function BilanCarbonePMEModelePDFPageFR() {
                   href="/fr/generate/"
                   className="inline-block text-sm px-5 py-2.5 rounded-md bg-white text-[#0B3A63] hover:bg-gray-100 transition-colors font-semibold"
                 >
-                  Obtenir un document carbone
+                  Calculer gratuitement mon bilan
                 </Link>
                 <Link
                   href="/fr/pricing/"
@@ -710,7 +711,7 @@ export default function BilanCarbonePMEModelePDFPageFR() {
                   href="/fr/generate/"
                   className="inline-block text-sm px-4 py-2 rounded-md border border-[#0B3A63] text-[#0B3A63] hover:bg-[#0B3A63] hover:text-white transition-colors"
                 >
-                  Générer
+                  Calculer gratuitement
                 </Link>
                 <Link
                   href="/fr/pricing/"
