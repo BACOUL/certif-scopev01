@@ -57,10 +57,12 @@ jobs:
           NODE
       - name: Ensure actual PDF rasterizer is available
         run: |
-          if ! command -v pdftoppm; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends poppler-utils
-          fi
+          command -v pdftoppm || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils)
+          node scripts/restore-public-specimen.cjs
+          mkdir -p /tmp/specimen-raster-check
+          pdftoppm -r 144 -png public/specimens/bilan-carbone-fr.pdf /tmp/specimen-raster-check/page
+          cmp public/specimens/bilan-carbone-fr-page-1.png /tmp/specimen-raster-check/page-1.png
+          cmp public/specimens/bilan-carbone-fr-page-2.png /tmp/specimen-raster-check/page-2.png
       - name: Compile original site with regulatory changes
         env:
           NEXT_TELEMETRY_DISABLED: "1"
@@ -74,15 +76,5 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Export fixed fictional PDF assets for reviewed static publication
-        run: |
-          node <<'NODE'
-          const fs=require('node:fs');
-          for(const name of ['bilan-carbone-fr.pdf','bilan-carbone-fr-page-1.png','bilan-carbone-fr-page-2.png','manifest.json']){
-            const base=fs.readFileSync('public/specimens/'+name).toString('base64');
-            const chunks=base.match(/.{1,4096}/g);
-            for(let i=0;i<chunks.length;i++)console.log('CS_ASSET|'+name+'|'+i+'|'+chunks.length+'|'+chunks[i]);
-          }
-          NODE
       - name: HTTP smoke test read-only site (no secrets, no checkout)
         run: node scripts/review-smoke.mjs
