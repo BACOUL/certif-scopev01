@@ -263,7 +263,7 @@ export default function BilanCarbonePMEModelePDFPageFR() {
           >
             Calculer gratuitement mon bilan →
           </Link>
-          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="inline-flex items-center rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63] underline">Télécharger le spécimen PDF (2 pages)</a>
+          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="inline-flex items-center rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63] underline">Télécharger le spécimen PDF (4 pages)</a>
 
           <Link
             href="/fr/pricing/"
