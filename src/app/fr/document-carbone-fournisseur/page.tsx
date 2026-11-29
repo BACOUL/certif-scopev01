@@ -6,9 +6,9 @@ const pageUrl =
 
 export const metadata: Metadata = {
   title:
-    "Document carbone fournisseur : fournir une attestation CO₂e simple et vérifiable",
+    "Document carbone fournisseur : bilan simplifié et indicateurs énergie et émissions",
   description:
-    "PME fournisseur : répondre à une demande client, plateforme achat ou questionnaire fournisseur avec une attestation CO₂e indicative, simple et vérifiable.",
+    "Répondre à une demande carbone fournisseur avec les indicateurs énergie et scopes 1 et 2 d’un bilan simplifié, sous réserve d’acceptation du destinataire.",
   alternates: {
     canonical: pageUrl,
     languages: {
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:
-      "Document carbone fournisseur : fournir une attestation CO₂e simple et vérifiable",
+      "Document carbone fournisseur : bilan simplifié et indicateurs énergie et émissions",
     description:
-      "Répondre à une demande fournisseur carbone avec un PDF CO₂e indicatif, daté, transmissible et prudent sur ses limites.",
+      "Comprendre le périmètre du bilan carbone simplifié pour un dossier fournisseur. Simulation gratuite.",
     url: pageUrl,
     siteName: "Certif-Scope",
     type: "website",
@@ -43,19 +43,19 @@ const concerns = [
   },
   {
     title: "Demande CO₂e simple",
-    text: "Si aucune méthode obligatoire n’est imposée, une attestation indicative peut être une réponse pratique.",
+    text: "Confirmez si le client accepte les indicateurs énergie et scopes 1 et 2 et le format du rapport.",
   },
 ];
 
 const provides = [
   "PDF standardisé",
-  "Résultat CO₂e agrégé",
-  "Méthode déclarée",
+  "Énergie en MWh et émissions des scopes 1 et 2 en tCO₂e",
+  "Périmètre, méthode et facteurs d’émission",
   "Limites visibles",
   "Date d’émission",
-  "Identifiant de vérification",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Document facile à transmettre à un client",
-  "Prix fixe 89 €, sans abonnement",
+  "Tarif prévu : 89 €, sans abonnement ; simulation gratuite",
 ];
 
 const notAdapted = [
@@ -70,41 +70,42 @@ const notAdapted = [
 const faq = [
   {
     q: "Que fournir quand un client demande un document carbone ?",
-    a: "Il faut d’abord vérifier le niveau attendu. Si la demande est simple, un PDF CO₂e indicatif avec résultat agrégé, méthode, date et limites peut constituer une réponse documentaire claire.",
+    a: "Vérifiez si le client accepte les indicateurs énergie et scopes 1 et 2. Précisez l’exercice, le périmètre, la méthode, les facteurs et les limites.",
   },
   {
     q: "Certif-Scope convient-il à une plateforme fournisseur ?",
-    a: "Oui, pour une demande documentaire simple sans méthode obligatoire. Le PDF peut être transmis ou déposé, mais il ne garantit pas l’acceptation par la plateforme.",
+    a: "Uniquement si la plateforme accepte le périmètre et le format. Aucune acceptation automatique n’est garantie.",
   },
   {
     q: "Quelle différence avec un bilan carbone complet ?",
-    a: "Un bilan complet est plus détaillé et peut couvrir des exigences normées. Certif-Scope fournit une attestation CO₂e indicative, non auditée et non réglementaire.",
+    a: "Le bilan simplifié est déclaratif et non audité, limité aux scopes 1 et 2. Scope 3, inventaire exhaustif et rapport de durabilité complet exclus.",
   },
   {
     q: "Le document est-il vérifiable ?",
-    a: "Le document peut contenir un identifiant de vérification et des informations de contrôle. Cela reste une vérification documentaire, pas une validation externe.",
+    a: "La vérification du nouveau rapport reste à finaliser. Elle concernera l’intégrité documentaire, non la véracité des consommations déclarées.",
   },
   {
     q: "Que faire si le client impose sa propre méthode ?",
-    a: "Si une méthode client, une norme ou une vérification externe est imposée, l’entreprise doit suivre cette exigence plutôt que remplacer le cadre par une attestation indicative.",
+    a: "Respectez toute méthode, norme, exigence de périmètre ou vérification externe imposée par le client.",
   },
 ];
 
 export default function DocumentCarboneFournisseurPage() {
   return (
     <BusinessUseCasePage
+      simplified
       pageUrl={pageUrl}
       breadcrumbName="Document carbone fournisseur"
-      serviceName="Attestation CO₂e indicative fournisseur"
-      serviceDescription="Génération d’un document carbone fournisseur simple, standardisé et vérifiable pour les demandes clients, plateformes achats et questionnaires fournisseurs."
+      serviceName="Bilan carbone simplifié fournisseur"
+      serviceDescription="Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2 pour les demandes fournisseurs qui acceptent ce périmètre."
       eyebrow="Fournisseur · Achats · Document CO₂e"
-      h1="Document carbone fournisseur : fournir une attestation CO₂e simple et vérifiable"
+      h1="Document carbone fournisseur : bilan simplifié et indicateurs énergie et émissions"
       intro="Lorsqu’un client, un donneur d’ordre ou une plateforme achat demande un document carbone, la PME fournisseur a souvent besoin d’une réponse rapide, claire et transmissible."
-      context="Cette page est orientée usage pratique : quoi joindre, comment présenter le document et dans quels cas Certif-Scope est adapté sans dupliquer un bilan carbone fournisseur complet."
+      context="Confirmez le périmètre accepté par le destinataire. La simulation est gratuite ; le rapport prévu à 89 € reste soumis à validation avant ouverture des commandes."
       concerns={concerns}
       provides={provides}
       notAdapted={notAdapted}
-      formulation="Vous trouverez ci-joint une attestation CO₂e indicative établie selon une méthode spend-based, avec résultat agrégé, limites visibles et identifiant de vérification."
+      formulation="Acceptez-vous un bilan simplifié présentant notre consommation énergétique et nos émissions des scopes 1 et 2, avec méthode et limites explicites, sans audit externe ?"
       faq={faq}
       relatedLinks={[
         {
@@ -120,7 +121,7 @@ export default function DocumentCarboneFournisseurPage() {
         {
           href: "/fr/verify/demo/",
           title: "Démo de vérification",
-          text: "Voir ce qu’un destinataire peut contrôler.",
+          text: "Découvrir la vérification des documents historiques ; celle du nouveau rapport reste à finaliser.",
         },
       ]}
     />
