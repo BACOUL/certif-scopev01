@@ -1,25 +1,19 @@
-import { createSupplierSpecimenPdf } from "@/lib/carbon/supplier-specimen";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
-/** Public fixed demo: no buyer input, storage, checkout or client records. */
+/** Read the fixed fictional specimen generated at build time. */
 export async function GET() {
-  try {
-    const bytes = await createSupplierSpecimenPdf();
-    return new Response(bytes, {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="certif-scope-specimen-bilan-carbone-fr.pdf"',
-        "Cache-Control": "no-store",
-        "X-Content-Type-Options": "nosniff",
-        "X-Robots-Tag": "noindex, nofollow, noarchive",
-      },
-    });
-  } catch {
-    return new Response("Specimen PDF temporairement indisponible", {
-      status: 503,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
+  const bytes = await readFile(path.join(process.cwd(), "public", "specimens", "bilan-carbone-fr.pdf"));
+  return new Response(new Uint8Array(bytes), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": 'attachment; filename="certif-scope-specimen-bilan-carbone-fr.pdf"',
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
+    },
+  });
 }
