@@ -1,0 +1,19 @@
+# B04/D01 — Modèle FR v2 validé par le propriétaire
+Décision du 29 novembre 2026 : le PDF `Certif-Scope-attestation-v2.pdf` présenté dans la conversation est la référence définitive de présentation du nouveau produit unique (89 EUR, packs inchangés). Ne pas repartir d'un autre prototype ni modifier le design sans arbitrage.
+## Référence exacte
+- PDF A4, 4 pages, 122387 octets, SHA-256 `6b43c807c5c8abeb1c3629bc1d86bb3ba17170c2319d78a7ba1d0a78abcabe`.
+- Image page 1 SHA-256 `6e7e46981a539606b7d0b8b85f88104ba888ee925c3ee32a91b84171b905e653`.
+- Fichiers présentés et contrôlés dans la conversation ; leurs octets ne sont pas encore archivés dans ce dépôt. Ne pas confondre avec l'actuel spécimen deux pages.
+- Logo historique, bleu #0B3A63, turquoise #1FB6C1, Noto Sans, marges 39 pt, référence et QR en première page, résultat principal centré, trois indicateurs, tableaux et barres proportionnelles, numérotation des dix rubriques, pieds de page.
+- P1 synthèse : 01 identité, 02 nature, 03 usage, référence/date/version/statut.
+- P2 : 04 périmètre et indicateurs B3, tableau renouvelable/non renouvelable/total, mix, scopes.
+- P3 : 05 principe méthodologique, calculs, facteurs (ID, millésime, frontière, incertitude source), 06 références.
+- P4 : 07 comparabilité, 08 authenticité, 09 limites, 10 synthèse et confidentialité.
+- Scénario de validation : Atelier Horizon fictif, exercice 2023, électricité 12000 kWh dont 8000 renouvelables, gaz PCI 18000 kWh ; 30 MWh, 3.618 tCO2e S1, 0.4728 S2, total 4.0908. Facteurs candidats 43273 et 37132, non approuvés pour émission. QR fictif non signé.
+## Confidentialité — décision propriétaire
+Ne pas demander ni stocker les anciens bilans PDF pour le suivi annuel. Première publication par indicateur : pas de N-1 obligatoire, pas d'évolution inventée. Si publication antérieure, saisie facultative/conditionnelle des seuls indicateurs utiles documentés ; si manquants, signaler la lacune. Ne pas prévoir de récupération automatique d'anciens rapports. Conservation strictement nécessaire pour vérification/facturation à définir et valider avant lancement ; ne pas promettre zéro stockage sans audit.
+## D03 — réemploi de la vérification historique
+Lecture du code : `src/lib/sign.ts` signe le hash SHA-256 du payload canonique CS-SB-v1 (issuer, standard, attestationId, companyName, country, year, totalCO2e, issuedDate) avec Ed25519. `src/app/api/attestation/issue/route.ts` émet un QR vers la route locale /verify avec un jeton base64url comprenant notamment identifiant, dates, version, hash et signature. La page FR /verify actuelle affiche les données transmises et dit explicitement que cette lecture ne vérifie pas la signature. Il ne faut donc pas assimiler le fonctionnement du lien à une validation cryptographique complète.
+Conserver les anciennes routes, clés publiques, protocoles et identifiants ; ne jamais changer CS-SB-v1 en place. Nouveau schéma versionné B3 couvrant identité, période, périmètre, énergie, scopes 1/2, couverture, comparatifs éventuels, méthode/facteurs et version de modèle, avec sérialisation canonique et tests d'altération. QR à minimisation des données : pas de consommations détaillées ni rapport client dans une URL, pas de nouveau stockage de rapport pour le renouvellement ; choisir un protocole de vérification avec revue confidentialité. Vérifier réellement la signature et distinguer intégrité du contenu signé, intégrité des octets PDF et exactitude des déclarations. Aucun accès aux clés privées ni modification du système historique dans ce lot.
+## Statut
+Design validé par le propriétaire, pas conformité/autorisation de vente. D01/D04 : intégration fidèle du gabarit 4 pages au moteur et aperçu extrait du PDF final à faire ; D03 : preuve cryptographique réelle et compatibilité à tester ; D02c : saisie minimale sans stockage annuel à implémenter. Facteurs, juridique, 24 langues et paiement restent des portes de sortie. Aucun changement de production.
