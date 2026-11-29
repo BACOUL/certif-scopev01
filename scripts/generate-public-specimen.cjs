@@ -18,7 +18,7 @@ function load(file) {
   cache.set(file, module);
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  }).outputText, { module, exports: module.exports, require: n => n === "zod" || n === "node:crypto" ? require(n) : n.startsWith("./") ? load(n + ".ts") : (() => { throw Error("DEPENDENCY " + n); })() }, { filename: file });
+  }).outputText, { module, exports: module.exports, Buffer, require: n => n === "zod" || n === "node:crypto" ? require(n) : n.startsWith("./") ? load(n + ".ts") : (() => { throw Error("DEPENDENCY " + n); })() }, { filename: file });
   return module.exports;
 }
 async function main() {
