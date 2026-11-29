@@ -53,7 +53,7 @@ async function main() {
   assert.equal(result.report.energy.value, 30);
   assert.ok(result.report.total.value !== null && result.report.total.value > 0);
   const qrDataUrl = await require("qrcode").toDataURL("CERTIF-SCOPE | SPECIMEN FICTIF | CS-SPECIMEN-2023-0001 | NON VALABLE", { errorCorrectionLevel:"M", margin:2, width:240 });
-  const html = renderDeclarationV2(result, logo, {kind:"specimen",reference:"SPECIMEN-2023-0001",issuedDate:"2026-11-29",previous:{state:"first"},qrDataUrl});
+  const html = renderDeclarationV2(result, logo, {kind:"specimen",reference:"CS-SPECIMEN-2023-0001",issuedDate:"2026-11-29",previous:{state:"first"},qrDataUrl});
   const draft = renderDeclarationV2(result, logo, {kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2026-11-29",previous:{state:"first"}});
   assert.ok(draft.includes("PROJET NON SIGNÉ • NON VALABLE"));
   assert.ok(draft.includes("CS-B3") || draft.includes("BILAN CARBONE SIMPLIFIÉ"));
