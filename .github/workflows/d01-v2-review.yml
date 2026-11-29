@@ -1,0 +1,54 @@
+name: D01 V2 - render and verify approved report
+on:
+  push:
+    branches:
+      - refonte/conserver-site-existant-20261114
+    paths:
+      - 'src/lib/carbon/**'
+      - 'scripts/generate-public-specimen.cjs'
+      - 'scripts/verify-public-specimen.cjs'
+      - '.github/workflows/d01-v2-review.yml'
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - fix/multilingual-fr-en-de-20261001
+    paths:
+      - 'src/lib/carbon/**'
+      - 'scripts/generate-public-specimen.cjs'
+      - 'scripts/verify-public-specimen.cjs'
+      - '.github/workflows/d01-v2-review.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: rm -f .env.local
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils fonts-noto-core
+      - name: Render V2 and verify proof offline
+        run: node scripts/generate-public-specimen.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certif-scope-v2-four-pages
+          path: public/specimens/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Export only fictional public assets for static publication
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs');
+          for(const name of ['bilan-carbone-fr.pdf',...[1,2,3,4].map(n=>'bilan-carbone-fr-page-'+n+'.png'),'manifest.json']){
+            const base=fs.readFileSync('public/specimens/'+name).toString('base64');
+            const chunks=base.match(/.{1,4096}/g);
+            for(let i=0;i<chunks.length;i++)console.log('CS_ASSET|'+name+'|'+i+'|'+chunks.length+'|'+chunks[i]);
+          }
+          NODE
