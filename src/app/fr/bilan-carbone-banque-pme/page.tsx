@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title:
     "Bilan carbone pour dossier bancaire PME : quel document fournir ?",
   description:
-    "PME : répondre à une demande carbone, ESG ou environnementale dans un dossier bancaire avec une attestation CO₂e indicative, simple, datée et vérifiable.",
+    "PME : répondre à une demande carbone ou ESG dans un dossier bancaire avec les indicateurs énergie et scopes 1 et 2 d’un bilan simplifié.",
   alternates: {
     canonical: pageUrl,
     languages: {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     title:
       "Bilan carbone pour dossier bancaire PME : quel document fournir ?",
     description:
-      "Comprendre quand une attestation CO₂e indicative peut aider dans un dossier bancaire, sans promettre un financement ni remplacer un audit carbone.",
+      "Comprendre quand un bilan simplifié énergie et scopes 1 et 2 peut convenir à une banque, sans promesse de financement.",
     url: pageUrl,
     siteName: "Certif-Scope",
     type: "website",
@@ -42,19 +42,19 @@ const concerns = [
   },
   {
     title: "Questionnaire RSE bancaire simple",
-    text: "Si le questionnaire ne demande pas de méthode obligatoire, un document indicatif peut fournir une réponse structurée.",
+    text: "Confirmez si la banque accepte les indicateurs énergie et scopes 1 et 2 et le format du rapport.",
   },
 ];
 
 const provides = [
   "PDF standardisé et transmissible",
-  "Résultat CO₂e agrégé",
-  "Méthode déclarée",
+  "Énergie en MWh et émissions des scopes 1 et 2 en tCO₂e",
+  "Périmètre, méthode et facteurs d’émission",
   "Limites visibles",
   "Date d’émission",
-  "Identifiant de vérification",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Document facile à joindre au dossier",
-  "Prix fixe 89 €, sans abonnement",
+  "Tarif prévu : 89 €, sans abonnement ; simulation gratuite",
 ];
 
 const notAdapted = [
@@ -73,7 +73,7 @@ const faq = [
   },
   {
     q: "Certif-Scope remplace-t-il un bilan carbone complet ?",
-    a: "Non. Certif-Scope produit une attestation CO₂e indicative, non auditée, non réglementaire, non CSRD/ESRS et non équivalente à un inventaire GES complet.",
+    a: "Non. Le bilan simplifié est déclaratif et non audité, limité aux scopes 1 et 2. Scope 3, inventaire exhaustif et rapport de durabilité complet exclus.",
   },
   {
     q: "Est-ce accepté automatiquement par une banque ?",
@@ -81,29 +81,30 @@ const faq = [
   },
   {
     q: "Que contient le PDF ?",
-    a: "Le PDF contient notamment un résultat CO₂e agrégé, une méthode déclarée, une date d’émission, des limites visibles et un identifiant de vérification.",
+    a: "Le rapport prévu présente l’énergie en MWh, les émissions des scopes 1 et 2, l’exercice, le périmètre, les facteurs et les limites. Sa vérification reste à finaliser.",
   },
   {
     q: "Que faire si la banque impose une méthode précise ?",
-    a: "Si une méthode obligatoire, une norme, un audit ou une vérification externe est imposé, l’entreprise doit suivre cette méthode plutôt qu’utiliser une attestation indicative seule.",
+    a: "Respectez toute méthode, norme, exigence de périmètre ou vérification externe imposée par la banque.",
   },
 ];
 
 export default function BilanCarboneBanquePMEPage() {
   return (
     <BusinessUseCasePage
+      simplified
       pageUrl={pageUrl}
       breadcrumbName="Bilan carbone banque PME"
-      serviceName="Attestation CO₂e indicative pour dossier bancaire PME"
-      serviceDescription="Génération d’une attestation CO₂e indicative pour répondre à une demande documentaire carbone, ESG ou environnementale dans un dossier bancaire PME."
+      serviceName="Bilan carbone simplifié pour dossier bancaire PME"
+      serviceDescription="Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2 pour les demandes documentaires bancaires qui acceptent ce périmètre."
       eyebrow="Banque · PME · Document carbone"
       h1="Bilan carbone pour dossier bancaire PME : quel document fournir ?"
       intro="Une banque, un conseiller bancaire, un organisme de financement ou un partenaire financier peut demander un élément carbone, ESG ou environnemental à une PME."
-      context="Certif-Scope peut aider lorsque la demande porte sur une réponse documentaire simple. Le document ne crée aucun droit à un prêt, aucun taux préférentiel et aucune garantie bancaire."
+      context="Confirmez que la banque accepte le périmètre énergie et scopes 1 et 2. La simulation est gratuite ; le rapport prévu à 89 € reste soumis à validation. Aucun droit au prêt ni taux préférentiel n’est garanti."
       concerns={concerns}
       provides={provides}
       notAdapted={notAdapted}
-      formulation="Vous trouverez ci-joint une attestation CO₂e indicative établie selon une méthode spend-based, avec résultat agrégé, limites visibles et identifiant de vérification."
+      formulation="Acceptez-vous un bilan simplifié présentant notre consommation énergétique et nos émissions des scopes 1 et 2, avec méthode et limites explicites, sans audit externe ?"
       faq={faq}
       relatedLinks={[
         {
@@ -113,13 +114,13 @@ export default function BilanCarboneBanquePMEPage() {
         },
         {
           href: "/fr/difference-bilan-carbone-attestation-co2e/",
-          title: "Bilan complet ou attestation ?",
-          text: "Comparer une démarche carbone complète et une réponse documentaire indicative.",
+          title: "Bilan complet ou document simplifié ?",
+          text: "Comprendre les différences de périmètre et les limites des documents carbone.",
         },
         {
           href: "/fr/verify/demo/",
           title: "Voir la vérification",
-          text: "Découvrir ce qu’un destinataire peut contrôler sur une attestation.",
+          text: "Découvrir la vérification des documents historiques ; celle du nouveau rapport reste à finaliser.",
         },
       ]}
     />
