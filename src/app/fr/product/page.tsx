@@ -44,8 +44,12 @@ export default function ProductPageFR() {
       <BeforeBuyingFR />
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-2">
         <div className="rounded-[26px] border border-[#0B3A63]/10 bg-[#F8FAFC] p-5">
-          <Image src="/bilan-carbone-preview-fr.svg" alt="Illustration du rapport, données fictives" width={778} height={1100} sizes="(max-width: 1024px) 100vw, 50vw" className="h-auto w-full" />
-          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="mt-4 inline-block font-semibold text-[#0B3A63] underline">Ouvrir l’exemple PDF complet</a>
+          <h2 className="mb-4 text-xl font-bold text-[#0B3A63]">Spécimen du rapport PDF</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[1, 2].map(page => <a key={page} href="/fr/fiche-carbone-fournisseur/specimen/" target="_blank" rel="noopener noreferrer" className="block"><Image src={`/specimens/bilan-carbone-fr-page-${page}.png`} alt={`Page ${page} du spécimen PDF fictif`} width={1191} height={1684} unoptimized className="h-auto w-full rounded border border-[#0B3A63]/10 bg-white shadow-sm" /><span className="mt-2 block text-center text-sm text-[#475569]">Page {page} / 2</span></a>)}
+          </div>
+          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="mt-4 inline-block font-semibold text-[#0B3A63] underline">Télécharger le spécimen PDF complet</a>
+          <p className="mt-2 text-sm text-[#475569]">Données fictives, document non signé. Les images sont des rendus des mêmes pages que le PDF.</p>
         </div>
         <div className="rounded-[26px] border border-[#0B3A63]/10 bg-white p-6 md:p-8">
           <OfferDetails />
