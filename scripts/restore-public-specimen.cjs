@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
-const packed=JSON.parse(fs.readFileSync(path.join(root,"specimen-assets","fr.json"),"utf8"));
+const packed={...JSON.parse(fs.readFileSync(path.join(root,"specimen-assets","fr-v2.json"),"utf8")),...JSON.parse(fs.readFileSync(path.join(root,"specimen-assets","fr-v2-annexes.json"),"utf8"))};
 const names=["bilan-carbone-fr.pdf",...[1,2,3,4].map(n=>`bilan-carbone-fr-page-${n}.png`),"manifest.json"];
 assert.deepEqual(Object.keys(packed).sort(),[...names].sort());
 const out=path.join(root,"public","specimens");
