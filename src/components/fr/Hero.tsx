@@ -8,7 +8,12 @@ import MethodologyBadge from "@/components/MethodologyBadge";
 function HeroVisual({ copy }: { copy: HomeContent }) {
   return (
     <div className="relative mx-auto max-w-[780px]">
-      <Image
+      {copy.locale === "fr" ? (
+        <a href={copy.links.sample} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le spécimen PDF complet (2 pages)" className="block rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B3A63]">
+          <Image itemProp="primaryImageOfPage" src={copy.image} alt={copy.sampleAlt} width={1191} height={1684} unoptimized priority className="h-auto w-full rounded-md border border-[#0B3A63]/10 bg-white shadow-xl" />
+          <span className="mt-3 block text-center text-sm font-semibold text-[#0B3A63] underline">Voir le spécimen PDF complet (2 pages)</span>
+        </a>
+      ) : <Image
         itemProp="primaryImageOfPage"
         src={copy.image}
         alt={copy.sampleAlt}
@@ -16,7 +21,7 @@ function HeroVisual({ copy }: { copy: HomeContent }) {
         height={1100}
         priority
         className="h-auto w-full"
-      />
+      />}
     </div>
   );
 }
