@@ -7,7 +7,7 @@ import MethodologyBadge from "@/components/MethodologyBadge";
 
 function HeroVisual({ copy }: { copy: HomeContent }) {
   return (
-    <div className={copy.locale === "fr" ? "relative mx-auto max-w-[320px] lg:max-w-[520px]" : "relative mx-auto max-w-[780px]"}>
+    <div className={copy.locale === "fr" ? "relative mx-auto max-w-[265px] sm:max-w-[320px] lg:max-w-[520px]" : "relative mx-auto max-w-[780px]"}>
       {copy.locale === "fr" ? (
         <a href={copy.links.sample} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le spécimen PDF complet (2 pages)" className="group block rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B3A63]">
           <div className="relative pb-3 pr-3">
