@@ -73,7 +73,7 @@ export default function PricingPageFR() {
           <p className="mt-4 text-5xl font-extrabold text-[#0B3A63]">89 €</p>
           <p className="mt-3 text-sm text-[#475569]">Prix cible par document · paiement unique</p>
           <Link href="/fr/generate/" className="mt-6 inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 font-semibold text-white hover:bg-[#082C4B]">Calculer gratuitement</Link>
-          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="mt-4 block font-semibold text-[#0B3A63] underline">Télécharger le spécimen PDF (2 pages)</a>
+          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="mt-4 block font-semibold text-[#0B3A63] underline">Télécharger le spécimen PDF (4 pages)</a>
         </div>
         <OfferDetails />
       </section>
