@@ -6,6 +6,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const ts = require("typescript");
 const puppeteer = require("puppeteer-core");
+const {execFileSync}=require("node:child_process");
+const {createManifest,verify}=require("./verify-public-specimen.cjs");
 const root = path.resolve(__dirname, "../src/lib/carbon");
 const cache = new Map();
 function load(file) {
@@ -86,14 +88,15 @@ async function main() {
     assert.ok(check.every(c => c.logo && c.label && !c.overflow), JSON.stringify(check));
     assert.ok(check[0].bottomGap < 140, "Excessive blank area on first page: " + JSON.stringify(check));
     console.log("Specimen layout diagnostics: " + JSON.stringify(check));
-    const pages = await page.$$("section.page");
-    for (let i = 0; i < pages.length; i++) {
-      await pages[i].screenshot({ path: path.join(out, "bilan-carbone-fr-page-" + (i + 1) + ".png"), type: "png" });
-    }
     const pdf = Buffer.from(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
     assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
     assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 2, "Two actual PDF pages required");
-    fs.writeFileSync(path.join(out, "bilan-carbone-fr.pdf"), pdf);
+    const pdfPath=path.join(out,"bilan-carbone-fr.pdf");
+    fs.writeFileSync(pdfPath,pdf);
+    // Rasterize the actual final PDF bytes, not a separate HTML screenshot.
+    execFileSync("pdftoppm",["-r","144","-png",pdfPath,path.join(out,"bilan-carbone-fr-page")]);
+    createManifest();
+    verify();
     console.log("Specimen generated: two A4 pages, historical logo, no detected clipping, PNG previews and PDF from the same layout.");
   } finally { await browser.close(); }
 }
