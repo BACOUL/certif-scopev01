@@ -36,7 +36,7 @@ async function main() {
   assert.equal(png.toString("base64"), logo);
   assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
   const result = calculate({
-    locale: "fr", company: "ENTREPRISE EXEMPLE — DONNÉES FICTIVES",
+    locale: "fr", company: "ATELIER HORIZON — SOCIÉTÉ FICTIVE",
     identifier: "TEST-ONLY", country: "FR", geography: REVIEW_GEOGRAPHY, year: 2023,
     start: "2023-01-01", end: "2023-12-31", boundary: "Un site administratif fictif — France continentale",
     declarant: "Responsable fictif", confirmed: true, exclusions: "",
@@ -49,12 +49,12 @@ async function main() {
   assert.equal(result.report.energy.value, 30);
   assert.ok(result.report.total.value !== null && result.report.total.value > 0);
   const qrDataUrl = await require("qrcode").toDataURL("CERTIF-SCOPE | SPECIMEN FICTIF | SPECIMEN-2023-0001 | NON VALABLE", { errorCorrectionLevel:"M", margin:2, width:240 });
-  const html = renderDeclarationReportHtml(result, logo, {kind:"specimen",reference:"SPECIMEN-2023-0001",issuedDate:"2024-01-15",qrDataUrl});
-  const draft = renderDeclarationReportHtml(result, logo, {kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2024-01-15"});
+  const html = renderDeclarationReportHtml(result, logo, {kind:"specimen",reference:"SPECIMEN-2023-0001",issuedDate:"2026-11-29",qrDataUrl});
+  const draft = renderDeclarationReportHtml(result, logo, {kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2026-11-29"});
   assert.ok(draft.includes("PROJET NON SIGNÉ — NON VALABLE"));
   assert.ok(draft.includes("CS-B3") || draft.includes("Bilan carbone simplifié"));
   assert.equal(html.match(/<style>[\s\S]+?<\/style>/)[0],draft.match(/<style>[\s\S]+?<\/style>/)[0],"Specimen and draft must share identical CSS");
-  assert.throws(()=>renderDeclarationReportHtml(result,logo,{kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2024-01-15",qrDataUrl}),/ISSUANCE_DISABLED/);
+  assert.throws(()=>renderDeclarationReportHtml(result,logo,{kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2026-11-29",qrDataUrl}),/ISSUANCE_DISABLED/);
   const out = path.resolve(__dirname, "../public/specimens");
   fs.mkdirSync(out, { recursive: true });
   const chromiumImport = require("@sparticuz/chromium");
