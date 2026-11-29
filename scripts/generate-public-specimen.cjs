@@ -69,14 +69,17 @@ async function main() {
     await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map(img => img.decode())); });
     const check = await page.evaluate(() => [...document.querySelectorAll("section.page")].map(s => {
       const b = s.getBoundingClientRect(), footer = s.querySelector("footer").getBoundingClientRect();
-      return { logo: s.querySelector("img").naturalWidth > 0, label: s.innerText.includes("SPÉCIMEN FICTIF"),
-        overflow: [...s.querySelectorAll("header,.specimen,h1,article,table,td,.kpi,.note,.verification")].some(e => {
-          const r = e.getBoundingClientRect(); return r.bottom > footer.top - 4 || r.left < b.left - 1 || r.right > b.right + 1 || e.scrollWidth > e.clientWidth + 2;
-        })
-      };
+      const elements = [...s.querySelectorAll("header,.specimen,h1,article,table,td,.kpi,.note,.verification")];
+      const violations = elements.filter(e => {
+        const r = e.getBoundingClientRect(); return r.bottom > footer.top - 4 || r.left < b.left - 1 || r.right > b.right + 1 || e.scrollWidth > e.clientWidth + 2;
+      }).map(e => ({ tag: e.tagName, text: e.textContent.trim().slice(0, 60), bottom: Math.round(e.getBoundingClientRect().bottom - b.top), scroll: e.scrollWidth, width: e.clientWidth }));
+      const used = Math.max(...elements.map(e => e.getBoundingClientRect().bottom));
+      return { logo: s.querySelector("img").naturalWidth > 0, label: s.innerText.includes("SPÉCIMEN FICTIF"), overflow: violations.length > 0, violations, bottomGap: Math.round(footer.top - used) };
     }));
     assert.equal(check.length, 2);
     assert.ok(check.every(c => c.logo && c.label && !c.overflow), JSON.stringify(check));
+    assert.ok(check[0].bottomGap < 140, "Excessive blank area on first page: " + JSON.stringify(check));
+    console.log("Specimen layout diagnostics: " + JSON.stringify(check));
     const pages = await page.$$("section.page");
     for (let i = 0; i < pages.length; i++) {
       await pages[i].screenshot({ path: path.join(out, "bilan-carbone-fr-page-" + (i + 1) + ".png"), type: "png" });
