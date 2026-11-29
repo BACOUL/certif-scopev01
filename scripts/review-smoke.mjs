@@ -78,9 +78,15 @@ try {
   const oldMethod=await request("/fr/support/document-existant/methode/");
   assert.equal(oldMethod.status,200);
   assert.ok((await oldMethod.text()).includes("Méthode des documents déjà délivrés"));
-  const visual=await request("/bilan-carbone-preview-fr.svg");
-  assert.equal(visual.status,200);
-  assert.ok((await visual.text()).includes("ILLUSTRATION"));
+  assert.ok(html.includes("/specimens/bilan-carbone-fr-page-1.png"), "Homepage must display the actual specimen first page");
+  assert.ok(!html.includes("/bilan-carbone-preview-fr.svg"), "Homepage must not display the old illustration");
+  for (const n of [1, 2]) {
+    const visual=await request(`/specimens/bilan-carbone-fr-page-${n}.png`);
+    assert.equal(visual.status,200, `Specimen page ${n} must be accessible`);
+    assert.ok((visual.headers.get("content-type") || "").startsWith("image/png"));
+    const bytes=Buffer.from(await visual.arrayBuffer());
+    assert.equal(bytes.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
+  }
   for(const path of ["/fr/product/methodology/","/fr/product/compliance/","/fr/contact/"]){const response=await request(path);assert.equal(response.status,200,path);}
   const supplier = await request("/fr/fiche-carbone-fournisseur/");
   assert.equal(supplier.status, 200, "New supplier information route missing");
@@ -99,6 +105,10 @@ try {
   const pdfBytes = new Uint8Array(await pdfSample.arrayBuffer());
   assert.ok(pdfBytes.length > 2500, "Specimen PDF is unexpectedly small");
   assert.equal(String.fromCharCode(...pdfBytes.slice(0, 5)), "%PDF-", "Response must be a real PDF");
+  assert.equal((Buffer.from(pdfBytes).toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 2);
+  const staticPdf=await request("/specimens/bilan-carbone-fr.pdf");
+  assert.equal(staticPdf.status,200);
+  assert.deepEqual(Buffer.from(await staticPdf.arrayBuffer()),Buffer.from(pdfBytes),"PDF download must be the exact same generated specimen");
 
   for (const path of [
     "/api/checkout-pack?pack=5",
