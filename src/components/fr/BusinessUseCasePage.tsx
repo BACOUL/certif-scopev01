@@ -69,7 +69,7 @@ function PrimaryCtas({ simplified }: { simplified: boolean }) {
         rel="noopener noreferrer"
         className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-[#0B3A63] bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
       >
-        {simplified ? "Télécharger le spécimen PDF (2 pages)" : "Télécharger un exemple gratuit"}
+        {simplified ? "Télécharger le spécimen PDF (4 pages)" : "Télécharger un exemple gratuit"}
       </Link>
     </div>
   );
@@ -478,7 +478,7 @@ export default function BusinessUseCasePage({
               rel="noopener noreferrer"
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
             >
-              {simplified ? "Télécharger le spécimen PDF (2 pages)" : "Télécharger un exemple gratuit"}
+              {simplified ? "Télécharger le spécimen PDF (4 pages)" : "Télécharger un exemple gratuit"}
             </Link>
             <Link
               href="/fr/verify/"
