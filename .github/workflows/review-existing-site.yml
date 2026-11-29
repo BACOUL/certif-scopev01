@@ -60,9 +60,8 @@ jobs:
           command -v pdftoppm || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils)
           node scripts/restore-public-specimen.cjs
           mkdir -p /tmp/specimen-raster-check
-          pdftoppm -r 144 -png public/specimens/bilan-carbone-fr.pdf /tmp/specimen-raster-check/page
-          cmp public/specimens/bilan-carbone-fr-page-1.png /tmp/specimen-raster-check/page-1.png
-          cmp public/specimens/bilan-carbone-fr-page-2.png /tmp/specimen-raster-check/page-2.png
+          pdftoppm -r 120 -png public/specimens/bilan-carbone-fr.pdf /tmp/specimen-raster-check/page
+          for n in 1 2 3 4; do cmp public/specimens/bilan-carbone-fr-page-$n.png /tmp/specimen-raster-check/page-$n.png; done
       - name: Compile original site with regulatory changes
         env:
           NEXT_TELEMETRY_DISABLED: "1"
