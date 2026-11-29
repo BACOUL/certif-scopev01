@@ -1,0 +1,105 @@
+import type { Calculation } from "./calculate";
+import { LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
+
+// Approved FR v2 visual reference: 6b43c807c5c8abeb1c3629bc1d86bb3ba17170c2319d78a7ba1d0a78abcabe.
+// Geometry transcribed from the owner-approved 4-page A4 PDF (39pt margins).
+// Review only: no commercial issuance, signing, persistence or network calls.
+export const REPORT_TEMPLATE_V2 = "CS-B3-REPORT-FR-2";
+type Metric = "energy" | "scope1" | "scope2";
+type Prior = { state:"first" } | {state:"unavailable"} | {state:"provided"; values:Partial<Record<Metric,number>>; comparable:Partial<Record<Metric,boolean>>};
+export type ReportV2Context = {kind:"specimen"|"review"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
+const E=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+const N=(v:number|null|undefined,d=3)=>v==null?"Non disponible":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const D=(s:string)=>s.split("-").reverse().join("/");
+const W=595.28,M=39,CW=W-2*M;
+const names:Record<string,string>={electricity:"Électricité",gas_pcs:"Gaz naturel PCS",gas_pci:"Gaz naturel PCI",diesel_b7:"Diesel B7",petrol_e10:"Essence E10",fuel_oil_pci:"Fioul PCI",gas:"Gaz naturel",refrigerants:"Fluides frigorigènes",other_fuels:"Autres combustibles",purchased_heat:"Chaleur / froid achetés",processes:"Procédés",self_generation:"Autoproduction"};
+const name=(v:string)=>names[v]??v;
+const slot=(x:number,y:number,w:number,h:number,body:string,cls="")=>'<div class="slot '+cls+'" data-region style="left:'+x+'pt;top:'+y+'pt;width:'+w+'pt;height:'+h+'pt">'+body+'</div>';
+const text=(s:unknown,cls="")=>'<div class="'+cls+'">'+E(s)+'</div>';
+const box=(x:number,y:number,w:number,h:number,b:string,cls="")=>slot(x,y,w,h,b,"box "+cls);
+const heading=(y:number,n:number,s:string)=>slot(M,y,CW,21,'<span class="number">'+String(n).padStart(2,"0")+'</span><span class="heading">'+E(s)+'</span>');
+const paragraph=(y:number,h:number,s:string,cls="")=>slot(M,y,CW,h,text(s,cls));
+const label=(s:string)=>text(s,"label");
+const table=(y:number,heads:string[],rows:string[][],widths:number[],rh:number,highlight=false)=>slot(M,y,CW,29+rh*rows.length,'<table><colgroup>'+widths.map(w=>'<col style="width:'+w+'pt">').join("")+'</colgroup><thead><tr>'+heads.map(h=>'<th>'+E(h)+'</th>').join("")+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr style="height:'+rh+'pt"'+(highlight&&i===rows.length-1?' class="total"':'')+'>'+r.map(v=>'<td>'+E(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table>','table-slot');
+const bar=(y:number,values:[number,number]|null,labels:[string,string])=>values&&values[0]+values[1]>0?slot(M,y,CW,43,'<div class="track"><div style="width:'+100*values[0]/(values[0]+values[1])+'%"></div><div style="width:'+100*values[1]/(values[0]+values[1])+'%"></div></div><div class="bar-labels">'+text(labels[0])+text(labels[1])+'</div>'):box(M,y,CW,42,text("Répartition non disponible : données incomplètes ou total nul.","muted"),"soft");
+const title=(t:string,sub:string)=>slot(M,151,CW,60,text(t,"title")+text(sub,"subtitle"));
+const note=(y:number,h:number,t:string,s:string)=>box(M,y,CW,h,text(t,"note-title")+text(s,"small"),"tint note");
+const metric=(x:number,l:string,v:number|null,u:string)=>box(x,352,(CW-16)/3,77,label(l)+text(N(v),v===null?"metric-null":"metric-value")+text(u,"muted small"),"soft metric");
+function common(n:number,section:string,logo:string,doc:ReportV2Context){
+ const demo=doc.kind==="specimen", ref=E(doc.reference);
+ return slot(M,30,163,52,'<div class="logo-crop"><img alt="Certif-Scope" src="data:image/png;base64,'+logo+'"></div>')+
+ (n===1?slot(W-M-70,25,70,76,(doc.qrDataUrl?'<img class="qr" src="'+E(doc.qrDataUrl)+'" alt="QR de démonstration">':'<div class="qr inactive">QR NON ACTIF</div>')+text(demo?"QR de démonstration":"QR non émis","qr-caption")):slot(W-M-230,36,230,41,text(section.toUpperCase(),"right strong")+text(doc.reference,"right small muted")))+
+ slot(M,87,CW,14,text(demo?"Émetteur du spécimen : Certif-Scope":"Émetteur du projet : Certif-Scope","small strong muted"))+
+ slot(M,105,CW,2,'<div class="rule"></div>')+
+ slot(M,113,CW,22,text(demo?"SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE":"PROJET NON SIGNÉ • NON VALABLE","status"),"banner")+
+ '<footer>'+text("certif-scope.com  |  Modèle FR v2  |  "+(demo?"Spécimen non signé":"Projet non signé"))+text(n+" / 4","strong")+'</footer>';
+}
+export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Context):string {
+ const a=c.assessment,r=c.report,demo=doc?.kind==="specimen";
+ if(!doc||!["specimen","review"].includes(doc.kind)||!/^[-A-Z0-9]{1,48}$/.test(doc.reference)||!/^\d{4}-\d{2}-\d{2}$/.test(doc.issuedDate))throw Error("INVALID_REVIEW_DOCUMENT");
+ if(demo&&(!doc.reference.startsWith("CS-SPECIMEN-")||a.identifier!=="TEST-ONLY"))throw Error("INVALID_SPECIMEN_REFERENCE");
+ if(!demo&&(!doc.reference.startsWith("REVIEW-")||doc.qrDataUrl))throw Error("ISSUANCE_DISABLED");
+ if(!/^[A-Za-z0-9+/=]+$/.test(logo)||doc.qrDataUrl&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.qrDataUrl))throw Error("INVALID_IMAGE");
+ if(a.locale!=="fr"||a.simulationOnly||c.lines.length>6||c.lines.some(l=>!(LAUNCH_SOURCE_CANDIDATES as readonly string[]).includes(l.kind))||a.thermalPurchases.length||a.processEmissions.length)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
+ const previous=doc.previous??{state:"unavailable"};
+ if(!["first","unavailable","provided"].includes(previous.state))throw Error("INVALID_PRIOR");
+ if(previous.state==="provided")for(const k of ["energy","scope1","scope2"] as const){const v=previous.values[k];if(v!==undefined&&(!Number.isFinite(v)||v<0))throw Error("INVALID_PRIOR_VALUE");}
+ const p1=common(1,"Synthèse",logo,doc)+
+ slot(M,150,CW,67,text("BILAN CARBONE SIMPLIFIÉ","hero-title")+text("Énergie et émissions de gaz à effet de serre","hero-sub")+text("Indicateurs B3 • Règlement délégué (UE) 2026/1560, annexe I","small muted center"))+
+ box(M+40,226,CW-80,113,label("ÉMISSIONS BRUTES — SCOPES 1 + 2")+text(r.total.value===null?"Non disponible":N(r.total.value)+" tCO₂e",r.total.value===null?"result missing-result":"result")+text("Exercice "+a.year+" • estimation brute • hors scope 3","muted small center"),"result-box")+
+ metric(M,"SCOPE 1",r.scope1.value,"tCO₂e · direct")+metric(M+(CW+8)/3,"SCOPE 2",r.scope2.value,"tCO₂e · géographique")+metric(M+2*(CW+8)/3,"ÉNERGIE",r.energy.value,"MWh consommés")+
+ heading(446,1,"Identification de l’entité")+
+ box(M,471,CW,112,text(demo?"ATELIER HORIZON — Société fictive":a.company,"company")+ '<div class="identity-grid">'+[["IDENTIFIANT",demo?"000 000 000 (fictif)":a.identifier],["EXERCICE",D(a.start)+" – "+D(a.end)],["PÉRIMÈTRE",demo?"Un site administratif":a.boundary],["ZONE D’ACTIVITÉ","France continentale"]].map(([l,v])=>'<div>'+label(l)+text(v,"id-value")+'</div>').join("")+'</div>',"soft identity")+
+ heading(597,2,"Nature du document")+paragraph(622,40,"Émissions estimées à partir de consommations déclarées, sur le périmètre indiqué. Données non auditées ; aucune assurance indépendante ni certification officielle.")+
+ heading(666,3,"Usage professionnel")+paragraph(691,40,"Indicateurs destinés aux échanges professionnels. Leur adéquation aux exigences du destinataire doit être vérifiée ; ce rapport ne remplace pas un BEGES réglementaire.")+
+ box(M,733,CW,45,'<div class="two">'+ '<div>'+label("RÉFÉRENCE DOCUMENTAIRE")+text(doc.reference,"id-value")+'</div><div>'+label("DATE • VERSION • STATUT")+text(D(doc.issuedDate)+" · FR v2 · non signé","id-value")+'</div></div>',"tint compact");
+ const s=c.energyBreakdown;
+ const energyRow=(l:string,x:typeof s.total)=>[l,N(x.complete?x.renewableMwh:null),N(x.complete?x.nonRenewableMwh:null),N(x.totalComplete?x.totalMwh:null)];
+ const cov=(m:typeof r.total)=>m.value===null?"Couverture partielle":"Sources déclarées couvertes";
+ const mix=r.energyMix, validMix=mix&&mix.renewableMwh!==null&&mix.nonRenewableMwh!==null&&mix.renewableMwh+mix.nonRenewableMwh>0;
+ const mixVals:[number,number]|null=validMix?[mix!.nonRenewableMwh!,mix!.renewableMwh!]:null;
+ const shareVals:[number,number]|null=r.scopeShares?[r.scope1.value!,r.scope2.value!]:null;
+ const pct=(n:number,t:number)=>N(100*n/t,1)+" %";
+ const p2=common(2,"Indicateurs B3",logo,doc)+title("Énergie et émissions","Consommations physiques et émissions brutes de l’exercice "+a.year+".")+
+ heading(217,4,"Périmètre et indicateurs B3")+paragraph(242,26,"Consommation totale en MWh et ventilation disponible, selon le § 32. Les zéros correspondent aux sources déclarées absentes.")+
+ table(270,["Source (MWh)","Renouvelable","Non renouvelable","Total"],[energyRow("Électricité",s.electricity),energyRow("Combustibles",s.fuels),energyRow("Autres énergies achetées¹",s.thermal),r.energy.value===null?["Total (MWh)","Non disponible","Non disponible","Non disponible"]:energyRow("Total (MWh)",s.total)],[190,110,135,CW-435],31,true)+
+ paragraph(430,18,"¹ Ligne complémentaire : chaleur, vapeur et froid achetés.","tiny muted")+
+ paragraph(451,20,"Mix énergétique déclaré","subheading")+bar(474,mixVals,mixVals?["Non renouvelable : "+N(mixVals[0],1)+" MWh · "+pct(mixVals[0],mixVals[0]+mixVals[1]),"Renouvelable : "+N(mixVals[1],1)+" MWh · "+pct(mixVals[1],mixVals[0]+mixVals[1])]:["",""])+
+ paragraph(522,22,"Émissions brutes par scope","subheading")+
+ table(546,["Indicateur","Résultat (tCO₂e)","Couverture"],[["Scope 1 – émissions directes",N(r.scope1.value),cov(r.scope1)],["Scope 2 – location-based",N(r.scope2.value),cov(r.scope2)],["Total scopes 1 + 2",N(r.total.value),cov(r.total)]],[215,125,CW-340],29,true)+
+ bar(678,shareVals,shareVals?["Scope 1 : "+pct(shareVals[0],shareVals[0]+shareVals[1]),"Scope 2 : "+pct(shareVals[1],shareVals[0]+shareVals[1])]:["",""])+paragraph(735,53,"§ 33 : émissions absolues brutes. Pourcentages calculés avant arrondi. Ventilation énergétique déclarée ; sans effet sur le calcul du scope 2 géographique. Aucune compensation déduite.","small muted");
+ // Six rows are allowed, with adaptive row heights. A test must reject clipping.
+ const count=c.lines.length, dense=count>2, rh=dense?22:29;
+ const rows=c.lines.map(l=>[name(l.kind)+" / "+l.unit,N(l.quantity,0),N(l.factor.value,6),N(l.kgCO2e/1000,4)]);
+ const totalRow=["Total","—","—",N(r.total.value,4)];
+ const uncertain:Record<string,string>={"43273":"10 %","37132":"5 %","37133":"5 %"};
+ const factors=c.lines.map(l=>[name(l.kind),l.factor.id+" / "+l.factor.year,l.factor.boundary,uncertain[l.factor.id]??"Non renseignée"]);
+ const factorY=dense?365+rh*(rows.length+1)+65:514;
+ const detailsY=factorY+29+rh*factors.length+10;
+ const quality=demo?"factures simulées pour les deux sources":c.lines.every(l=>l.quality==="invoice")?"factures déclarées":"factures, estimations ou déclarations selon les sources";
+ const details=demo?"France continentale. Registre moteur : ADEME-V23.6 (libellé interne) ; archive API du 27/11/2026. Gaz : facteur historique 2022, validité source au 28/02/2025. Électricité : mix moyen 2023. Facteurs candidats, non approuvés pour émission commerciale.":"France continentale. Versions et dates des facteurs : "+[...new Set(c.lines.map(l=>l.factor.version+" / "+l.factor.retrieved))].join(" ; ")+". Facteurs candidats, non approuvés pour émission commerciale.";
+ const p3=common(3,"Méthodologie",logo,doc)+title("Calculs et traçabilité","Activités, facteurs, qualité des données et sources méthodologiques.")+
+ heading(217,5,"Principe méthodologique")+box(M,242,CW,dense?43:51,text("Émissions (tCO₂e) = quantité × facteur ÷ 1 000","formula")+text("Énergie en MWh = quantité en kWh ÷ 1 000","small muted center"),"tint compact")+
+ paragraph(dense?289:306,20,"Données d’activité et calculs","subheading")+
+ table(dense?311:328,["Activité / unité","Quantité","Facteur¹","tCO₂e"],[...rows,totalRow],[192,91,100,CW-383],rh,true)+
+ paragraph(dense?311+29+rh*(rows.length+1)+5:452,dense?32:35,"¹ kgCO₂e par unité d’activité. Qualité déclarée : "+quality+" ; aucun justificatif contrôlé. PCI : pouvoir calorifique inférieur.","small muted")+
+ paragraph(factorY-23,20,"Registre des facteurs : ADEME Base Carbone","subheading")+
+ table(factorY,["Activité","ID / millésime","Frontière","Incertitude²"],factors,[130,119,166,CW-415],rh)+
+ paragraph(detailsY,dense?42:51,details,"small")+
+ paragraph(dense?detailsY+42:667,dense?26:35,"² Incertitudes des lignes sources, non une marge d’erreur globale. CO₂ biogénique séparé : "+N(c.biogenicCO2T)+" tCO₂. Méthode "+c.methodology+".","tiny muted")+
+ heading(dense?detailsY+69:712,6,"Références méthodologiques")+paragraph(dense?detailsY+92:737,43,"UE 2026/1560, annexe I, B3 (§§ 32–33) ; GHG Protocol Corporate Standard (2004) et Scope 2 Guidance ; data.ademe.fr/datasets/base-carboner. Références de méthode, sans revendication de conformité intégrale.","small");
+ const comp=previous.state==="first"?note(242,70,"Première publication — année de référence","Indicateurs publiés pour la première fois"+(demo?" dans ce scénario":"")+" (§ 14). Aucun N-1 fourni ; aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):previous.state==="unavailable"?note(242,70,"Historique non fourni","L’antériorité n’est pas établie ou les données précédentes ne sont pas disponibles. Aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):table(242,["Indicateur","N","N−1","Évolution"],(["energy","scope1","scope2"] as const).map(k=>{const v=previous.values[k],now=r[k].value;return [{energy:"Énergie (MWh)",scope1:"Scope 1 (tCO₂e)",scope2:"Scope 2 (tCO₂e)"}[k],N(now),N(v),v!==undefined&&v>0&&now!==null&&previous.comparable[k]===true?N(100*(now-v)/v,1)+" %":"Non calculée"]}),[170,110,110,CW-390],21);
+ const offset=previous.state==="provided"?25:0;
+ const limitRows=[["Couverture",demo?"Électricité et gaz déclarés ; autres sources directes et énergies achetées déclarées non applicables.":c.missing.length?"Sources manquantes : "+c.missing.map(name).join(", "):"Sources déclarées couvertes selon le périmètre fourni."],["Exclusions","Scope 3 exclu ; émissions brutes, hors compensation. Pas d’inventaire exhaustif."+(a.exclusions?" Exclusions déclarées : "+a.exclusions:"")],["Responsabilité","L’entité renseigne ses données ; Certif-Scope applique la méthode identifiée. Aucun audit des justificatifs."]];
+ const p4=common(4,"Qualité et vérification",logo,doc)+title("Qualité et vérification",(previous.state==="first"?"Première publication des indicateurs de l’entreprise":"Comparabilité des indicateurs de l’entreprise")+" • exercice de référence "+a.year+".")+
+ heading(217,7,"Comparabilité et lecture par un tiers")+comp+
+ heading(327+offset,8,"Authenticité documentaire")+
+ box(M,352+offset,CW,106,'<div class="two"><div>'+label("RÉFÉRENCE / VERSION")+text(doc.reference+" · FR v2","id-value")+'</div><div>'+label("STATUT DE VÉRIFICATION")+text(demo?"Non signé · QR fictif":"Non signé · QR non émis","id-value")+'</div></div>'+text(demo?"Signature et empreinte de contenu : non émises. Le QR de page 1 identifie seulement ce spécimen. La future vérification portera sur le contenu signé, jamais sur la véracité des déclarations.":"Signature et empreinte de contenu : non émises. La future vérification portera sur le contenu signé, jamais sur la véracité des déclarations.","small proof-note"),"soft")+
+ heading(476+offset,9,"Périmètre et limites")+
+ slot(M,501+offset,CW,129,limitRows.map(([l,v])=>'<div class="limit"><strong>'+E(l)+'</strong><span>'+E(v)+'</span></div>').join(""))+
+ heading(636+offset,10,"Synthèse et confidentialité")+
+ paragraph(661+offset,50,"Indicateurs énergie et scopes 1 et 2 uniquement : ni rapport VSME complet, ni BEGES réglementaire. Les facteurs et la vérification doivent être validés avant délivrance commerciale.","small")+
+ note(714+offset,67-offset,"Minimisation des données — principe de conception","L’entreprise conserve ses PDF. Pour un renouvellement, seuls les indicateurs N-1 utiles sont saisis, sans transfert d’ancien rapport. Modalités de conservation à valider avant lancement.");
+ return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>'+CSS+'</style></head><body>'+[p1,p2,p3,p4].map((p,i)=>'<section class="page page-'+(i+1)+'">'+p+'</section>').join("")+'</body></html>';
+}
+const CSS=String.raw`@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#223243;font-family:"Noto Sans",Arial,sans-serif;font-size:10pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always}.page:last-child{page-break-after:auto}.slot{position:absolute;overflow-wrap:anywhere}.box{border:.7pt solid #D6E0E7;border-radius:5pt;padding:9pt 12pt}.soft{background:#F5F8FA}.tint{background:#EDF7F8}.compact{padding:6pt 10pt}.logo-crop{position:relative;overflow:hidden;width:163pt;height:52pt}.logo-crop img{position:absolute;width:187.7pt;height:auto;left:-14.4pt;top:-25pt}.qr{display:block;width:65pt;height:65pt;margin:auto}.inactive{border:.8pt dashed #D6E0E7;font-size:8pt;text-align:center;padding-top:24pt}.qr-caption{text-align:center;font-size:6.9pt;color:#536675}.right{text-align:right}.center{text-align:center}.strong{font-weight:700;color:#0B3A63}.muted{color:#536675}.small{font-size:9pt;line-height:1.42}.tiny{font-size:8pt;line-height:1.36}.rule{height:1.8pt;background:#0B3A63}.banner{border-radius:3pt;background:#FFF4DD;display:flex;align-items:center;justify-content:center}.status{font-size:8.4pt;font-weight:700;color:#835718}.hero-title{font-size:22pt;font-weight:700;color:#0B3A63;text-align:center;line-height:1.22}.hero-sub{text-align:center;font-size:12pt;margin-top:3pt;margin-bottom:3pt}.title{font-size:24pt;font-weight:700;color:#0B3A63;line-height:1.2}.subtitle{font-size:10pt;color:#536675;margin-top:5pt}.label{font-size:8pt;font-weight:700;color:#536675;line-height:1.3}.result-box{border:1pt solid #0B3A63;border-radius:9pt;text-align:center;padding:11pt 12pt}.result{font-size:34pt;font-weight:700;color:#0B3A63;line-height:1.23;margin:6pt 0 4pt}.missing-result{font-size:24pt}.metric{padding:9pt 11pt}.metric-value{font-size:21pt;color:#0B3A63;font-weight:700;line-height:1.2;margin:5pt 0 4pt}.metric-null{font-size:12pt;font-weight:700;color:#0B3A63;line-height:1.2;margin:5pt 0 4pt}.heading{font-size:13pt;font-weight:700;color:#0B3A63}.number{font-size:10pt;font-weight:700;color:#1FB6C1;display:inline-block;width:25pt}.company{font-size:13pt;line-height:1.18;font-weight:700;color:#0B3A63;max-height:30pt;overflow-wrap:anywhere}.identity-grid{display:grid;grid-template-columns:1fr 1fr;gap:7pt 10pt;margin-top:7pt}.id-value{font-size:9.5pt;font-weight:700;line-height:1.2;overflow-wrap:anywhere;margin-top:2pt}.two{display:grid;grid-template-columns:1fr 1fr;gap:10pt}.subheading{font-size:12pt;color:#0B3A63;font-weight:700}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.1pt;line-height:1.18}th{text-align:left;height:29pt;background:#0B3A63;color:white;font-size:8.5pt;font-weight:700;padding:5pt 8pt;vertical-align:middle}td{padding:4pt 8pt;border-bottom:.7pt solid #D6E0E7;vertical-align:middle;overflow-wrap:anywhere}tbody tr:nth-child(odd){background:#F5F8FA}tbody tr.total{background:#EDF7F8;font-weight:700;color:#0B3A63}.track{height:20pt;display:flex}.track>div:first-child{background:#0B3A63}.track>div:last-child{background:#1FB6C1}.bar-labels{display:flex;justify-content:space-between;font-size:9.2pt;font-weight:700;color:#0B3A63;margin-top:5pt}.formula{font-size:14pt;font-weight:700;text-align:center;color:#0B3A63;margin-bottom:3pt}.note{border-left:3pt solid #1FB6C1}.note-title{font-size:10pt;font-weight:700;color:#0B3A63;margin-bottom:4pt}.proof-note{margin-top:11pt}.limit{display:grid;grid-template-columns:133pt 1fr;gap:0;min-height:43pt;padding-bottom:5pt;border-bottom:.7pt solid #D6E0E7;font-size:9.4pt;line-height:1.28}.limit strong{color:#0B3A63}footer{position:absolute;left:39pt;right:39pt;top:797pt;border-top:.7pt solid #D6E0E7;padding-top:7pt;font-size:7.4pt;color:#536675;display:flex;justify-content:space-between}`;
