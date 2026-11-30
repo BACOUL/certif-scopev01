@@ -34,7 +34,7 @@ jobs:
       - run: rm -f .env.local
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils fonts-noto-core
-      - name: Render V2 and verify proof offline
+      - name: Render V2 and verify fictional QR report offline
         run: node scripts/generate-public-specimen.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
