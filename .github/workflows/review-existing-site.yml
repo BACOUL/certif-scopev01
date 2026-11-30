@@ -39,6 +39,8 @@ jobs:
         run: node scripts/test-v2-order-snapshot.cjs
       - name: Verify delivery adapter and identical retry payload offline
         run: node scripts/test-v2-delivery.cjs
+      - name: Verify unchanged historical payment and credit handlers
+        run: node scripts/verify-legacy-preservation.cjs
       - name: Check preservation and honest regulatory copy
         run: |
           node --input-type=module <<'NODE'
