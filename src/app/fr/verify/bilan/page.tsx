@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import PdfCheck from "./PdfCheck";
 import { isReportToken, lookupReport, type ReportStatus } from "@/lib/report-verification-v2";
-import { configuredV2Registry } from "@/lib/report-registry-d1";
+import { configuredV2Registry } from "@/lib/report-registry-postgres";
 
 const statusLabels: Record<ReportStatus, string> = {valid: "Document valide", replaced: "Document remplacé", revoked: "Document révoqué"};
 const statusColors: Record<ReportStatus, string> = {valid: "text-green-800 bg-green-50", replaced: "text-amber-900 bg-amber-50", revoked: "text-red-800 bg-red-50"};
