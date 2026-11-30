@@ -29,12 +29,20 @@ ALTER TABLE cs_v2.orders ADD CONSTRAINT v2_order_funding_check CHECK(
 );
 -- Prevent binding a new single checkout after a voucher has funded its order.
 CREATE OR REPLACE FUNCTION cs_v2.bind_test_checkout(p_id text,p_session text)
-RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,cs_v2 AS $
+RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,cs_v2 AS $$
 DECLARE existing text;
 BEGIN
  SELECT checkout_session_id INTO existing FROM cs_v2.pending_checkout WHERE id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'PENDING_ORDER_NOT_FOUND'; END IF;
- IF p_session IS NULL OR p_session !~ '^cs_test_[A-Za-z0-9_]{1,200}(p_id text,p_session text)
+ IF p_session IS NULL OR p_session !~ '^cs_test_[A-Za-z0-9_]{1,200}$' THEN RAISE EXCEPTION 'INVALID_TEST_SESSION'; END IF;
+ IF EXISTS(SELECT 1 FROM cs_v2.orders WHERE id=p_id AND pack_key_digest IS NOT NULL) THEN RAISE EXCEPTION 'ORDER_ALREADY_FUNDED'; END IF;
+ IF existing IS NOT NULL AND existing<>p_session THEN RAISE EXCEPTION 'SESSION_ALREADY_BOUND'; END IF;
+ IF existing=p_session THEN RETURN false; END IF;
+ UPDATE cs_v2.pending_checkout SET checkout_session_id=p_session WHERE id=p_id;
+ RETURN true;
+END;
+$$;
+CREATE FUNCTION cs_v2.bind_test_pack(p_id text,p_session text)
 RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog,cs_v2 AS $$
 DECLARE p cs_v2.pack_orders%ROWTYPE;
 BEGIN
