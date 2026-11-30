@@ -98,3 +98,33 @@ jobs:
           path: artifacts/site-audit/report.json
           if-no-files-found: warn
           retention-days: 30
+
+  registry-transaction-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: cs_review
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cs_review"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_fixture_only
+      PGDATABASE: cs_review
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-registry.sql
+      - run: python3 scripts/test-v2-registry-postgres.py
