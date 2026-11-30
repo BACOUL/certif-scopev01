@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { V2_INTL_REVIEW, V2_SPECIMEN_PATH, historicalVerifyPath, type InternationalReviewLocale } from "@/lib/v2-international-review";
+import { V2_INTL_REVIEW, V2_LEGACY_CREDIT_NOTICE, V2_SPECIMEN_PATH, historicalVerifyPath, type InternationalReviewLocale } from "@/lib/v2-international-review";
 
 export default function V2InternationalReview({ locale }: { locale: InternationalReviewLocale }) {
   const [title,description,availability,simulation,specimen,verify,price] = V2_INTL_REVIEW[locale];
@@ -27,6 +27,7 @@ export default function V2InternationalReview({ locale }: { locale: Internationa
     </div>
     <div id="packs" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-8">
       <p className="text-sm text-slate-700">{availability}</p>
+      <p data-legacy-credit-notice={locale} className="mt-3 text-sm text-slate-700">{V2_LEGACY_CREDIT_NOTICE[locale]}</p>
       <a href="mailto:support@certif-scope.com" className="mt-3 inline-block font-semibold text-[#0B3A63] underline">support@certif-scope.com</a>
     </div>
   </section>;
