@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { V2_INTL_REVIEW } from "@/lib/v2-international-review";
 import EuropeanLanding from "@/components/international/EuropeanLanding";
 import {
   EU_HOME_COPY,
@@ -24,7 +25,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isEuHomeLocale(locale) || FULL_PRODUCT_LOCALES.has(locale)) return {};
 
-  const copy = EU_HOME_COPY[locale as keyof typeof EU_HOME_COPY];
+  const [title, description, availability] = V2_INTL_REVIEW[locale as keyof typeof V2_INTL_REVIEW];
+  const copy = { title, description: description + " " + availability };
   const canonical = `https://www.certif-scope.com/${locale}/`;
 
   return {
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
           url: "https://www.certif-scope.com/og-image.png",
           width: 1200,
           height: 630,
-          alt: "Certif-Scope CO₂e attestation",
+          alt: copy.title,
         },
       ],
     },
