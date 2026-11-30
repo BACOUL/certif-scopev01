@@ -144,6 +144,8 @@ jobs:
       - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-delivery.sql
       - run: python3 scripts/test-v2-registry-postgres.py
       - run: python3 scripts/test-v2-delivery-postgres.py
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-packs.sql
+      - run: python3 scripts/test-v2-packs-postgres.py
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
