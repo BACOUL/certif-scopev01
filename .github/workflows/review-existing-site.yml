@@ -29,6 +29,8 @@ jobs:
         run: node scripts/verify-supplier-engine.mjs
       - name: Test V2 QR verification contract
         run: node scripts/verify-report-registry.cjs
+      - name: Verify transactional V2 registry using isolated SQLite
+        run: node --experimental-sqlite scripts/verify-v2-registry-storage.cjs
       - name: Verify V2 payment rules with signed offline Stripe fixtures
         run: node scripts/verify-v2-payment.cjs
       - name: Check preservation and honest regulatory copy
