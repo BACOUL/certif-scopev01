@@ -158,6 +158,11 @@ try {
     assert.ok(markup.includes(label));
     assert.ok(markup.includes("SIREN") && markup.includes("000 000 000 (fictif)"));
   }
+  const unavailable=await request("/fr/verify/bilan/?id="+"a".repeat(48));
+  assert.equal(unavailable.status,200);
+  const unavailableMarkup=visibleMarkup(await unavailable.text());
+  assert.ok(unavailableMarkup.includes("Vérification temporairement indisponible"));
+  assert.ok(!unavailableMarkup.includes("data-verification-record"),"Unconfigured registry must not display a valid record");
   const legacyVerify = await request("/fr/verify/");
   assert.equal(legacyVerify.status, 200);
   assert.ok((await legacyVerify.text()).includes("/fr/verify/bilan/"));
