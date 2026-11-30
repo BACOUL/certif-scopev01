@@ -3,7 +3,7 @@ BEGIN;
 CREATE TABLE cs_v2.checkout_snapshot (
  order_id text PRIMARY KEY REFERENCES cs_v2.pending_checkout(id),
  body text NOT NULL CHECK(octet_length(body) BETWEEN 1 AND 524288),
- sha256 text GENERATED ALWAYS AS (encode(sha256(convert_to(body,'UTF8')),'hex')) STORED,
+ sha256 text NOT NULL CHECK(sha256=encode(pg_catalog.sha256(convert_to(body,'UTF8')),'hex')),
  created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 CREATE FUNCTION cs_v2.prepare_test_order(p_id text,p_body text,p_digest text)
@@ -21,7 +21,7 @@ BEGIN
    RETURN false;
  END IF;
  IF saved.checkout_session_id IS NOT NULL THEN RAISE EXCEPTION 'CHECKOUT_ALREADY_BOUND'; END IF;
- INSERT INTO cs_v2.checkout_snapshot(order_id,body) VALUES(p_id,p_body);
+ INSERT INTO cs_v2.checkout_snapshot(order_id,body,sha256) VALUES(p_id,p_body,p_digest);
  RETURN true;
 END;
 $$;
