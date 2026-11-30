@@ -39,5 +39,10 @@ function load(file){
   // Persist only the decoded local URL, not a second or mismatched PDF specimen.
   const target=new URL(decoded);assert.equal(target.origin,"http://127.0.0.1:35874");
   console.log("PASS actual four-page PDF QR raster decode:",decoded);
+  const publicFile=path.resolve("public/specimens/bilan-carbone-fr.pdf");
+  execFileSync("pdftoppm",["-f","1","-l","1","-r","300","-png","-singlefile",publicFile,path.join(tmp,"public-page1")]);
+  const publicQr=execFileSync("zbarimg",["--quiet","--raw",path.join(tmp,"public-page1.png")],{encoding:"utf8"}).trim();
+  assert.equal(publicQr,"https://www.certif-scope.com/fr/verify/bilan/?id=CS-SPECIMEN-2023-0001");
+  console.log("PASS public specimen PDF QR decodes to canonical verification route (route not yet released to production).");
  }finally{if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true});}
 })().catch(err=>{console.error(err);process.exitCode=1;});
