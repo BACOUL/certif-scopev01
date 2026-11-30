@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function PdfCheck({ expected }: { expected: string }) {
+export default function PdfCheck({ expected, specimen = true }: { expected: string; specimen?: boolean }) {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   async function check(file: File | undefined) {
@@ -16,7 +16,7 @@ export default function PdfCheck({ expected }: { expected: string }) {
     try {
       const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
       const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-      setResult(hex === expected ? "Fichier identique au spécimen de référence. Ce spécimen reste non valable." : "Fichier différent du spécimen de référence.");
+      setResult(hex === expected ? (specimen ? "Fichier identique au spécimen de référence. Ce spécimen reste non valable." : "Fichier identique au PDF enregistré. Consultez le statut du document ci-dessus.") : (specimen ? "Fichier différent du spécimen de référence." : "Fichier différent du PDF enregistré."));
     } catch {
       setResult("Le contrôle du fichier a échoué. Réessayez dans un navigateur compatible.");
     } finally { setBusy(false); }
