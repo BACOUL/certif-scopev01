@@ -44,8 +44,8 @@ export default function CarbonAttestationTenderFR() {
       a: "Le plus souvent, non. Dans beaucoup de dossiers, l’indicateur CO₂e sert à comparer les offres. Si aucune exigence formelle (référentiel, périmètre, preuves, assurance) n’est imposée, une estimation cohérente, datée et cadrée peut suffire.",
     },
     {
-      q: "Une estimation spend-based (dépenses × facteurs) peut-elle être acceptée ?",
-      a: "Oui lorsque la méthode n’est pas imposée et que l’objectif est le screening. Il faut annoncer clairement la méthode et ses limites (indicatif, non audit, non inventaire complet, non CSRD/ESRS).",
+      q: "Un bilan limité aux scopes 1 et 2 peut-il être accepté ?",
+      a: "Seulement si le cahier des charges et le destinataire acceptent expressément ce périmètre et cette méthode. Ce rapport déclaratif non audité ne constitue ni un inventaire exhaustif ni un rapport CSRD/ESRS.",
     },
     {
       q: "Comment savoir si on exige un inventaire complet (Scopes 1/2/3) ?",
