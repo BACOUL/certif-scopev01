@@ -7,7 +7,7 @@ import { LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
 export const REPORT_TEMPLATE_V2 = "CS-B3-REPORT-FR-2";
 type Metric = "energy" | "scope1" | "scope2";
 type Prior = { state:"first" } | {state:"unavailable"} | {state:"provided"; values:Partial<Record<Metric,number>>; comparable:Partial<Record<Metric,boolean>>};
-export type ReportV2Context = {kind:"specimen"|"review"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
+export type ReportV2Context = {kind:"specimen"|"review"|"test"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
 const E=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const N=(v:number|null|undefined,d=3)=>v==null?"Non disponible":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
 const D=(s:string)=>s.split("-").reverse().join("/");
@@ -26,18 +26,18 @@ const title=(t:string,sub:string)=>slot(M,151,CW,60,text(t,"title")+text(sub,"su
 const note=(y:number,h:number,t:string,s:string)=>box(M,y,CW,h,text(t,"note-title")+text(s,"small"),"tint note");
 const metric=(x:number,l:string,v:number|null,u:string)=>box(x,352,(CW-16)/3,77,label(l)+text(N(v),v===null?"metric-null":"metric-value")+text(u,"muted small"),"soft metric");
 function common(n:number,section:string,logo:string,doc:ReportV2Context){
- const demo=doc.kind==="specimen";
+ const demo=doc.kind!=="review";
  return slot(M,30,163,52,'<div class="logo-crop"><img alt="Certif-Scope" src="data:image/png;base64,'+logo+'"></div>')+
  (n===1?slot(W-M-70,25,70,76,(doc.qrDataUrl?'<img class="qr" src="'+E(doc.qrDataUrl)+'" alt="QR de démonstration">':'<div class="qr inactive">QR NON ACTIF</div>')+text(demo?"QR de démonstration":"QR non émis","qr-caption")):slot(W-M-230,36,230,41,text(section.toUpperCase(),"right strong")+text(doc.reference,"right small muted")))+
  slot(M,87,CW,14,text(demo?"Émetteur du spécimen : Certif-Scope":"Émetteur du projet : Certif-Scope","small strong muted"))+
  slot(M,105,CW,2,'<div class="rule"></div>')+
- slot(M,113,CW,22,text(demo?"SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE":"PROJET NON SIGNÉ • NON VALABLE","status"),"banner")+
- '<footer>'+text("certif-scope.com  |  Modèle FR v2  |  "+(demo?"Spécimen non signé":"Projet non signé"))+text(n+" / 4","strong")+'</footer>';
+ slot(M,113,CW,22,text(demo?"SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE":"PROJET DE REVUE • NON VALABLE","status"),"banner")+
+ '<footer>'+text("certif-scope.com  |  Modèle FR v2  |  "+(demo?"Spécimen non valable":"Projet non valable"))+text(n+" / 4","strong")+'</footer>';
 }
 export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Context):string {
- const a=c.assessment,r=c.report,demo=doc?.kind==="specimen";
- if(!doc||!["specimen","review"].includes(doc.kind)||!/^[-A-Z0-9]{1,48}$/.test(doc.reference)||!/^\d{4}-\d{2}-\d{2}$/.test(doc.issuedDate))throw Error("INVALID_REVIEW_DOCUMENT");
- if(demo&&(!doc.reference.startsWith("CS-SPECIMEN-")||a.identifier!=="TEST-ONLY"))throw Error("INVALID_SPECIMEN_REFERENCE");
+ const a=c.assessment,r=c.report,demo=doc?.kind!=="review";
+ if(!doc||!["specimen","review","test"].includes(doc.kind)||!/^[-A-Z0-9]{1,48}$/.test(doc.reference)||!/^\d{4}-\d{2}-\d{2}$/.test(doc.issuedDate))throw Error("INVALID_REVIEW_DOCUMENT");
+ if(demo&&(!(doc.kind==="test"?/^CS-TEST-[A-Z0-9-]{1,40}$/.test(doc.reference)&&!!doc.qrDataUrl:doc.reference.startsWith("CS-SPECIMEN-"))||a.identifier!=="TEST-ONLY"))throw Error("INVALID_SPECIMEN_REFERENCE");
  if(!demo&&(!doc.reference.startsWith("REVIEW-")||doc.qrDataUrl))throw Error("ISSUANCE_DISABLED");
  if(!/^[A-Za-z0-9+/=]+$/.test(logo)||doc.qrDataUrl&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.qrDataUrl))throw Error("INVALID_IMAGE");
  if(a.locale!=="fr"||a.simulationOnly||c.lines.length>6||c.lines.some(l=>!(LAUNCH_SOURCE_CANDIDATES as readonly string[]).includes(l.kind))||a.thermalPurchases.length||a.processEmissions.length)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
@@ -52,7 +52,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  box(M,471,CW,112,text(a.company,"company")+ '<div class="identity-grid">'+[["IDENTIFIANT",demo?"000 000 000 (fictif)":a.identifier],["EXERCICE",D(a.start)+" – "+D(a.end)],["PÉRIMÈTRE",a.boundary],["ZONE D’ACTIVITÉ","France continentale"]].map(([l,v])=>'<div>'+label(l)+text(v,"id-value")+'</div>').join("")+'</div>',"soft identity")+
  heading(597,2,"Nature du document")+paragraph(622,40,"Émissions estimées à partir de consommations déclarées, sur le périmètre indiqué. Données non auditées ; aucune assurance indépendante ni certification officielle.")+
  heading(666,3,"Usage professionnel")+paragraph(691,40,"Indicateurs destinés aux échanges professionnels. Leur adéquation aux exigences du destinataire doit être vérifiée ; ce rapport ne remplace pas un BEGES réglementaire.")+
- box(M,733,CW,45,'<div class="two">'+ '<div>'+label("RÉFÉRENCE DOCUMENTAIRE")+text(doc.reference,"id-value")+'</div><div>'+label("DATE • VERSION • STATUT")+text(D(doc.issuedDate)+" · FR v2 · non signé","id-value")+'</div></div>',"tint compact");
+ box(M,733,CW,45,'<div class="two">'+ '<div>'+label("RÉFÉRENCE DOCUMENTAIRE")+text(doc.reference,"id-value")+'</div><div>'+label("DATE • VERSION • STATUT")+text(D(doc.issuedDate)+" · FR v2 · non valable","id-value")+'</div></div>',"tint compact");
  const s=c.energyBreakdown;
  const energyRow=(l:string,x:typeof s.total)=>[l,N(x.complete?x.renewableMwh:null),N(x.complete?x.nonRenewableMwh:null),N(x.totalComplete?x.totalMwh:null)];
  const cov=(m:typeof r.total)=>m.value===null?"Couverture partielle":"Sources déclarées couvertes";
@@ -95,7 +95,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  const p4=common(4,"Qualité et vérification",logo,doc)+title("Qualité et vérification",(previous.state==="first"?"Première publication des indicateurs de l’entreprise":"Comparabilité des indicateurs de l’entreprise")+" • exercice de référence "+a.year+".")+
  heading(217,7,"Comparabilité et lecture par un tiers")+comp+
  heading(327+offset,8,"Authenticité documentaire")+
- box(M,352+offset,CW,106,'<div class="two"><div>'+label("RÉFÉRENCE / VERSION")+text(doc.reference+" · FR v2","id-value")+'</div><div>'+label("STATUT DE VÉRIFICATION")+text(demo?"Non signé · QR fictif":"Non signé · QR non émis","id-value")+'</div></div>'+text(demo?"Signature et empreinte de contenu : non émises. Le QR de page 1 identifie seulement ce spécimen. La future vérification portera sur le contenu signé, jamais sur la véracité des déclarations.":"Signature et empreinte de contenu : non émises. La future vérification portera sur le contenu signé, jamais sur la véracité des déclarations.","small proof-note"),"soft")+
+ box(M,352+offset,CW,106,'<div class="two"><div>'+label("RÉFÉRENCE / VERSION")+text(doc.reference+" · FR v2","id-value")+'</div><div>'+label("STATUT DE VÉRIFICATION")+text(demo?"QR de démonstration":"QR non émis","id-value")+'</div></div>'+text(demo?"Le QR de page 1 mène à une vérification fictive. La comparaison du fichier porte sur le PDF enregistré, jamais sur la véracité des données déclarées.":"Le QR du futur rapport permettra de consulter son statut. La vérification ne porte pas sur la véracité des données déclarées.","small proof-note"),"soft")+
  heading(476+offset,9,"Périmètre et limites")+
  slot(M,501+offset,CW,129,limitRows.map(([l,v])=>'<div class="limit"><strong>'+E(l)+'</strong><span>'+E(v)+'</span></div>').join(""))+
  heading(636+offset,10,"Synthèse et confidentialité")+
