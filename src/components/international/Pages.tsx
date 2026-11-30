@@ -1,5 +1,6 @@
 import Image from "next/image";
 import V2InternationalReview from "./V2InternationalReview";
+import { V2_INTL_REVIEW, V2_SPECIMEN_PATH } from "@/lib/v2-international-review";
 import Homepage from "./Homepage";
 import Link from "next/link";
 import { internationalCopy } from "@/lib/international-copy";
@@ -45,10 +46,10 @@ function Actions({ locale }: { locale: Locale }) {
         {c.generate}
       </Link>
       <a
-        href={`/api/sample?lang=${locale}`}
+        href={V2_SPECIMEN_PATH} hrefLang="fr"
         className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#0B3A63]/20 bg-white px-6 py-3 text-center font-semibold text-[#0B3A63]"
       >
-        {c.sample}
+        {V2_INTL_REVIEW[locale][4]}
       </a>
     </div>
   );
@@ -79,9 +80,9 @@ function HistoricalProduct({ locale }: { locale: Locale }) {
           />
           <a
             className={`mt-4 inline-block ${linkClass}`}
-            href={`/api/sample?lang=${locale}`}
+            href={V2_SPECIMEN_PATH} hrefLang="fr"
           >
-            {c.sample}
+            {V2_INTL_REVIEW[locale][4]}
           </a>
         </div>
         <div className="rounded-[26px] border p-6">
@@ -141,10 +142,10 @@ function HistoricalPricing({ locale }: { locale: Locale }) {
                 € {c.perDocument}
               </p>
               <a
-                href={`/api/checkout-pack?pack=${count}&siteLocale=${locale}`}
+                href={paths[locale].pricing}
                 className={`mt-6 ${buttonClass}`}
               >
-                {c.buyPack}
+                {V2_INTL_REVIEW[locale][6]}
               </a>
             </article>
           ))}
@@ -342,8 +343,8 @@ function Links({ locale }: { locale: Locale }) {
   const p = paths[locale];
   return (
     <div className="mt-8 flex flex-wrap gap-5">
-      <a className={linkClass} href={`/api/sample?lang=${locale}`}>
-        {c.sample}
+      <a className={linkClass} href={V2_SPECIMEN_PATH} hrefLang="fr">
+        {V2_INTL_REVIEW[locale][4]}
       </a>
       <Link className={linkClass} href={p.methodology}>
         {c.nav.methodology}
@@ -352,7 +353,7 @@ function Links({ locale }: { locale: Locale }) {
         {c.nav.contact}
       </Link>
       <Link className={buttonClass} href={p.generate}>
-        {c.nav.generate}
+        {V2_INTL_REVIEW[locale][0]}
       </Link>
     </div>
   );
