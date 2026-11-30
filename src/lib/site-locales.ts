@@ -13,7 +13,7 @@ export const paths = {
     pricing: "/fr/pricing/",
     methodology: "/fr/product/methodology/",
     compliance: "/fr/product/compliance/",
-    verify: "/fr/verify/",
+    verify: "/fr/verify/bilan/",
     contact: "/fr/contact/",
     legal: "/fr/legal/",
     privacy: "/fr/privacy/",
