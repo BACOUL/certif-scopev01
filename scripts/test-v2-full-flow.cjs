@@ -16,7 +16,8 @@ const query=async(sql,params)=>{
   const tag="$fixture_"+require("node:crypto").randomBytes(12).toString("hex")+"$";
   assert.ok(!value.includes(tag));return tag+value+tag;
  });
- const out=execFileSync("psql",["-X","-qAt","-v","ON_ERROR_STOP=1"],{input:"SELECT coalesce(json_agg(t),'[]'::json) FROM ("+bound+") t;\n",encoding:"utf8",maxBuffer:40*1024*1024});
+ const statement=/^INSERT\s/i.test(bound)?"WITH t AS ("+bound+") SELECT coalesce(json_agg(t),'[]'::json) FROM t;":"SELECT coalesce(json_agg(t),'[]'::json) FROM ("+bound+") t;";
+ const out=execFileSync("psql",["-X","-qAt","-v","ON_ERROR_STOP=1"],{input:statement+"\n",encoding:"utf8",maxBuffer:40*1024*1024});
  return JSON.parse(out).map(r=>({...r,...(typeof r.pdf==="string"?{pdf:Buffer.from(r.pdf.slice(2),"hex")}:{})}));
 };
 const {prepareFictionalReviewOrder}=load("review-order-snapshot");
@@ -26,6 +27,7 @@ const {issuePaidReviewReport}=load("review-fulfillment-v2");
 const {createPostgresReportRegistry}=load("report-registry-postgres");
 const {lookupReport,pdfSha256}=load("report-verification-v2");
 const {deliverReviewReport,postgresReviewDeliveryStore}=load("review-delivery-v2");
+const {prepareTestPack,beginTestPackCheckout,recordTestPackPayment,redeemFictionalPackCredit}=load("review-packs-v2");
 const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period");
 (async()=>{
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"cs-flow-"));let browser;
@@ -74,6 +76,31 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   const sender=async({reference,pdf,idempotencyKey})=>{sends++;assert.equal(reference,committed.reference);assert.deepEqual(pdf,committed.pdf);assert.match(idempotencyKey,/^review:cs-v2-delivery:/);return "fixture-message-id"};
   assert.equal((await deliverReviewReport(delivery,sender,order.id)).state,"sent");
   assert.equal((await deliverReviewReport(delivery,sender,order.id)).state,"not_claimed");assert.equal(sends,1);
+  // Same real PostgreSQL database and SDK event verification for the three packs.
+  for(const [sku,amount,count] of [["pack5",34900,5],["pack10",59000,10],["pack50",245000,50]]){
+   const pack=await prepareTestPack(query,sku),packSid="cs_test_"+pack.id;
+   const packSession={...session,id:packSid,url:"https://checkout.stripe.com/c/pay/"+packSid,amount_total:amount,client_reference_id:pack.id,metadata:{product:"certif-scope-v2",orderId:pack.id,sku}};
+   const packGateway={getPrice:async()=>({id:"price_packfixture",active:true,livemode:false,currency:"eur",unit_amount:amount,type:"one_time"}),createSession:async params=>{assert.equal(params.line_items[0].price,"price_packfixture");assert.equal(params.metadata.sku,sku);return packSession}};
+   assert.equal((await beginTestPackCheckout(query,packGateway,pack.id,"price_packfixture","http://127.0.0.1:35874")).sessionId,packSid);
+   assert.equal((await recordTestPackPayment(query,"checkout.session.completed",packSession,"a".repeat(64))).accepted,false);
+   const packPayload=JSON.stringify({id:"evt_pack_fixture",type:"checkout.session.completed",data:{object:{...packSession,status:"complete",payment_status:"paid"}}});
+   const packEvent=sdk.webhooks.constructEvent(packPayload,sdk.webhooks.generateTestHeaderString({payload:packPayload,secret}),secret);
+   const activation=await recordTestPackPayment(query,packEvent.type,packEvent.data.object,"a".repeat(64));
+   assert.equal(activation.accepted,true);assert.equal(activation.keys.length,count);assert.equal(activation.changed,true);
+   const again=await recordTestPackPayment(query,packEvent.type,packEvent.data.object,"a".repeat(64));
+   assert.equal(again.changed,false);assert.equal(JSON.stringify(again.keys),JSON.stringify(activation.keys));
+   if(sku==="pack5"){
+    const voucherOrder=await prepareFictionalReviewOrder(query,JSON.stringify(fixture));
+    assert.equal((await redeemFictionalPackCredit(query,activation.keys[0],voucherOrder.id,voucherOrder.snapshotSha256)).changed,true);
+    assert.equal((await redeemFictionalPackCredit(query,activation.keys[0],voucherOrder.id,voucherOrder.snapshotSha256)).changed,false);
+    const voucherReport=await issuePaidReviewReport(query,render,makeQr,voucherOrder.id,logo,"2026-11-29");
+    assert.equal(voucherReport.pdfSha256,pdfSha256(voucherReport.pdf));assert.notEqual(voucherReport.token,committed.token);
+    let voucherSends=0;
+    assert.equal((await deliverReviewReport(delivery,async({pdf})=>{voucherSends++;assert.deepEqual(pdf,voucherReport.pdf);return "voucher-fixture-message-id"},voucherOrder.id)).state,"sent");
+    assert.equal(voucherSends,1);
+   }
+  }
+  console.log("PASS integrated packs: existing Stripe prices, signed fixture, stable credit keys, credit-funded four-page report and one delivery.");
   console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. No external provider calls.");
  }finally{if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
