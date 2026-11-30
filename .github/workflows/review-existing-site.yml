@@ -33,6 +33,8 @@ jobs:
         run: node scripts/verify-v2-payment.cjs
       - name: Verify V2 checkout flow with signed Stripe fixtures
         run: node scripts/test-v2-checkout.cjs
+      - name: Verify delivery adapter and identical retry payload offline
+        run: node scripts/test-v2-delivery.cjs
       - name: Check preservation and honest regulatory copy
         run: |
           node --input-type=module <<'NODE'
