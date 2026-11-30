@@ -25,7 +25,7 @@ type InputLine = {
   kind: SourceKind;
   quantity: string;
   energyKwh: string;
-  renewableEnergyKwh: string;
+  renewablePercent: string;
   generatedKwh: string;
   exportedKwh: string;
   quality: Quality;
@@ -48,12 +48,52 @@ const newLine = (kind: SourceKind): InputLine => ({
   kind,
   quantity: "",
   energyKwh: "",
-  renewableEnergyKwh: "",
+  renewablePercent: "",
   generatedKwh: "",
   exportedKwh: "",
-  quality: "invoice",
+  quality: "declaration",
   evidence: "",
 });
+// Generic fuel energy estimates for the free simulation ONLY: ADEME PCI and density.
+const FUEL_ESTIMATE:Partial<Record<SourceKind,number>>={diesel_b7:42.6*0.832/3.6,petrol_e10:44*0.747/3.6};
+const energyForLine=(line:InputLine)=>FACTORS[line.kind].energy===null
+ ? line.energyKwh.trim()===""?Number(line.quantity)*(FUEL_ESTIMATE[line.kind]??NaN):Number(line.energyKwh)
+ : Number(line.quantity)*FACTORS[line.kind].energy!;
+const usesEstimatedEnergy=(line:InputLine)=>FACTORS[line.kind].energy===null&&line.energyKwh.trim()==="";
+const effectiveQuality=(line:InputLine)=>usesEstimatedEnergy(line)?"estimate":line.quality;
+const percentInvalid=(line:InputLine)=>line.renewablePercent!==""&&(!Number.isFinite(Number(line.renewablePercent))||Number(line.renewablePercent)<0||Number(line.renewablePercent)>100);
+const fieldHelp:Record<Category,string>={
+ electricity:"Additionnez les kWh consommés sur vos factures de l’année (pas les euros ni la puissance en kVA).",
+ gas:"Repérez le total de kWh sur votre facture de gaz. En France, les factures utilisent généralement les kWh PCS.",
+ diesel_b7:"Additionnez les litres de gazole B7 achetés pour les véhicules utilisés par votre entreprise.",
+ petrol_e10:"Additionnez les litres de SP95-E10 figurant sur vos tickets ou relevés de carte carburant.",
+ other_fuels:"Choisissez votre combustible. Pour les autres combustibles, relevez les kWh PCI documentés.",
+ refrigerants:"Demandez au technicien la masse de gaz perdue correspondant aux fuites réelles.",
+ purchased_heat:"Regardez les kWh de chaleur, vapeur ou froid achetés sur votre facture de réseau.",
+ processes:"Uniquement si votre activité émet des gaz à effet de serre hors consommation de combustibles.",
+ self_generation:"Utilisez vos relevés de production et d’injection, pas les factures d’achat d’électricité."
+};
+const errorsFR:Record<string,string>={
+ RENEWABLE_EXCEEDS_TOTAL_ENERGY:"La quantité d’énergie renouvelable ne peut pas dépasser la consommation totale.",
+ RENEWABLE_SHARE_NEEDS_DOCUMENTED_RECORD:"Indiquez une part renouvelable uniquement si vous avez une facture ou un relevé qui la justifie.",
+ PURE_WOOD_RENEWABLE_MISMATCH:"Pour le bois pur, la part renouvelable doit correspondre à la consommation totale.",
+ PV_METERED_BALANCE_REQUIRED:"Pour vos panneaux solaires, utilisez un relevé et indiquez la production ainsi que l’énergie injectée.",
+ PV_BALANCE_MISMATCH:"Vérifiez les relevés solaires : production = énergie autoconsommée + énergie injectée.",
+ PV_RENEWABLE_MISMATCH:"La production photovoltaïque autoconsommée est renouvelable.",
+ FUEL_ENERGY_REQUIRED:"Indiquez l’énergie correspondant au carburant, ou utilisez l’estimation proposée.",
+ INCONSISTENT_FUEL_ENERGY:"Si vous n’avez consommé aucun litre, l’énergie doit également être nulle.",
+ IMPLAUSIBLE_FUEL_ENERGY:"Les kWh saisis ne correspondent pas aux litres de carburant. Vérifiez l’unité ou laissez l’estimation automatique.",
+ DUPLICATE_EVIDENCE:"Deux lignes utilisent la même référence. Regroupez les consommations ou renseignez des justificatifs distincts.",
+ DUPLICATE_THERMAL_EVIDENCE:"Deux lignes de chaleur utilisent le même justificatif.",
+ DUPLICATE_PROCESS_EVIDENCE:"Deux lignes de procédé utilisent le même justificatif.",
+ SOURCE_CONFLICT:"Une consommation est renseignée pour une source déclarée absente. Vérifiez vos choix.",
+ INVALID_PERIOD:"Vérifiez les dates de l’exercice.",
+ FUTURE_PERIOD_NOT_ALLOWED:"La période ne peut pas se terminer dans le futur."
+};
+function friendlyError(reason:unknown){
+ const code=reason instanceof Error?reason.message:"";
+ return errorsFR[code]??"Certaines informations sont manquantes ou incohérentes. Vérifiez les champs signalés et les unités.";
+}
 const fmt = (value: number) =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 5 }).format(value);
 
@@ -86,7 +126,7 @@ export default function SupplierPreviewForm() {
     identifier: "",
     year: Math.max(2023,Number(reportingToday().slice(0,4))-1),
     ...reportingPeriod(Math.max(2023,Number(reportingToday().slice(0,4))-1)),
-    boundary: "",
+    boundary: "Toute l’entreprise (sites et véhicules concernés)",
     declarant: "",
     exclusions: "",
   });
@@ -147,10 +187,11 @@ export default function SupplierPreviewForm() {
     setResult(null);
     try {
       if (lines.some((line) => line.quantity.trim() === "" ||
-        (FACTORS[line.kind].energy === null && line.energyKwh.trim() === "") ||
+        (FACTORS[line.kind].energy === null && !Number.isFinite(energyForLine(line))) ||
         (line.kind === "solar_pv_owned" && (line.generatedKwh.trim() === "" || line.exportedKwh.trim() === "")))) {
-        throw new Error("Renseignez les quantités nécessaires pour chaque ligne.");
+        setError("Renseignez les consommations nécessaires pour chaque énergie, ou choisissez « Je ne sais pas ».");return;
       }
+      if(lines.some(percentInvalid)){setError("La part renouvelable doit être comprise entre 0 et 100 %. Corrigez le champ signalé.");return;}
       const payload = {
         ...profile,
         simulationOnly:true,
@@ -166,24 +207,24 @@ export default function SupplierPreviewForm() {
           kind: line.kind,
           quantity: Number(line.quantity),
           unit: FACTORS[line.kind].unit,
-          quality: line.quality,
-          evidence: line.evidence,
+          quality: effectiveQuality(line),
+          evidence: line.evidence.trim() || (effectiveQuality(line)==="invoice"?"Factures ou relevés déclarés, référence non fournie":usesEstimatedEnergy(line)?"Estimation énergétique générique ADEME, quantité déclarée":"Quantité déclarée, justificatif non fourni"),
           ...(FACTORS[line.kind].energy === null
-            ? { energyKwh: Number(line.energyKwh) } : {}),
+            ? { energyKwh: energyForLine(line) } : {}),
           ...(line.kind === "solar_pv_owned" ? { generatedKwh: Number(line.generatedKwh), exportedKwh: Number(line.exportedKwh) } : {}),
-          ...(line.renewableEnergyKwh.trim() === ""
-            ? {} : { renewableEnergyKwh: Number(line.renewableEnergyKwh) }),
+          ...(line.renewablePercent.trim() === "" || effectiveQuality(line)!=="invoice"
+            ? {} : { renewableEnergyKwh: energyForLine(line)*Number(line.renewablePercent)/100 }),
         })),
       };
       const validation = assessmentSchema.safeParse(payload);
       if (!validation.success) {
         const issue = validation.error.issues[0];
-        throw new Error((issue.path.join(".") || "Données") + " : " + issue.message);
+        throw new Error(issue.message);
       }
       setResult(calculate(validation.data));
       setStep(3);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "La simulation a échoué.");
+      setError(friendlyError(reason));
     }
   }
 
@@ -321,7 +362,7 @@ export default function SupplierPreviewForm() {
                     {group === "gas" && (
                       <label className={labelClass}>Unité indiquée sur votre facture
                         <select className={fieldClass} value={line.kind}
-                          onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind, quantity:"",energyKwh:"",renewableEnergyKwh:"",evidence:"" })}>
+                          onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind, quantity:"",energyKwh:"",renewablePercent:"",evidence:"" })}>
                           <option value="gas_pcs">Gaz naturel PCS</option>
                           <option value="gas_pci">Gaz naturel PCI</option>
                         </select>
@@ -330,7 +371,7 @@ export default function SupplierPreviewForm() {
                     {group === "other_fuels" && (
                       <label className={labelClass}>Combustible (simulation historique)
                         <select className={fieldClass} value={line.kind}
-                          onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind, quantity: "", energyKwh: "", renewableEnergyKwh: "", evidence: "" })}>
+                          onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind, quantity: "", energyKwh: "", renewablePercent: "", evidence: "" })}>
                           <option value="fuel_oil_pci">Fioul domestique — kWh PCI</option>
                           <option value="butane_pci">Butane — kWh PCI</option>
                           <option value="propane_pci">Propane — kWh PCI</option>
@@ -378,35 +419,40 @@ export default function SupplierPreviewForm() {
                         </p>
                       </>
                     )}
-                    {factor.energy === null && (
-                      <label className={labelClass}>Énergie correspondante en kWh PCI, documentée
-                        <input required type="number" min="0" max="1000000000" step="any" className={fieldClass}
-                          value={line.energyKwh} onChange={(event) => editLine(line.id, { energyKwh: event.target.value })} />
-                      </label>
-                    )}
-                    {group !== "refrigerants" && group !== "self_generation" && (
-                      <label className={labelClass}>Énergie renouvelable en kWh (laisser vide si inconnue)
-                        <input type="number" min="0" max="1000000000" step="any" className={fieldClass}
-                          value={line.renewableEnergyKwh}
-                          onChange={(event) => editLine(line.id, { renewableEnergyKwh: event.target.value })} />
-                        <span className="mt-1 block text-xs font-normal text-[#475569]">
-                          Disponible seulement avec justificatif de type facture ou relevé.
-                          Zéro signifie une absence attestée, et non une estimation.
-                        </span>
-                      </label>
-                    )}
-                    <label className={labelClass}>Origine de la donnée
+                    <label className={labelClass}>Comment avez-vous obtenu ce chiffre ?
                       <select className={fieldClass} value={line.quality}
-                        onChange={(event) => editLine(line.id, { quality: event.target.value as Quality })}>
-                        <option value="invoice">Facture ou relevé</option>
-                        <option value="estimate">Estimation étayée</option>
-                        <option value="declaration">Déclaration non documentée</option>
+                        onChange={(event) => editLine(line.id, { quality: event.target.value as Quality, renewablePercent:"" })}>
+                        <option value="declaration">Je renseigne une quantité</option>
+                        <option value="invoice">D’après mes factures ou relevés</option>
+                        <option value="estimate">C’est une estimation</option>
                       </select>
                     </label>
-                    <label className={labelClass}>Référence du justificatif (non vérifié)
-                      <input required maxLength={180} className={fieldClass} value={line.evidence}
-                        onChange={(event) => editLine(line.id, { evidence: event.target.value })} />
-                    </label>
+                    {factor.energy === null && (
+                      <div className="md:col-span-2 text-sm text-[#475569]">
+                        {usesEstimatedEnergy(line) && line.quantity!=="" && <p>Énergie estimée : {fmt(energyForLine(line))} kWh PCI (conversion générique ADEME, non spécifique au mélange de carburant).</p>}
+                        <details className="mt-2" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer font-semibold text-[#0B3A63]">Je connais les kWh PCI exacts (facultatif)</summary>
+                          <label className={labelClass+" mt-2"}>Énergie en kWh PCI
+                            <input type="number" min="0" max="1000000000" step="any" className={fieldClass}
+                              value={line.energyKwh} onChange={(event) => editLine(line.id, { energyKwh: event.target.value,renewablePercent:"" })} />
+                          </label>
+                        </details>
+                      </div>
+                    )}
+                    {group !== "refrigerants" && group !== "self_generation" && !line.kind.startsWith("wood_") && effectiveQuality(line)==="invoice" && (
+                      <label className={labelClass}>Part renouvelable (facultatif, en %)
+                        <input type="number" min="0" max="100" step="any" inputMode="decimal" placeholder="Ex. 30" className={fieldClass}
+                          data-renewable-percent aria-invalid={percentInvalid(line)} value={line.renewablePercent}
+                          onChange={(event) => editLine(line.id, { renewablePercent: event.target.value })} />
+                        <span className="mt-1 block text-xs font-normal text-[#475569]">Seulement si votre justificatif indique cette part. Exemple : 30 % ; laissez vide si inconnue.</span>
+                        {percentInvalid(line) && <span role="alert" className="mt-1 block text-sm text-red-800">Saisissez un pourcentage entre 0 et 100.</span>}
+                      </label>
+                    )}
+                    <details className="md:col-span-2"><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Ajouter une référence de facture (facultatif)</summary>
+                      <label className={labelClass+" mt-2"}>Référence du justificatif
+                        <input maxLength={180} placeholder="Ex. relevé annuel 2025" className={fieldClass} value={line.evidence}
+                          onChange={(event) => editLine(line.id, { evidence: event.target.value })} />
+                      </label>
+                    </details>
                   </div>
                   <button type="button" disabled={lines.length >= 40}
                     onClick={() => { setLines((old) => [...old, newLine(line.kind)]); setResult(null); }}
