@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { checkV2Payment, v2PriceCents, type ExpectedV2Order } from "./review-payment-v2";
+import { checkV2Payment, v2PriceCents, type ExpectedV2Order, type V2Product } from "./review-payment-v2";
 
 export type ReviewCheckoutOrder = {
  id:string;
@@ -30,6 +30,12 @@ function validateOrder(o:ReviewCheckoutOrder|null,id:string):ReviewCheckoutOrder
 export async function beginReviewCheckout(store:ReviewCheckoutStore,stripe:ReviewStripe,id:string,priceId:string,reviewOrigin:string){
  if(!orderId(id))throw Error("INVALID_ORDER_ID");
  const o=validateOrder(await store.findPending(id),id);
+ return createTestCheckoutSession(stripe,o,priceId,reviewOrigin,(id,sessionId)=>store.bindSession(id,sessionId));
+}
+// Shared by single and pack checkouts. The order and binder must originate
+// from the trusted store; this function is never a browser endpoint.
+export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string;product:V2Product},priceId:string,reviewOrigin:string,bind:(id:string,sessionId:string)=>Promise<void>){
+ if(!orderId(o.id))throw Error("INVALID_ORDER_ID");
  const origin=new URL(reviewOrigin);
  // No arbitrary redirects: only local CI or the isolated Vercel review deployment.
  const local=origin.protocol==="http:"&&origin.hostname==="127.0.0.1"&&origin.port==="35874";
@@ -46,10 +52,10 @@ export async function beginReviewCheckout(store:ReviewCheckoutStore,stripe:Revie
   success_url:origin.origin+"/fr/success/?session_id={CHECKOUT_SESSION_ID}",
   cancel_url:origin.origin+"/fr/generate/",
  },{idempotencyKey:"cs-v2-test-checkout:"+o.id});
- if(session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==8900||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
+ if(session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==v2PriceCents(o.product)||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
  const url=new URL(session.url);
  if(url.protocol!=="https:"||url.hostname!=="checkout.stripe.com"||url.username||url.password||url.port)throw Error("INVALID_CHECKOUT_URL");
- await store.bindSession(o.id,session.id);
+ await bind(o.id,session.id);
  return {sessionId:session.id,url:session.url};
 }
 // Invoke only after Stripe SDK constructEvent has verified the raw signed body.
