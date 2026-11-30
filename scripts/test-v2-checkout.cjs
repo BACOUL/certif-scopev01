@@ -7,6 +7,7 @@ function load(name){
  return box.exports;
 }
 const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
+const {postgresReviewCheckoutStore,stripeReviewGateway}=load("review-checkout-adapters");
 const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
 (async()=>{
  const order={id:"fixture-order",snapshotSha256:"b".repeat(64),product:"single",environment:"test"};
@@ -46,5 +47,18 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
   assert.equal((await recordReviewPayment(store,event.type,{...confirmed,...patch})).accepted,false);
  }
  assert.equal(paid,1);
+ // Exercise the real adapter bindings, without contacting any external service.
+ let bound=null, recorded=0;
+ const sqlStore=postgresReviewCheckoutStore(async(sql,params)=>{
+  assert.equal(params[0],order.id);
+  if(sql.includes("FROM cs_v2.pending_checkout"))return [{id:order.id,snapshot_sha256:order.snapshotSha256,checkout_session_id:bound}];
+  if(sql.includes("bind_test_checkout")){bound=params[1];return [{changed:true}]}
+  if(sql.includes("record_test_payment")){assert.equal(params[1],bound);assert.equal(params[2],order.snapshotSha256);recorded++;return [{changed:true}]}
+  throw Error("UNEXPECTED_SQL");
+ });
+ const sdkGateway=stripeReviewGateway({prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession}}});
+ await beginReviewCheckout(sqlStore,sdkGateway,order.id,price.id,"http://127.0.0.1:35874");
+ assert.equal((await recordReviewPayment(sqlStore,event.type,event.data.object)).accepted,true);
+ assert.equal(recorded,1);
  console.log("PASS V2 checkout flow: verified catalog, fixed callback origin, stable Stripe idempotency key, private snapshot, signed payment and rejection cases. Offline fixture.");
 })().catch(e=>{console.error(e);process.exitCode=1});
