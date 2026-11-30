@@ -482,7 +482,7 @@ export default function SupplierPreviewForm() {
             </p>
             <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63]">Résultats des seules sources renseignées</h2>
             <p className="mt-3 text-sm text-[#475569]">
-              Estimation calculée sur les sources renseignées. Les facteurs restent en validation ; aucun rapport signé n’est délivré dans cet aperçu.
+              Estimation calculée sur les sources renseignées. Les facteurs restent en validation ; aucun bilan commercial n’est délivré dans cet aperçu.
             </p>
             {result.warnings.includes("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY") && (
               <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
