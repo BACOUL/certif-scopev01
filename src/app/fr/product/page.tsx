@@ -68,8 +68,8 @@ export default function ProductPageFR() {
       </section>
       <section className="mt-8 max-w-4xl">
         <h2 className="text-2xl font-bold text-[#0B3A63]">Lire et contrôler le document</h2>
-        <p className="mt-4 leading-relaxed text-[#475569]">La vérification du nouveau rapport reste à finaliser. Elle portera sur l’intégrité des données documentaires, sans audit des consommations ou émissions réelles. Les documents déjà délivrés conservent leur parcours de vérification.</p>
-        <div className="mt-4 flex flex-wrap gap-5"><Link href="/fr/verify/" className="font-semibold text-[#0B3A63] underline">Comprendre la vérification</Link><Link href="/fr/pricing/#packs" className="font-semibold text-[#0B3A63] underline">Voir les packs</Link><Link href="/fr/contact/" className="font-semibold text-[#0B3A63] underline">Poser une question</Link></div>
+        <p className="mt-4 leading-relaxed text-[#475569]">Le QR code du rapport ouvrira une page de vérification avec sa référence, son émetteur et son statut documentaire. Un contrôle facultatif du PDF permettra de vérifier que le fichier est identique à l’original, sans transmettre le fichier. Aucun audit des données déclarées. Le registre commercial reste à raccorder ; les anciens documents conservent leur parcours.</p>
+        <div className="mt-4 flex flex-wrap gap-5"><Link href="/fr/verify/bilan/" className="font-semibold text-[#0B3A63] underline">Découvrir la vérification par QR code</Link><Link href="/fr/pricing/#packs" className="font-semibold text-[#0B3A63] underline">Voir les packs</Link><Link href="/fr/contact/" className="font-semibold text-[#0B3A63] underline">Poser une question</Link></div>
       </section>
     </section>
   );
