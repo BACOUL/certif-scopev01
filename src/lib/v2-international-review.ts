@@ -214,3 +214,30 @@ export const V2_SPECIMEN_PATH = "/fr/fiche-carbone-fournisseur/specimen/";
 export function historicalVerifyPath(locale: InternationalReviewLocale) {
   return locale === "de" ? "/de/pruefen/" : "/"+locale+"/verify/";
 }
+
+// Preserve acquired rights in every reviewed locale; no automatic conversion claim.
+export const V2_LEGACY_CREDIT_NOTICE: Record<InternationalReviewLocale,string> = {
+  "en": "Existing credits retain their original conditions. Contact support before buying again if an existing key does not work.",
+  "de": "Bestehende Guthaben behalten ihre ursprünglichen Bedingungen. Wenden Sie sich vor einem erneuten Kauf an den Support, falls ein vorhandener Schlüssel nicht funktioniert.",
+  "bg": "Съществуващите кредити запазват първоначалните си условия. Ако наличен ключ не работи, свържете се с поддръжката преди нова покупка.",
+  "hr": "Postojeći krediti zadržavaju izvorne uvjete. Ako postojeći ključ ne radi, obratite se podršci prije ponovne kupnje.",
+  "cs": "Stávající kredity si zachovávají původní podmínky. Pokud stávající klíč nefunguje, před dalším nákupem kontaktujte podporu.",
+  "da": "Eksisterende kreditter beholder deres oprindelige vilkår. Kontakt support før et nyt køb, hvis en eksisterende nøgle ikke virker.",
+  "nl": "Bestaande tegoeden behouden hun oorspronkelijke voorwaarden. Neem vóór een nieuwe aankoop contact op met de ondersteuning als een bestaande sleutel niet werkt.",
+  "et": "Olemasolevad krediidid säilitavad algsed tingimused. Kui olemasolev võti ei tööta, võtke enne uut ostu ühendust klienditoega.",
+  "fi": "Nykyisiin krediitteihin sovelletaan alkuperäisiä ehtoja. Jos nykyinen avain ei toimi, ota yhteyttä tukeen ennen uutta ostoa.",
+  "el": "Οι υπάρχουσες πιστώσεις διατηρούν τους αρχικούς όρους τους. Αν ένα υπάρχον κλειδί δεν λειτουργεί, επικοινωνήστε με την υποστήριξη πριν από νέα αγορά.",
+  "hu": "A meglévő kreditekre az eredeti feltételek vonatkoznak. Ha egy meglévő kulcs nem működik, új vásárlás előtt forduljon az ügyfélszolgálathoz.",
+  "ga": "Coinníonn creidmheasanna atá ann cheana a gcoinníollacha bunaidh. Mura n-oibríonn eochair atá agat, déan teagmháil leis an bhfoireann tacaíochta sula gceannaíonn tú arís.",
+  "it": "I crediti esistenti mantengono le condizioni originarie. Se una chiave esistente non funziona, contattare l’assistenza prima di effettuare un nuovo acquisto.",
+  "lv": "Esošajiem kredītiem saglabājas sākotnējie nosacījumi. Ja esošā atslēga nedarbojas, pirms jauna pirkuma sazinieties ar atbalsta dienestu.",
+  "lt": "Turimiems kreditams taikomos pradinės sąlygos. Jei turimas raktas neveikia, prieš pirkdami dar kartą susisiekite su pagalbos tarnyba.",
+  "mt": "Il-krediti eżistenti jżommu l-kundizzjonijiet oriġinali tagħhom. Jekk ċavetta eżistenti ma taħdimx, ikkuntattja l-appoġġ qabel tixtri mill-ġdid.",
+  "pl": "Dotychczasowe kredyty zachowują pierwotne warunki. Jeśli posiadany klucz nie działa, skontaktuj się z pomocą techniczną przed kolejnym zakupem.",
+  "pt": "Os créditos existentes mantêm as condições originais. Se uma chave existente não funcionar, contacte o suporte antes de efetuar nova compra.",
+  "ro": "Creditele existente își păstrează condițiile inițiale. Dacă o cheie existentă nu funcționează, contactați serviciul de asistență înainte de o nouă achiziție.",
+  "sk": "Existujúce kredity si zachovávajú pôvodné podmienky. Ak existujúci kľúč nefunguje, pred ďalším nákupom kontaktujte podporu.",
+  "sl": "Obstoječi krediti ohranijo prvotne pogoje. Če obstoječi ključ ne deluje, se pred ponovnim nakupom obrnite na podporo.",
+  "es": "Los créditos existentes conservan sus condiciones originales. Si una clave existente no funciona, contacte con el servicio de asistencia antes de realizar otra compra.",
+  "sv": "Befintliga krediter behåller sina ursprungliga villkor. Kontakta supporten innan du köper på nytt om en befintlig nyckel inte fungerar."
+};
