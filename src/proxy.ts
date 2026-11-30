@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isEuLocale } from "@/lib/eu-locales-core";
 
 /**
  * Display-only safeguard for the original Certif-Scope website on Vercel Preview\n * and the isolated review project. This draft branch denies writes on EVERY target.
@@ -27,7 +28,10 @@ export function proxy(request: NextRequest) {
     });
   }
 
-  const response = NextResponse.next();
+  const headers = new Headers(request.headers);
+  const segment = path.split("/").filter(Boolean)[0] || "fr";
+  headers.set("x-site-locale", isEuLocale(segment) ? segment : "fr");
+  const response = NextResponse.next({ request: { headers } });
   response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   response.headers.set("Cache-Control", "no-store");
   return response;
