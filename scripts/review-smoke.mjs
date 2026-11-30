@@ -59,6 +59,29 @@ try {
     assert.ok(!pageHtml.includes('data-offer-transition="2026"'), path + ": dual offer remains");
   }
 
+  // All 24 language homes and 23 localized V2 availability pages.
+  const locales=["bg","hr","cs","da","nl","en","et","fi","fr","de","el","hu","ga","it","lv","lt","mt","pl","pt","ro","sk","sl","es","sv"];
+  const visibleMarkup=s=>s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
+  for(const locale of locales){
+    const res=await request("/"+locale+"/");
+    assert.equal(res.status,200,locale+" home");
+    const markup=visibleMarkup(await res.text());
+    assert.match(markup,new RegExp('<html[^>]*lang="'+locale+'"'));
+    assert.ok(markup.includes('https://www.certif-scope.com/'+locale+'/'),locale+" canonical");
+    for(const alternate of locales) assert.ok(markup.includes('hreflang="'+alternate+'"'),locale+" missing hreflang "+alternate);
+    if(locale==="fr")continue;
+    for(const route of ["/"+locale+"/","/"+locale+"/"+(locale==="de"?"erstellen":"generate")+"/"]){
+      const response=await request(route);
+      assert.equal(response.status,200,route);
+      const html=visibleMarkup(await response.text());
+      assert.ok(html.includes('data-v2-international-review="'+locale+'"'),route+" lacks V2 availability");
+      assert.ok(html.includes("/specimens/bilan-carbone-fr-page-1.png"),route+" old PDF image");
+      assert.ok(html.includes("/fr/fiche-carbone-fournisseur/specimen/"),route+" missing fixed specimen");
+      assert.ok(!/href="\/api\//.test(html),route+" links to protected API");
+      assert.ok(!html.includes('type="password"'),route+" unexpected password field");
+    }
+  }
+  console.log("24 localized home metadata and 23 localized review paths passed.");
   const simulation = await request("/fr/generate/");
   assert.equal(simulation.status, 200, "Supplier simulator must live in original generation route");
   const simHtml = await simulation.text();
