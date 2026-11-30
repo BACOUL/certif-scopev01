@@ -111,8 +111,15 @@ try{
  console.log("SITE_AUDIT_MISSING_ANCHORS "+JSON.stringify(report.missingAnchors.slice(0,30)));
  console.log("SITE_AUDIT_LOCALE "+JSON.stringify(report.localeMismatch));
  console.log("SITE_AUDIT_GUARD "+JSON.stringify(report.guardFailures));
+ const targets=Object.create(null);
+ for(const link of report.commercialLinks)targets[link.to]=(targets[link.to]||0)+1;
+ console.log("SITE_AUDIT_PROTECTED_LINK_TARGETS "+JSON.stringify(targets));
  assert.equal(report.guardFailures.length,0,"preview guard failures");
  assert.equal(report.scanTruncated,false,"audit coverage truncated");
+ assert.equal(report.summary.failedRoutes,0,"route errors");
+ assert.equal(report.broken.length,0,"broken internal links");
+ assert.equal(report.missingAnchors.length,0,"broken internal anchors");
+ assert.equal(report.localeMismatch.length,0,"document language mismatch");
  // Initial discovery audit: other findings must be triaged before release, not hidden.
 }finally{
  server.kill("SIGTERM");
