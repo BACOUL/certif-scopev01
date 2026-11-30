@@ -47,3 +47,13 @@ export function dedicatedD1Query(config:{accountId:string;databaseId:string;apiT
   return payload.result[0].results;
  };
 }
+
+// Deployment configuration is intentionally absent from the review project.
+// No public input, no automatic fallback to the legacy KV namespace.
+export function configuredV2Registry():ReportRegistry | null {
+ const accountId=process.env.CS_V2_D1_ACCOUNT_ID;
+ const databaseId=process.env.CS_V2_D1_DATABASE_ID;
+ const apiToken=process.env.CS_V2_D1_API_TOKEN;
+ if(process.env.CS_V2_REGISTRY_READ_ENABLED!=="1"||!accountId||!databaseId||!apiToken)return null;
+ return createRegistry(dedicatedD1Query({accountId,databaseId,apiToken}));
+}
