@@ -158,6 +158,7 @@ export default function SupplierPreviewForm() {
 
   function editSource(key: Category, status: DraftSourceStatus) {
     setSources((old) => ({ ...old, [key]: status }));
+    setConfirmed(false);
     if(key==="processes" && status!=="known")setProcesses([]);
     if(key==="purchased_heat" && status!=="known")setThermal([]);
     if (status !== "known") {
@@ -175,6 +176,7 @@ export default function SupplierPreviewForm() {
 
   function editLine(id: string, patch: Partial<InputLine>) {
     setLines((old) => old.map((line) => line.id === id ? { ...line, ...patch } : line));
+    setConfirmed(false);
     setResult(null);
     setError("");
   }
@@ -212,7 +214,7 @@ export default function SupplierPreviewForm() {
           quantity: quantityForLine(line),
           unit: FACTORS[line.kind].unit,
           quality: effectiveQuality(line),
-          evidence: line.evidence.trim() || (effectiveQuality(line)==="invoice"?"Factures ou relevés déclarés, référence non fournie":usesEstimatedEnergy(line)?"Estimation énergétique générique ADEME, quantité déclarée":"Quantité déclarée, justificatif non fourni"),
+          evidence: line.evidence.trim() || ((effectiveQuality(line)==="invoice"?"Factures ou relevés déclarés, référence non fournie":usesEstimatedEnergy(line)?"Estimation énergétique générique ADEME, quantité déclarée":"Quantité déclarée, justificatif non fourni")+" — ligne "+line.id),
           ...(FACTORS[line.kind].energy === null
             ? { energyKwh: energyForLine(line) } : {}),
           ...(line.kind === "solar_pv_owned" ? { generatedKwh: Number(line.generatedKwh), exportedKwh: Number(line.exportedKwh) } : {}),
@@ -229,6 +231,7 @@ export default function SupplierPreviewForm() {
       setStep(3);
     } catch (reason) {
       setError(friendlyError(reason));
+      requestAnimationFrame(()=>document.getElementById("carbon-calculation-error")?.focus());
     }
   }
 
@@ -289,7 +292,7 @@ export default function SupplierPreviewForm() {
                         </select>
                         <span className="mt-1 block text-xs font-normal text-amber-800">
                           Pour le fioul, choisissez litres ou kWh PCI. Les autres combustibles demandent une énergie PCI documentée. Facteurs historiques non approuvés pour la vente.
-                          Si un autre combustible est utilisé, le signaler dans les exclusions ;
+                          Si votre combustible n’est pas dans la liste, choisissez « Je ne sais pas » pour cette source ;
                           ne pas le remplacer par un combustible de cette liste. Pour le bois, ces estimations GIEC concernent seulement le bois pur non traité et la combustion fixe du secteur indiqué. Les mélanges et autres usages restent exclus.
                         </span>
                       </label>
@@ -332,7 +335,7 @@ export default function SupplierPreviewForm() {
                     <label className={labelClass}>Comment avez-vous obtenu ce chiffre ?
                       <select data-quality className={fieldClass} value={line.quality}
                         onChange={(event) => editLine(line.id, { quality: event.target.value as Quality, renewablePercent:"" })}>
-                        <option value="declaration">Je renseigne une quantité</option>
+                        <option value="declaration">Je connais le chiffre, sans justificatif</option>
                         <option value="invoice">D’après mes factures ou relevés</option>
                         <option value="estimate">C’est une estimation</option>
                       </select>
@@ -368,7 +371,7 @@ export default function SupplierPreviewForm() {
                   <button type="button" disabled={lines.length >= 40}
                     onClick={() => { setLines((old) => [...old, newLine(line.kind)]); setResult(null); }}
                     className="mt-4 rounded-xl border border-[#0B3A63] bg-white px-4 py-2 text-sm font-semibold text-[#0B3A63] disabled:opacity-40">
-                    Ajouter une consommation de cette énergie
+                    Ajouter un autre site ou relevé (facultatif)
                   </button>
                 </div>
               );
@@ -430,7 +433,7 @@ export default function SupplierPreviewForm() {
                 onChange={(event) => editProfile("end", event.target.value)} />
             </label>
           </div></details>
-          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Je confirme que les activités déclarées relèvent uniquement de la France métropolitaine continentale (hors Corse et outre-mer). Les activités à l’étranger ou hors de ce périmètre ne sont pas encore couvertes par ce prototype.</label>
+          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Mon activité se situe en France continentale (hors Corse, outre-mer et étranger).</label>
           <label className={labelClass + " mt-5"}>Activités prises en compte
             <span className="mt-1 block text-xs font-normal text-[#475569]">Par défaut, toute votre entreprise. Modifiez si vous souhaitez couvrir un seul site ou établissement.</span>
             <input required maxLength={180} className={fieldClass} value={profile.boundary}
@@ -443,7 +446,8 @@ export default function SupplierPreviewForm() {
         {step===2 && <>
         <fieldset className={panelClass}>
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
-          <p className="mb-5 text-sm leading-relaxed text-[#475569]">
+          <div className="mb-4 rounded-xl bg-[#F8FAFC] p-4 text-sm text-[#475569]"><strong className="text-[#0B3A63]">Exemple : un bureau qui ne consomme que de l’électricité.</strong> Choisissez « Oui » pour l’électricité, indiquez vos kWh annuels, puis confirmez que les autres sources ne vous concernent pas. Si vous avez un doute, choisissez « Je ne sais pas ».</div>
+           <p className="mb-5 text-sm leading-relaxed text-[#475569]">
             Pour chaque énergie, choisissez si vous l’utilisez. Si vous ne connaissez pas la quantité, choisissez « Je ne sais pas ». Vous pourrez confirmer en une fois que les autres sources ne vous concernent pas.
           </p>
           <div className="grid gap-4">{COMMON_SOURCES.map(sourceCard)}</div>
@@ -452,7 +456,7 @@ export default function SupplierPreviewForm() {
             <div className="mt-4 grid gap-4">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceCard)}</div>
           </details>
           {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
-            <p className="mb-2">Sources non examinées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
+            <p className="mb-2">Il reste {unreviewed.length} source(s) à confirmer. Si aucune ne vous concerne, confirmez-le ci-dessous. Sinon, laissez les sources inconnues : le résultat sera partiel.</p><details className="mb-3"><summary className="cursor-pointer">Voir la liste</summary><p className="mt-2">{unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p></details>
             <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Les autres sources ne concernent pas mon entreprise</button>
           </div>}
           <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Une activité ou une énergie non prise en compte ?</summary><label className={labelClass + " mt-3"}>Précisez ce qui manque (facultatif)
@@ -503,7 +507,7 @@ export default function SupplierPreviewForm() {
             <input required type="checkbox" className="mt-1 h-4 w-4" checked={confirmed}
               onChange={(event) => { setConfirmed(event.target.checked); setResult(null); }} />
             <span>
-              Je confirme que mes réponses correspondent à mon entreprise et à l’année choisie. Je comprends que le résultat est une estimation, non un audit.
+              Je confirme mes réponses. Le résultat est une estimation, pas un audit.
             </span>
           </label>
           <button type="button" onClick={()=>{setConfirmed(false);setStep(1);setError("");}} className="mr-3 mt-5 min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Retour</button>
@@ -511,7 +515,7 @@ export default function SupplierPreviewForm() {
             className="mt-5 min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white hover:bg-[#082C4B]">
             Calculer ma simulation gratuite
           </button>
-          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+          {error && <p id="carbon-calculation-error" tabIndex={-1} role="alert" className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         </div>
         </>}
       </form>}
@@ -617,7 +621,7 @@ export default function SupplierPreviewForm() {
               <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
               <button type="button" onClick={() => downloadSimulationCsv(result)}
                 className="min-h-12 rounded-xl border border-[#0B3A63] bg-white px-5 py-3 font-semibold text-[#0B3A63] hover:bg-[#F8FAFC]">
-                Télécharger le CSV de simulation (non signé)
+                Télécharger mes résultats (CSV)
               </button>
               <p className="mt-2 text-sm leading-relaxed text-[#475569]">
                 Le CSV est généré localement, sans envoi au serveur. Il ne contient
