@@ -53,12 +53,22 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await page.waitForFunction(sel=>document.querySelectorAll(sel).length===2,{},electricityInputs);
   await page.evaluate(sel=>document.querySelectorAll(sel)[1].setAttribute("data-test-second","yes"),electricityInputs);
   await fill(root+" [data-test-second=yes]","1000");
+  // A repeated explicit reference is rejected in French, at the relevant field.
+  const refs=root+" [data-source-card=electricity] input[maxlength='180']";
+  await page.evaluate(sel=>[...document.querySelectorAll(sel)].forEach(el=>{el.closest("details").open=true}),refs);
+  await page.evaluate(sel=>[...document.querySelectorAll(sel)].forEach((el,i)=>el.setAttribute("data-test-ref",String(i))),refs);
+  await fill(root+" [data-test-ref='0']","Facture 1");await fill(root+" [data-test-ref='1']","Facture 1");
+  await page.waitForFunction(root=>document.querySelectorAll(root+" [data-source-card=electricity] input[aria-invalid=true]").length===2,{},root);
+  assert.match(await page.$eval(root,el=>el.innerText),/Ce relevé est déjà utilisé/);
+  await page.click(root+" [data-test-ref='1']",{clickCount:3});await page.keyboard.press("Backspace");
+  await page.waitForFunction(root=>document.querySelectorAll(root+" [data-source-card=electricity] input[aria-invalid=true]").length===0,{},root);
+
   await page.select(root+" [data-source=gas]","not_applicable");
   await page.click(root+" form input[type=checkbox]");
   await click("Calculer ma simulation gratuite");await step(3);
   assert.match(await page.$eval(root,el=>el.innerText),/0,455 tCO₂e/);
   await click("Modifier mes données");await step(2);
-  await page.evaluate(root=>[...document.querySelectorAll(root+" [data-source-card=electricity] button")].filter(b=>b.textContent.trim()==="Supprimer la ligne")[1].click(),root);
+  await page.evaluate(root=>[...document.querySelectorAll(root+" [data-source-card=electricity] button")].filter(b=>b.textContent.trim()==="Retirer ce relevé")[1].click(),root);
   await page.waitForFunction(sel=>document.querySelectorAll(sel).length===1,{},electricityInputs);
 
   await page.click(root+" form input[type=checkbox]");
