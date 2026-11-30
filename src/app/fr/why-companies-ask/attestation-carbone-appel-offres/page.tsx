@@ -198,11 +198,11 @@ export default function CarbonAttestationTenderFR() {
             href="/fr/generate"
             className="inline-block text-sm px-5 py-2.5 rounded-md bg-[#15B097] text-white hover:bg-[#12967f] transition-colors font-semibold"
           >
-            Générer une attestation (screening) →
+            Calculer gratuitement mon bilan →
           </Link>
 
           <Link
-            href="/fr/verify"
+            href="/fr/verify/bilan/"
             className="inline-block text-sm px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
           >
             Vérifier un document
@@ -381,10 +381,10 @@ export default function CarbonAttestationTenderFR() {
                   href="/fr/generate"
                   className="inline-block text-sm px-5 py-2.5 rounded-md bg-[#15B097] text-white hover:bg-[#12967f] transition-colors font-semibold"
                 >
-                  Générer une attestation (screening) →
+                  Calculer gratuitement mon bilan →
                 </Link>
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-4 py-2 rounded-md border border-[#0B3A63] text-[#0B3A63] hover:bg-[#0B3A63] hover:text-white transition-colors"
                 >
                   Vérifier un document
@@ -497,7 +497,7 @@ export default function CarbonAttestationTenderFR() {
                   href="/fr/generate"
                   className="inline-block text-sm px-5 py-2.5 rounded-md bg-white text-[#0B3A63] hover:bg-gray-100 transition-colors font-semibold"
                 >
-                  Générer mon attestation (screening)
+                  Calculer gratuitement mon bilan
                 </Link>
                 <Link
                   href="/fr/pricing"
@@ -506,7 +506,7 @@ export default function CarbonAttestationTenderFR() {
                   Voir le prix
                 </Link>
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-5 py-2.5 rounded-md border border-white/40 text-white hover:bg-white/10 transition-colors"
                 >
                   Vérifier un document
