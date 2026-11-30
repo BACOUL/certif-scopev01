@@ -75,6 +75,9 @@ try {
       assert.equal(response.status,200,route);
       const html=visibleMarkup(await response.text());
       assert.ok(html.includes('data-v2-international-review="'+locale+'"'),route+" lacks V2 availability");
+      assert.ok(html.includes('data-v2-method-copy="'+locale+'"'),route+" lacks localized B3 methodology");
+      assert.ok(html.includes('data-legacy-credit-notice="'+locale+'"'),route+" lacks localized legacy rights notice");
+      assert.ok(html.includes("2026/1560"),route+" lacks regulatory reference");
       assert.ok(html.includes("/specimens/bilan-carbone-fr-page-1.png"),route+" old PDF image");
       assert.ok(html.includes("/fr/fiche-carbone-fournisseur/specimen/"),route+" missing fixed specimen");
       assert.ok(!/href="\/api\//.test(html),route+" links to protected API");
