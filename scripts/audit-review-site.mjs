@@ -24,7 +24,7 @@ for(const f of walk(path.resolve("public")).filter(f=>/sitemap[^/]*\.xml$/.test(
  }
 }
 const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","-p","35873","-H","127.0.0.1"],{stdio:"ignore",env:{...process.env,VERCEL_ENV:"preview",VERCEL_PROJECT_ID:"prj_uB8VwMP9wnONmHvVbrTPxyqYXD65",STRIPE_SECRET_KEY:"",STRIPE_WEBHOOK_SECRET:"",CLOUDFLARE_API_TOKEN:"",RESEND_API_KEY:"",PDFSHIFT_API_KEY:""}});
-const report={routes:[],broken:[],missingAnchors:[],legacyCopy:[],localeMismatch:[],commercialLinks:[],guardFailures:[],externalLinkCount:0,skippedPrivateRoutes:[],scanTruncated:false};
+const report={seo:[],seoFindings:[],sourceLegacyLinks:[],routes:[],broken:[],missingAnchors:[],legacyCopy:[],localeMismatch:[],commercialLinks:[],guardFailures:[],externalLinkCount:0,skippedPrivateRoutes:[],scanTruncated:false};
 const pages=new Map(),edges=[];
 async function request(p,method="GET"){
  let u=new URL(p,root);if(u.origin!==root)throw Error("external request denied");
@@ -47,7 +47,32 @@ async function scan(p){
   report.routes.push(item);
   if(!res.ok){await res.body?.cancel();return;}
   if(!type.includes("text/html")){await res.body?.cancel();return;}
-  const html=visible(await res.text());
+  const raw=await res.text();
+  const html=visible(raw);
+  const title=html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.trim()||"";
+  const meta=[...html.matchAll(/<meta\b[^>]*>/gi)].map(m=>m[0]);
+  const links=[...html.matchAll(/<link\b[^>]*>/gi)].map(m=>m[0]);
+  const canonical=links.filter(t=>attr(t,"rel")==="canonical").map(t=>attr(t,"href"));
+  const alternates=links.filter(t=>attr(t,"rel")==="alternate"&&attr(t,"hreflang")).map(t=>({locale:attr(t,"hreflang"),href:attr(t,"href")}));
+  const description=meta.find(t=>attr(t,"name")==="description");
+  const robots=meta.filter(t=>attr(t,"name")==="robots").map(t=>attr(t,"content"));
+  const isHome=/^\/[a-z]{2}\/$/.test(url);
+  const seo={path:p,finalPath:url,title,description:description?attr(description,"content"):null,canonical,alternates,robots};
+  report.seo.push(seo);
+  const addSeo=(reason)=>report.seoFindings.push({path:p,reason});
+  if(!title)addSeo("missing title");
+  if(!seo.description)addSeo("missing description");
+  if(canonical.length>1)addSeo("multiple canonical URLs");
+  if(canonical.length===1){try{const u=new URL(canonical[0]);if(u.origin!=="https://www.certif-scope.com")addSeo("noncanonical host");if(norm(u.pathname)!==norm(url))addSeo("canonical differs from resolved URL; review intentional consolidation");}catch{addSeo("invalid canonical")}}
+  else if(isHome)addSeo("missing canonical on localized homepage");
+  if(isHome){
+    if(canonical[0]!=="https://www.certif-scope.com"+url)addSeo("homepage canonical mismatch");
+    for(const l of locales)if(!alternates.some(a=>a.locale===l&&a.href==="https://www.certif-scope.com/"+l+"/"))addSeo("missing or incorrect homepage hreflang "+l);
+    if(!alternates.some(a=>a.locale==="x-default"&&a.href==="https://www.certif-scope.com/fr/"))addSeo("missing homepage x-default");
+  }
+  for(const tag of raw.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)){
+    try{JSON.parse(tag[1])}catch{addSeo("invalid JSON-LD")}
+  }
   const lang=attr(html.match(/<html\b[^>]*>/i)?.[0]||"","lang");
   const expected=url.split("/").filter(Boolean)[0];
   if(locales.includes(expected)&&lang!==expected)report.localeMismatch.push({path:p,expected,actual:lang});
@@ -100,7 +125,13 @@ try{
    catch(e){report.guardFailures.push({path:p,method,error:String(e.message||e)})}
   }
  }
- report.summary={pagesAndAssets:report.routes.length,failedRoutes:report.routes.filter(r=>r.status<200||r.status>=400).length,brokenLinks:report.broken.length,missingAnchors:report.missingAnchors.length,legacyCopyPages:report.legacyCopy.filter(r=>r.scope==="review_required").length,localeMismatch:report.localeMismatch.length,commercialLinks:report.commercialLinks.length,protectedRoutes:api.length+4,guardFailures:report.guardFailures.length,externalLinksNotTested:report.externalLinkCount,truncated:report.scanTruncated};
+ for(const f of walk(path.resolve("src")).filter(f=>/\.(tsx?|jsx?)$/.test(f))){
+   if(f.includes("/api/"))continue;
+   const source=readFileSync(f,"utf8");
+   const hits=source.split("\n").map((line,i)=>({line,i})).filter(x=>/href\s*[:=]|sample\s*:/.test(x.line)&&/\/api\/(?:sample|attestation\/eu-sample|checkout-pack)/.test(x.line));
+   if(hits.length)report.sourceLegacyLinks.push({file:path.relative(process.cwd(),f),lines:hits.map(x=>x.i+1)});
+ }
+ report.summary={seoPages:report.seo.length,seoFindings:report.seoFindings.length,sourceLegacyLinkFiles:report.sourceLegacyLinks.length,pagesAndAssets:report.routes.length,failedRoutes:report.routes.filter(r=>r.status<200||r.status>=400).length,brokenLinks:report.broken.length,missingAnchors:report.missingAnchors.length,legacyCopyPages:report.legacyCopy.filter(r=>r.scope==="review_required").length,localeMismatch:report.localeMismatch.length,commercialLinks:report.commercialLinks.length,protectedRoutes:api.length+4,guardFailures:report.guardFailures.length,externalLinksNotTested:report.externalLinkCount,truncated:report.scanTruncated};
  for(const k of Object.keys(report))if(Array.isArray(report[k]))report[k].sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
  mkdirSync("artifacts/site-audit",{recursive:true});
  writeFileSync("artifacts/site-audit/report.json",JSON.stringify(report,null,2));
@@ -114,6 +145,9 @@ try{
  const targets=Object.create(null);
  for(const link of report.commercialLinks)targets[link.to]=(targets[link.to]||0)+1;
  console.log("SITE_AUDIT_PROTECTED_LINK_TARGETS "+JSON.stringify(targets));
+ console.log("SITE_AUDIT_SEO "+JSON.stringify(report.seoFindings.slice(0,100)));
+ console.log("SITE_AUDIT_SOURCE_LEGACY_LINKS "+JSON.stringify(report.sourceLegacyLinks));
+ console.log("SITE_AUDIT_PROTECTED_LINK_PAGES "+JSON.stringify([...new Set(report.commercialLinks.map(x=>x.from))]));
  assert.equal(report.guardFailures.length,0,"preview guard failures");
  assert.equal(report.scanTruncated,false,"audit coverage truncated");
  assert.equal(report.summary.failedRoutes,0,"route errors");
