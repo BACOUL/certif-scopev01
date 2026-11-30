@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Conditions d’utilisation — Certif-Scope",
     description:
-      "Conditions contractuelles encadrant l’usage de Certif-Scope et l’émission d’attestations CO₂e indicatives spend-based.",
+      "Conditions d’utilisation du site Certif-Scope et informations sur le futur bilan carbone simplifié.",
     url: "https://www.certif-scope.com/fr/terms/",
     siteName: "Certif-Scope",
     type: "website",
@@ -91,7 +91,7 @@ export default function TermsPageFR() {
       {/* EN-TÊTE CANONIQUE */}
       <header className="mb-8 md:mb-14">
         <p className="uppercase text-xs tracking-wider text-[#64748B] mb-3">
-          Attestation CO₂e — Cadre légal
+          Certif-Scope — Cadre légal
         </p>
 
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#0B3A63] mb-6">
@@ -99,14 +99,21 @@ export default function TermsPageFR() {
         </h1>
 
         <p className="text-lg text-gray-700 leading-relaxed max-w-3xl">
-          Les présentes Conditions d’utilisation encadrent l’usage de Certif-Scope
-          et l’émission d’Attestations CO₂e standardisées. En générant une Attestation,
-          l’utilisateur reconnaît avoir lu et accepté ces Conditions dans leur intégralité.
+          Cette page distingue le nouveau bilan carbone simplifié en cours de préparation des documents historiques déjà délivrés. Aucun achat du nouveau bilan n’est possible dans cet aperçu.
         </p>
 
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
+      <section className="mb-12 rounded-2xl border border-slate-200 bg-slate-50 p-6 max-w-4xl" aria-label="Projet de conditions du bilan carbone">
+        <h2 className="text-xl font-bold text-[#0B3A63]">Nouveau bilan carbone simplifié — projet de conditions</h2>
+        <p className="mt-3">Le service envisagé comporte une simulation gratuite et un rapport PDF personnalisé à 89 €, sans abonnement. Le périmètre couvre les consommations d’énergie et les émissions des scopes 1 et 2, selon la méthode et les facteurs documentés. Les résultats déclaratifs ne constituent ni un audit, ni une certification, ni un BEGES réglementaire, ni un rapport VSME complet.</p>
+        <p className="mt-3">Le QR code permettra de consulter le statut documentaire et les informations d’identification du bilan ; le contrôle facultatif du fichier PDF vérifiera son intégrité, pas les données déclarées.</p>
+        <p className="mt-3 font-semibold">Le paiement et la délivrance commerciale sont fermés. Les conditions définitives de commande, livraison, fiscalité, rétractation, réémission et conservation doivent être validées avant ouverture.</p>
+        <a href="/fr/product/methodology/" className="mt-3 inline-block underline text-[#0B3A63]">Méthode et périmètre</a>
+      </section>
+      <h2 className="mb-6 text-xl font-bold text-[#0B3A63]">Conditions historiques — ancienne attestation CO₂e</h2>
+      <p className="mb-6 text-sm text-gray-700">Le texte ci-dessous décrit l’ancien service. Il ne constitue pas les conditions contractuelles du nouveau bilan et n’altère pas les droits acquis des anciens clients.</p>
       {/* CONTENU */}
       <div className="max-w-4xl mx-auto space-y-14">
         <section>
