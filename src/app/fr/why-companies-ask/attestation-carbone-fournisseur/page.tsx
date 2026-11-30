@@ -268,7 +268,7 @@ export default function SupplierCarbonAttestationFR() {
             <ul className="space-y-3 text-gray-700">
               <li>
                 <strong>À utiliser :</strong> “indicateur CO₂e indicatif”,
-                “estimation spend-based”, “document de screening ESG”.
+                « estimation des scopes 1 et 2 », « données déclaratives non auditées ».
               </li>
               <li>
                 <strong>À éviter :</strong> “certifié”, “conforme CSRD/ESRS”,
