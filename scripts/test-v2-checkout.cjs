@@ -1,0 +1,50 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript"),Stripe=require("stripe");
+const cache=new Map();
+function load(name){
+ if(cache.has(name))return cache.get(name).exports;
+ const box={exports:{}};cache.set(name,box);
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n.startsWith("./")?load(n.slice(2)):require(n),URL,Buffer});
+ return box.exports;
+}
+const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
+const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
+(async()=>{
+ const order={id:"fixture-order",snapshotSha256:"b".repeat(64),product:"single",environment:"test"};
+ const expected={id:order.id,product:"single",environment:"test",checkoutSessionId:"cs_test_fixture"};
+ const price={id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"};
+ let bindings=0,paid=0,creates=0,keys=[];
+ const store={findPending:async(id)=>id===order.id?order:null,bindSession:async(id,s)=>{assert.equal(id,order.id);assert.equal(s,expected.checkoutSessionId);bindings++},findExpected:async()=>bindings?expected:null,recordPaid:async(id,s,d)=>{assert.equal(id,order.id);assert.equal(s,expected.checkoutSessionId);assert.equal(d,order.snapshotSha256);paid++}};
+ const metadata={product:"certif-scope-v2",orderId:order.id,sku:"single"};
+ const session={id:expected.checkoutSessionId,url:"https://checkout.stripe.com/c/pay/cs_test_fixture",livemode:false,mode:"payment",status:"open",currency:"eur",amount_total:8900,payment_status:"unpaid",client_reference_id:order.id,metadata};
+ const gateway={getPrice:async()=>price,createSession:async(params,options)=>{
+  creates++;keys.push(options.idempotencyKey);
+  assert.equal(params.line_items[0].price,price.id);assert.equal(params.line_items[0].quantity,1);
+  assert.equal(params.invoice_creation.enabled,true);assert.equal(params.mode,"payment");
+  assert.equal(params.client_reference_id,order.id);assert.equal(JSON.stringify(params.metadata),JSON.stringify(metadata));
+  assert.equal(params.success_url,"http://127.0.0.1:35874/fr/success/?session_id={CHECKOUT_SESSION_ID}");
+  assert.equal(params.cancel_url,"http://127.0.0.1:35874/fr/generate/");
+  assert.ok(!JSON.stringify(params).includes(order.snapshotSha256));
+  return session;
+ }};
+ const start=()=>beginReviewCheckout(store,gateway,order.id,price.id,"http://127.0.0.1:35874");
+ await assert.rejects(beginReviewCheckout(store,gateway,"unknown",price.id,"http://127.0.0.1:35874"),/INVALID_REVIEW_ORDER/);
+ await assert.rejects(beginReviewCheckout(store,gateway,order.id,price.id,"https://evil.example"),/INVALID_REVIEW_ORIGIN/);
+ for(const patch of [{unit_amount:1},{currency:"usd"},{livemode:true},{active:false},{type:"recurring"}]){
+  await assert.rejects(beginReviewCheckout(store,{...gateway,getPrice:async()=>({...price,...patch})},order.id,price.id,"http://127.0.0.1:35874"),/INVALID_CATALOG_PRICE/);
+ }
+ assert.equal(creates,0);
+ assert.equal((await start()).sessionId,expected.checkoutSessionId);
+ await start();assert.equal(keys[0],keys[1]);assert.equal(bindings,2);
+ assert.equal((await recordReviewPayment(store,"checkout.session.completed",session)).accepted,false);
+ const confirmed={...session,status:"complete",payment_status:"paid"};
+ const payload=JSON.stringify({id:"evt_fixture",type:"checkout.session.completed",data:{object:confirmed}});
+ const secret="whsec_fixture_only";
+ const sig=stripeSdk.webhooks.generateTestHeaderString({payload,secret});
+ const event=stripeSdk.webhooks.constructEvent(payload,sig,secret);
+ assert.equal((await recordReviewPayment(store,event.type,event.data.object)).accepted,true);
+ for(const patch of [{amount_total:1},{currency:"usd"},{livemode:true},{id:"cs_test_other"},{metadata:{...metadata,product:"certif-scope-attestation"}}]){
+  assert.equal((await recordReviewPayment(store,event.type,{...confirmed,...patch})).accepted,false);
+ }
+ assert.equal(paid,1);
+ console.log("PASS V2 checkout flow: verified catalog, fixed callback origin, stable Stripe idempotency key, private snapshot, signed payment and rejection cases. Offline fixture.");
+})().catch(e=>{console.error(e);process.exitCode=1});
