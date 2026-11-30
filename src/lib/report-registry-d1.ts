@@ -54,6 +54,6 @@ export function configuredV2Registry():ReportRegistry | null {
  const accountId=process.env.CS_V2_D1_ACCOUNT_ID;
  const databaseId=process.env.CS_V2_D1_DATABASE_ID;
  const apiToken=process.env.CS_V2_D1_API_TOKEN;
- if(process.env.CS_V2_REGISTRY_READ_ENABLED!=="1"||!accountId||!databaseId||!apiToken)return null;
+ if(process.env.VERCEL_ENV!=="production"||process.env.VERCEL_PROJECT_ID==="prj_uB8VwMP9wnONmHvVbrTPxyqYXD65"||process.env.CS_V2_REGISTRY_READ_ENABLED!=="1"||!accountId||!databaseId||!apiToken)return null;
  return createRegistry(dedicatedD1Query({accountId,databaseId,apiToken}));
 }
