@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -109,6 +110,23 @@ try {
   const staticPdf=await request("/specimens/bilan-carbone-fr.pdf");
   assert.equal(staticPdf.status,200);
   assert.deepEqual(Buffer.from(await staticPdf.arrayBuffer()),Buffer.from(pdfBytes),"PDF download must be the exact same generated specimen");
+
+  const qrHome = await request("/fr/verify/bilan/");
+  assert.equal(qrHome.status, 200);
+  assert.ok((await qrHome.text()).includes("Vérifier un bilan carbone"));
+  const demo = await request("/fr/verify/bilan/?id=CS-SPECIMEN-2023-0001");
+  assert.equal(demo.status, 200);
+  const demoHtml = await demo.text();
+  assert.ok(demoHtml.includes("Spécimen — non valable"));
+  assert.ok(demoHtml.includes(createHash("sha256").update(pdfBytes).digest("hex")), "Expected digest must match the final PDF bytes");
+  const unknown = await request("/fr/verify/bilan/?id=unknown&status=valid&company=FAKE-COMPANY");
+  assert.equal(unknown.status, 200);
+  const unknownHtml = await unknown.text();
+  assert.ok(unknownHtml.includes("Référence non vérifiable"));
+  assert.ok(!unknownHtml.includes("FAKE-COMPANY"));
+  const legacyVerify = await request("/fr/verify/");
+  assert.equal(legacyVerify.status, 200);
+  assert.ok((await legacyVerify.text()).includes("/fr/verify/bilan/"));
 
   for (const path of [
     "/api/checkout-pack?pack=5",
