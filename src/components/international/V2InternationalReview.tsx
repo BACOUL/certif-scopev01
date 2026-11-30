@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import { V2_METHOD_COPY } from "@/lib/v2-international-method";
 import { V2_INTL_REVIEW, V2_LEGACY_CREDIT_NOTICE, V2_SPECIMEN_PATH, historicalVerifyPath, type InternationalReviewLocale } from "@/lib/v2-international-review";
 
 export default function V2InternationalReview({ locale }: { locale: InternationalReviewLocale }) {
   const [title,description,availability,simulation,specimen,verify,price] = V2_INTL_REVIEW[locale];
+  const [scopeTitle,scope,legalTitle,legal] = V2_METHOD_COPY[locale];
   return <section data-v2-international-review={locale} className="bg-white">
     <div id="hero" className="bg-[#F8FAFC]">
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-6 py-10 lg:grid-cols-2 lg:px-8 lg:py-16">
@@ -25,6 +27,7 @@ export default function V2InternationalReview({ locale }: { locale: Internationa
         </a>
       </div>
     </div>
+    <div data-v2-method-copy={locale} className="mx-auto grid max-w-7xl gap-6 px-6 py-8 md:grid-cols-2"><section><h2 className="text-xl font-bold text-[#0B3A63]">{scopeTitle}</h2><p className="mt-3 text-slate-700">{scope}</p></section><section><h2 className="text-xl font-bold text-[#0B3A63]">{legalTitle}</h2><p className="mt-3 text-slate-700">{legal}</p><a className="mt-3 inline-block font-semibold underline text-[#0B3A63]" href="https://eur-lex.europa.eu/eli/reg_del/2026/1560/oj">EUR-Lex · 2026/1560</a></section></div>
     <div id="packs" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-8">
       <p className="text-sm text-slate-700">{availability}</p>
       <p data-legacy-credit-notice={locale} className="mt-3 text-sm text-slate-700">{V2_LEGACY_CREDIT_NOTICE[locale]}</p>
