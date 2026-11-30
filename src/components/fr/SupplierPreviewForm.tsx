@@ -34,11 +34,11 @@ type InputLine = {
 
 const SOURCE_LABELS: Record<Category, string> = {
   electricity: "Électricité achetée",
-  gas: "Gaz naturel",
-  diesel_b7: "Carburant diesel B7",
-  petrol_e10: "Carburant essence E10",
-  other_fuels: "Autres combustibles et carburants",
-  refrigerants: "Fuites de gaz frigorigènes",
+  gas: "Gaz de ville (gaz naturel)",
+  diesel_b7: "Diesel (gazole B7)",
+  petrol_e10: "Essence SP95-E10",
+  other_fuels: "Fioul, bois, propane ou butane",
+  refrigerants: "Fuites de gaz de climatisation / réfrigération",
   purchased_heat: "Chaleur, vapeur ou froid achetés",
   processes: "Procédés industriels ou agricoles",
   self_generation: "Autoproduction ou revente d’énergie",
@@ -233,12 +233,13 @@ export default function SupplierPreviewForm() {
   const sourceControl=(key:Category)=>(
     <label key={key} className={labelClass}>
       {SOURCE_LABELS[key]}
+      <span className="mt-1 block text-xs font-normal text-[#475569]">{fieldHelp[key]}</span>
       <select data-source={key} value={sources[key]} className={fieldClass}
         onChange={event=>editSource(key,event.target.value as DraftSourceStatus)}>
-        <option value="unreviewed">À examiner</option>
-        <option value="known">Concerné — données disponibles</option>
-        <option value="not_applicable">Non concerné</option>
-        <option value="unknown">Concerné ou incertain — données inconnues</option>
+        <option value="unreviewed">Choisir…</option>
+        <option value="known">Oui, je connais la quantité</option>
+        <option value="not_applicable">Non, nous n’en utilisons pas</option>
+        <option value="unknown">Je ne sais pas</option>
       </select>
     </label>
   );
@@ -251,28 +252,26 @@ export default function SupplierPreviewForm() {
           Calculer gratuitement mon bilan carbone
         </h2>
         <p className="mt-3 leading-relaxed text-[#475569]">
-          Renseignez les consommations de votre entreprise pour obtenir une estimation de votre bilan carbone simplifié (scopes 1 et 2), sans paiement ni création de compte.
-          La simulation s’exécute dans le navigateur : aucune donnée saisie ici n’est
-          envoyée à une API de calcul ou d’achat.
+          Munissez-vous de vos factures d’électricité, de gaz et de carburant de l’année choisie. Nous faisons les calculs pour vous. Sans compte, sans paiement et sans transmission des données saisies à une API.
         </p>
         <p className="mt-3 text-sm font-medium text-[#0B3A63]">
-          Estimation non auditée, limitée aux sources couvertes. Facteurs en validation : cette version de revue ne constitue pas un justificatif.
+          Résultat de démonstration : facteurs en validation, aucun justificatif commercial délivré.
         </p>
       </div>
 
       <ol aria-label="Progression de la simulation" className="mb-6 grid grid-cols-3 gap-2 text-sm">
-        {["Entreprise","Consommations","Résultats"].map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined} className={"rounded-xl border p-3 text-center "+(step===i+1?"border-[#0B3A63] bg-[#0B3A63] font-semibold text-white":"border-[#0B3A63]/15 text-[#475569]")}>{i+1}. {label}</li>)}
+        {["Entreprise","Énergie","Résultats"].map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined} className={"rounded-xl border p-3 text-center "+(step===i+1?"border-[#0B3A63] bg-[#0B3A63] font-semibold text-white":"border-[#0B3A63]/15 text-[#475569]")}>{i+1}. {label}</li>)}
       </ol>
       <h2 id="carbon-step-heading" tabIndex={-1} className="mb-4 text-xl font-bold text-[#0B3A63]">{step===1?"Votre entreprise et son exercice":step===2?"Vos consommations et sources d’émissions":"Votre résultat gratuit"}</h2>
       {step!==3 && <form onSubmit={calculatePreview} className="space-y-7">
         {step===1 && <><fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">1. Entreprise et exercice</legend>
+          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Votre entreprise</legend>
           <div className="grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Entreprise
-              <input required maxLength={180} className={fieldClass} value={profile.company}
+              <input required placeholder="Ex. Dupont Services" maxLength={180} className={fieldClass} value={profile.company}
                 onChange={(event) => editProfile("company", event.target.value)} />
             </label>
-            <label className={labelClass}>Exercice
+            <label className={labelClass}>Année du bilan
               <select className={fieldClass} value={profile.year}
                 onChange={(event) => {
                   const year = Number(event.target.value);
@@ -295,7 +294,8 @@ export default function SupplierPreviewForm() {
             </label>
           </div></details>
           <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Je confirme que les activités déclarées relèvent uniquement de la France métropolitaine continentale (hors Corse et outre-mer). Les activités à l’étranger ou hors de ce périmètre ne sont pas encore couvertes par ce prototype.</label>
-          <label className={labelClass + " mt-5"}>Périmètre : sites, entités et véhicules concernés
+          <label className={labelClass + " mt-5"}>Activités prises en compte
+            <span className="mt-1 block text-xs font-normal text-[#475569]">Par défaut, toute votre entreprise. Modifiez si vous souhaitez couvrir un seul site ou établissement.</span>
             <input required maxLength={180} className={fieldClass} value={profile.boundary}
               onChange={(event) => editProfile("boundary", event.target.value)} />
           </label>
@@ -307,45 +307,43 @@ export default function SupplierPreviewForm() {
         <fieldset className={panelClass}>
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
           <p className="mb-5 text-sm leading-relaxed text-[#475569]">
-            Indiquez uniquement les sources qui concernent votre entreprise. Si vous ne connaissez pas une quantité, choisissez « données inconnues ». Les sources non examinées restent inconnues tant que vous n’avez pas confirmé leur absence.
+            Pour chaque énergie, choisissez si vous l’utilisez. Si vous ne connaissez pas la quantité, choisissez « Je ne sais pas ». Vous pourrez confirmer en une fois que les autres sources ne vous concernent pas.
           </p>
           <div className="grid gap-4 md:grid-cols-2">{COMMON_SOURCES.map(sourceControl)}</div>
           <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4">
-            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres sources : fuites frigorigènes, chaleur achetée, procédés, autoproduction</summary>
+            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations : climatisation, réseau de chaleur, production d’énergie, procédés</summary>
             <div className="mt-4 grid gap-4 md:grid-cols-2">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceControl)}</div>
           </details>
           {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
             <p className="mb-2">Sources non examinées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
-            <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Je confirme que ces sources non examinées sont toutes absentes</button>
+            <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Les autres sources ne concernent pas mon entreprise</button>
           </div>}
-          <label className={labelClass + " mt-5"}>Exclusions éventuelles (à justifier)
+          <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Une activité ou une énergie non prise en compte ?</summary><label className={labelClass + " mt-3"}>Précisez ce qui manque (facultatif)
             <textarea maxLength={600} rows={2} className={fieldClass}
               value={profile.exclusions}
               onChange={(event) => editProfile("exclusions", event.target.value)} />
           </label>
+          </details>
         </fieldset>
 
         <fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Consommations et justificatifs</legend>
+          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Vos quantités consommées</legend>
           <p className="mb-4 text-sm text-[#475569]">
-            Seules les sources prises en charge permettent une ligne de calcul.
-            Pour le diesel et l’essence, le contenu énergétique en kWh PCI doit
-            provenir de vos justificatifs : aucun coefficient de conversion
-            arbitraire n’est appliqué.
+            Saisissez les totaux de l’année, par énergie. Les litres de carburant peuvent être convertis en kWh pour cette simulation. Les estimations restent identifiées comme telles.
           </p>
           {lines.length === 0 && (
             <p className="rounded-xl bg-[#F8FAFC] p-4 text-sm text-[#475569]">
-              Aucune activité saisie. Sélectionnez « Concerné » pour une source prise en charge.
+              Aucune consommation renseignée. Choisissez « Oui, je connais la quantité » pour une énergie ci-dessus.
             </p>
           )}
           <div className="space-y-5">
-            {lines.map((line, index) => {
+            {lines.map((line) => {
               const factor = FACTORS[line.kind];
               const group = category(line.kind);
               return (
                 <div key={line.id} className="rounded-2xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-4 md:p-5">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-bold text-[#0B3A63]">{SOURCE_LABELS[group]} — ligne {index + 1}</h3>
+                    <h3 className="font-bold text-[#0B3A63]">{SOURCE_LABELS[group]}</h3>
                     <button type="button" className="rounded-lg border border-[#0B3A63]/25 bg-white px-3 py-2 text-sm font-semibold text-[#0B3A63]"
                       onClick={() => { setLines((old) => old.filter((row) => row.id !== line.id)); setResult(null); }}>
                       Supprimer la ligne
@@ -363,8 +361,8 @@ export default function SupplierPreviewForm() {
                       <label className={labelClass}>Unité indiquée sur votre facture
                         <select className={fieldClass} value={line.kind}
                           onChange={(event) => editLine(line.id, { kind: event.target.value as SourceKind, quantity:"",energyKwh:"",renewablePercent:"",evidence:"" })}>
-                          <option value="gas_pcs">Gaz naturel PCS</option>
-                          <option value="gas_pci">Gaz naturel PCI</option>
+                          <option value="gas_pcs">kWh PCS (facture de gaz habituelle)</option>
+                          <option value="gas_pci">kWh PCI (seulement si indiqué)</option>
                         </select>
                       </label>
                     )}
@@ -397,8 +395,9 @@ export default function SupplierPreviewForm() {
                     )}
                     <label className={labelClass}>
                       {group === "refrigerants" ? "Masse réellement émise" : line.kind === "solar_pv_owned" ? "Électricité photovoltaïque autoconsommée" : "Quantité consommée"} ({factor.unit})
-                      <input required type="number" min="0" max="1000000000" step="any" className={fieldClass}
+                      <input required type="number" min="0" max="1000000000" step="any" inputMode="decimal" placeholder="Ex. 12000" className={fieldClass}
                         value={line.quantity} onChange={(event) => editLine(line.id, { quantity: event.target.value })} />
+                      <span className="mt-1 block text-xs font-normal text-[#475569]">{fieldHelp[group]}</span>
                     </label>
                     {line.kind === "solar_pv_owned" && (
                       <>
@@ -457,7 +456,7 @@ export default function SupplierPreviewForm() {
                   <button type="button" disabled={lines.length >= 40}
                     onClick={() => { setLines((old) => [...old, newLine(line.kind)]); setResult(null); }}
                     className="mt-4 rounded-xl border border-[#0B3A63] bg-white px-4 py-2 text-sm font-semibold text-[#0B3A63] disabled:opacity-40">
-                    Ajouter une ligne de même source
+                    Ajouter une consommation de cette énergie
                   </button>
                 </div>
               );
@@ -505,9 +504,7 @@ export default function SupplierPreviewForm() {
             <input required type="checkbox" className="mt-1 h-4 w-4" checked={confirmed}
               onChange={(event) => { setConfirmed(event.target.checked); setResult(null); }} />
             <span>
-              Je confirme la période, les sources, les données déclarées et les zéros.
-              Je comprends les limites de la méthode, ses facteurs historiques et
-              l’absence de contrôle externe.
+              Je confirme que mes réponses correspondent à mon entreprise et à l’année choisie. Je comprends que le résultat est une estimation, non un audit.
             </span>
           </label>
           <button type="button" onClick={()=>{setConfirmed(false);setStep(1);setError("");}} className="mr-3 mt-5 min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Retour</button>
@@ -539,13 +536,13 @@ export default function SupplierPreviewForm() {
             )}
             <div className="mt-6 grid gap-4 sm:grid-cols-3">
               <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <p className="text-sm font-semibold text-[#0B3A63]">Scope 1 calculé</p>
+                <p className="text-sm font-semibold text-[#0B3A63]">Émissions directes (scope 1)</p>
                 <p className="mt-2 text-2xl font-bold text-[#0B3A63]">
                   {result.report.scope1.value !== null && (result.lines.length || result.assessment.processEmissions.length) ? fmt(result.report.scope1.value) + " tCO₂e" : "Non disponible"}
                 </p>
               </div>
               <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <p className="text-sm font-semibold text-[#0B3A63]">Scope 2 location-based calculé</p>
+                <p className="text-sm font-semibold text-[#0B3A63]">Émissions de l’énergie achetée (scope 2)</p>
                 <p className="mt-2 text-2xl font-bold text-[#0B3A63]">
                   {result.report.scope2.value !== null && (result.lines.length || result.assessment.processEmissions.length) ? fmt(result.report.scope2.value) + " tCO₂e" : "Non disponible"}
                 </p>
@@ -584,11 +581,11 @@ export default function SupplierPreviewForm() {
             </div>
             {result.coverage === "partial" && (
               <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5">
-                <h3 className="font-bold text-amber-900">Périmètre partiel — aucun total d’entreprise fiable</h3>
+                <h3 className="font-bold text-amber-900">Certaines informations manquent</h3>
                 <p className="mt-2 text-sm text-amber-900">
                   {result.missing.length > 0 && <>Sources inconnues ou non couvertes : {result.missing.map((source) => SOURCE_LABELS[source as Category] || source).join(", ")}. </>}
                   {result.assessment.exclusions && <>Des exclusions déclarées empêchent de confirmer les totaux. </>}
-                  Les valeurs non disponibles ne sont jamais présumées nulles.
+                  Nous ne remplaçons pas les données inconnues par zéro.
                 </p>
               </div>
             )}
