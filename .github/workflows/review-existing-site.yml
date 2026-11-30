@@ -82,6 +82,13 @@ jobs:
       - name: HTTP smoke test read-only site (no secrets, no checkout)
         run: node scripts/review-smoke.mjs
 
+      - name: Decode QR from the actual rendered four-page test PDF
+        env:
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: |
+          command -v zbarimg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zbar-tools)
+          node scripts/test-v2-qr-render.cjs
+
       - name: Verify PDF integrity in real mobile and desktop browsers
         env:
           CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
