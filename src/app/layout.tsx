@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export const metadata: Metadata = {
-  title: "Certif-Scope — Attestation CO₂e indicative pour PME",
+  title: "Certif-Scope — Documentation carbone pour entreprises",
   description:
-    "Certif-Scope aide les PME à préparer un document CO₂e indicatif, standardisé et vérifiable pour les demandes documentaires simples.",
+    "Certif-Scope propose des outils de documentation des émissions de gaz à effet de serre pour les entreprises.",
   icons: {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -25,9 +25,9 @@ export const metadata: Metadata = {
   },
   manifest: "/site.webmanifest",
   openGraph: {
-    title: "Certif-Scope — Attestation CO₂e indicative pour PME",
+    title: "Certif-Scope — Documentation carbone pour entreprises",
     description:
-      "Document CO₂e indicatif, standardisé et vérifiable pour les demandes documentaires des PME.",
+      "Outils de documentation carbone et de vérification des documents pour les entreprises.",
     url: "https://www.certif-scope.com/",
     siteName: "Certif-Scope",
     images: [
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
         url: "https://www.certif-scope.com/og-image.png",
         width: 1200,
         height: 630,
-        alt: "CO₂e Attestation Preview",
+        alt: "Certif-Scope",
       },
     ],
     type: "website",
@@ -93,7 +93,7 @@ export default async function RootLayout({
           </div>
         )}
         <ClientLayout>{children}</ClientLayout>
-        <Analytics />
+        {!reviewMode && <Analytics />}
       </body>
     </html>
   );
