@@ -149,7 +149,7 @@ export default function SupplierPreviewForm() {
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<Calculation | null>(null);
   const [error, setError] = useState("");
-  const evidenceRequired=(line:InputLine)=>lines.filter(other=>category(other.kind)===category(line.kind)).length>1;
+  const multipleReadings=(line:InputLine)=>lines.filter(other=>category(other.kind)===category(line.kind)).length>1;
   const duplicateEvidence=(line:InputLine)=>line.evidence.trim()!==""&&lines.some(other=>other.id!==line.id&&category(other.kind)===category(line.kind)&&other.evidence.trim().toLowerCase()===line.evidence.trim().toLowerCase());
   const focusProblem=()=>requestAnimationFrame(()=>{const field=document.querySelector<HTMLElement>("#simulation-fournisseur [aria-invalid=true], #simulation-fournisseur [data-problem=true]");if(field){const details=field.closest("details");if(details)details.open=true;field.focus();field.scrollIntoView({block:"center"});}});
 
@@ -201,7 +201,7 @@ export default function SupplierPreviewForm() {
         setError("Renseignez les consommations nécessaires pour chaque énergie, ou choisissez « Je ne sais pas ».");return;
       }
       if(lines.some(percentInvalid)){setError("La part renouvelable doit être comprise entre 0 et 100 %. Corrigez le champ signalé.");focusProblem();return;}
-      if(lines.some(line=>(evidenceRequired(line)&&!line.evidence.trim())||duplicateEvidence(line))){setError("Pour plusieurs relevés d’une même énergie, indiquez une référence différente pour chacun, ou regroupez les quantités sur une seule ligne.");focusProblem();return;}
+      if(lines.some(duplicateEvidence)){setError("Une même référence a été saisie plusieurs fois. Regroupez les quantités ou indiquez des relevés distincts.");focusProblem();return;}
       const payload = {
         ...profile,
         simulationOnly:true,
@@ -366,12 +366,12 @@ export default function SupplierPreviewForm() {
                         {percentInvalid(line) && <span role="alert" className="mt-1 block text-sm text-red-800">Saisissez un pourcentage entre 0 et 100.</span>}
                       </label>
                     )}
-                    <details className="md:col-span-2" open={evidenceRequired(line)?true:undefined}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">{evidenceRequired(line)?"Identifier ce relevé (obligatoire pour plusieurs lignes)":"Ajouter une référence de facture (facultatif)"}</summary>
+                    <details className="md:col-span-2" open={duplicateEvidence(line)?true:undefined}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Ajouter une référence de facture (facultatif)</summary>
                       <label className={labelClass+" mt-2"}>Référence du justificatif
-                        <input required={evidenceRequired(line)} data-problem={evidenceRequired(line)&&!line.evidence.trim()} aria-invalid={duplicateEvidence(line)} maxLength={180} placeholder="Ex. site A — relevé annuel" className={fieldClass} value={line.evidence}
+                        <input aria-invalid={duplicateEvidence(line)} maxLength={180} placeholder="Ex. site A — relevé annuel" className={fieldClass} value={line.evidence}
                           onChange={(event) => editLine(line.id, { evidence: event.target.value })} />
                         {duplicateEvidence(line)&&<span role="alert" className="mt-1 block text-sm text-red-800">Ce relevé est déjà utilisé. Regroupez les quantités ou indiquez une référence différente.</span>}
-                        {evidenceRequired(line)&&<span className="mt-1 block text-xs font-normal text-[#475569]">Un seul total annuel suffit. Plusieurs lignes servent uniquement à des relevés distincts.</span>}
+                        {multipleReadings(line)&&<span className="mt-1 block text-xs font-normal text-[#475569]">Un seul total annuel suffit. Plusieurs lignes servent uniquement à des relevés distincts.</span>}
                       </label>
                     </details>
                   </div>
@@ -380,6 +380,7 @@ export default function SupplierPreviewForm() {
                     className="mt-4 rounded-xl border border-[#0B3A63] bg-white px-4 py-2 text-sm font-semibold text-[#0B3A63] disabled:opacity-40">
                     Ajouter un autre site ou relevé (facultatif)
                   </button>
+                  {multipleReadings(line)&&<p className="mt-2 text-xs text-[#475569]">Ne comptez pas deux fois la même facture. Vous pouvez aussi additionner tous vos relevés sur une seule ligne.</p>}
                 </div>
               );
 
