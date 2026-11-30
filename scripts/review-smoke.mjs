@@ -68,7 +68,7 @@ try {
     const markup=visibleMarkup(await res.text());
     assert.match(markup,new RegExp('<html[^>]*lang="'+locale+'"'));
     assert.ok(markup.includes('https://www.certif-scope.com/'+locale+'/'),locale+" canonical");
-    for(const alternate of locales) assert.ok(markup.includes('hreflang="'+alternate+'"'),locale+" missing hreflang "+alternate);
+    for(const alternate of locales) assert.ok(markup.toLowerCase().includes('hreflang="'+alternate+'"'),locale+" missing hreflang "+alternate);
     if(locale==="fr")continue;
     for(const route of ["/"+locale+"/","/"+locale+"/"+(locale==="de"?"erstellen":"generate")+"/"]){
       const response=await request(route);
