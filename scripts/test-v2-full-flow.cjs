@@ -1,0 +1,79 @@
+// Full offline checkout->real PDF->PostgreSQL->QR lookup->email fixture.
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript"),path=require("node:path"),os=require("node:os"),puppeteer=require("puppeteer-core"),Stripe=require("stripe");
+const {execFileSync}=require("node:child_process");
+const cache=new Map();
+function load(name){
+ name=path.posix.normalize(name);if(cache.has(name))return cache.get(name).exports;
+ const box={exports:{}};cache.set(name,box);
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith(".")?load(path.posix.join(path.posix.dirname(name),n)):require(n),Buffer,AbortSignal,URL});
+ return box.exports;
+}
+// CI-only psql transport, not production adapter. Bind SQL literals with
+// PostgreSQL dollar quoting and random delimiter; all fixture values synthetic.
+const query=async(sql,params)=>{
+ const bound=sql.replace(/\$(\d+)/g,(_,n)=>{
+  const value=params[Number(n)-1];assert.equal(typeof value,"string");
+  const tag="$fixture_"+require("node:crypto").randomBytes(12).toString("hex")+"$";
+  assert.ok(!value.includes(tag));return tag+value+tag;
+ });
+ const out=execFileSync("psql",["-X","-qAt","-v","ON_ERROR_STOP=1"],{input:"SELECT coalesce(json_agg(t),'[]'::json) FROM ("+bound+") t;\n",encoding:"utf8",maxBuffer:40*1024*1024});
+ return JSON.parse(out).map(r=>({...r,...(typeof r.pdf==="string"?{pdf:Buffer.from(r.pdf.slice(2),"hex")}:{})}));
+};
+const {prepareFictionalReviewOrder}=load("review-order-snapshot");
+const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
+const {postgresReviewCheckoutStore}=load("review-checkout-adapters");
+const {issuePaidReviewReport}=load("review-fulfillment-v2");
+const {createPostgresReportRegistry}=load("report-registry-postgres");
+const {lookupReport,pdfSha256}=load("report-verification-v2");
+const {deliverReviewReport,postgresReviewDeliveryStore}=load("review-delivery-v2");
+const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period");
+(async()=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"cs-flow-"));let browser;
+ try{
+  const fixture={locale:"fr",company:"ATELIER HORIZON — Société fictive",identifier:"TEST-ONLY",country:"FR",geography:REVIEW_GEOGRAPHY,year:2023,start:"2023-01-01",end:"2023-12-31",boundary:"Un site administratif",declarant:"Responsable fictif",confirmed:true,exclusions:"",sources:Object.fromEntries(CATEGORIES.map(k=>[k,k==="electricity"||k==="gas"?"known":"not_applicable"])),activities:[{id:"e",kind:"electricity",quantity:12000,unit:"kWh",renewableEnergyKwh:8000,quality:"invoice",evidence:"FACTURE-FICTIVE-E"},{id:"g",kind:"gas_pci",quantity:18000,unit:"kWh PCI",renewableEnergyKwh:0,quality:"invoice",evidence:"FACTURE-FICTIVE-G"}]};
+  const order=await prepareFictionalReviewOrder(query,JSON.stringify(fixture));
+  const store=postgresReviewCheckoutStore(query),sid="cs_test_"+order.id,meta={product:"certif-scope-v2",orderId:order.id,sku:"single"};
+  const session={id:sid,url:"https://checkout.stripe.com/c/pay/"+sid,livemode:false,mode:"payment",status:"open",currency:"eur",amount_total:8900,payment_status:"unpaid",client_reference_id:order.id,metadata:meta};
+  const gateway={getPrice:async()=>({id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"}),createSession:async()=>session};
+  const checkout=await beginReviewCheckout(store,gateway,order.id,"price_fixture","http://127.0.0.1:35874");
+  assert.equal(checkout.sessionId,sid);
+  await assert.rejects(issuePaidReviewReport(query,async()=>{throw Error("must not render")},async()=>"",order.id,"","2026-11-29"),/PAYMENT_REQUIRED/);
+  const sdk=new Stripe("sk_test_offline_fixture_not_a_real_key"),secret="whsec_fixture_only";
+  const payload=JSON.stringify({id:"evt_fixture",type:"checkout.session.completed",data:{object:{...session,status:"complete",payment_status:"paid"}}});
+  const event=sdk.webhooks.constructEvent(payload,sdk.webhooks.generateTestHeaderString({payload,secret}),secret);
+  assert.equal((await recordReviewPayment(store,event.type,event.data.object)).accepted,true);
+  const template=fs.readFileSync("src/lib/attestation-pdf-template.ts","utf8"),marker="const RAW_CERTIF_SCOPE_LOGO_BASE64 = "+String.fromCharCode(96);
+  const logo=template.slice(template.indexOf(marker)+marker.length).split(String.fromCharCode(96))[0].trim().match(/^([A-Za-z0-9+/=\s]+?)(?:";)?$/)[1].replace(/\s/g,"");
+  browser=await puppeteer.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
+  let renders=0;
+  const render=async(html)=>{
+    renders++;
+    const page=await browser.newPage();
+    try{
+     await page.setRequestInterception(true);
+     page.on("request",r=>r.url().startsWith("data:")||r.url()==="about:blank"?r.continue():r.abort());
+     await page.setContent(html,{waitUntil:"load"});await page.emulateMediaType("print");
+     await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
+     assert.equal(await page.$$eval("section.page",els=>els.length),4);
+     assert.equal(await page.$$eval("section.page",els=>els.every(e=>e.innerText.includes("DONNÉES FICTIVES")&&e.innerText.includes("NON VALABLE"))),true);
+     return Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
+    }finally{await page.close()}
+  };
+  const makeQr=url=>require("qrcode").toDataURL(url,{errorCorrectionLevel:"M",margin:4,width:360});
+  const committed=await issuePaidReviewReport(query,render,makeQr,order.id,logo,"2026-11-29");
+  assert.equal(committed.pdfSha256,pdfSha256(committed.pdf));
+  const retry=await issuePaidReviewReport(query,render,makeQr,order.id,logo,"2026-11-29");
+  assert.equal(renders,1);assert.equal(retry.token,committed.token);assert.deepEqual(retry.pdf,committed.pdf);
+  const file=path.join(tmp,"report.pdf");fs.writeFileSync(file,committed.pdf);
+  execFileSync("pdftoppm",["-f","1","-l","1","-r","300","-png","-singlefile",file,path.join(tmp,"page1")]);
+  const decoded=execFileSync("zbarimg",["--quiet","--raw",path.join(tmp,"page1.png")],{encoding:"utf8"}).trim();
+  assert.equal(decoded,"http://127.0.0.1:35874/fr/verify/bilan/?id="+committed.token);
+  const record=await lookupReport(createPostgresReportRegistry(query),new URL(decoded).searchParams.get("id"));
+  assert.equal(record.state,"found");assert.equal(record.record.reference,committed.reference);assert.equal(record.record.pdfSha256,committed.pdfSha256);
+  const delivery=postgresReviewDeliveryStore(query);let sends=0;
+  const sender=async({reference,pdf,idempotencyKey})=>{sends++;assert.equal(reference,committed.reference);assert.deepEqual(pdf,committed.pdf);assert.match(idempotencyKey,/^review:cs-v2-delivery:/);return "fixture-message-id"};
+  assert.equal((await deliverReviewReport(delivery,sender,order.id)).state,"sent");
+  assert.equal((await deliverReviewReport(delivery,sender,order.id)).state,"not_claimed");assert.equal(sends,1);
+  console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. No external provider calls.");
+ }finally{if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1});
