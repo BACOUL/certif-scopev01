@@ -43,6 +43,8 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
+          // REVIEW_ONLY_LOCK: never index this unpublished candidate.
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
       },
     ];
@@ -78,6 +80,9 @@ const nextConfig = {
       { source: "/cookies", destination: "/fr/cookies/", permanent: true },
       { source: "/data-processing", destination: "/fr/data-processing/", permanent: true },
       { source: "/about", destination: "/fr/", permanent: true },
+      // Certif-Scope has no account sign-in or registration flow.
+      { source: "/signin", destination: "/fr/generate/", permanent: false },
+      { source: "/signup", destination: "/fr/generate/", permanent: false },
     ];
   },
 };
