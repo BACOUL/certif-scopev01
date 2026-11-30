@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     "Comprendre ce que signifie “bilan carbone fournisseur” : indicateur CO₂e attendu par les achats (screening ESG), niveau d’exigence, et comment répondre avec un document indicatif, standardisé et vérifiable.",
   alternates: {
     canonical:
-      "https://www.certif-scope.com/fr/why-companies-ask/attestation-carbone-pme/",
+      "https://www.certif-scope.com/fr/why-companies-ask/attestation-carbone-fournisseur/",
   },
   openGraph: {
     title: "Bilan carbone fournisseur — Ce qui est réellement demandé",
