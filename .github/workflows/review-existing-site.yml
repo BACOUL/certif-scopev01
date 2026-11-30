@@ -79,3 +79,15 @@ jobs:
 
       - name: HTTP smoke test read-only site (no secrets, no checkout)
         run: node scripts/review-smoke.mjs
+
+      - name: Comprehensive read-only site audit
+        run: node scripts/audit-review-site.mjs
+
+      - name: Archive site-wide audit findings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certif-scope-full-site-audit
+          path: artifacts/site-audit/report.json
+          if-no-files-found: warn
+          retention-days: 30
