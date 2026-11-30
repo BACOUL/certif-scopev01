@@ -82,6 +82,11 @@ jobs:
       - name: HTTP smoke test read-only site (no secrets, no checkout)
         run: node scripts/review-smoke.mjs
 
+      - name: Verify PDF integrity in real mobile and desktop browsers
+        env:
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: node scripts/test-v2-verify-browser.cjs
+
       - name: Comprehensive read-only site audit
         run: node scripts/audit-review-site.mjs
 
