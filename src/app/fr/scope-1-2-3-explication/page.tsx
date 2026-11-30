@@ -229,7 +229,7 @@ export default function Scopes123ExplanationFR() {
           </Link>
 
           <a
-            href="/fr/bilan-carbone-pme#difference"
+            href="/fr/difference-bilan-carbone-attestation-co2e/"
             className="inline-block text-sm px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
           >
             Différence : indicatif vs inventaire
@@ -523,7 +523,7 @@ export default function Scopes123ExplanationFR() {
                    Calculer gratuitement mon bilan →
                 </Link>
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-4 py-2 rounded-md border border-[#0B3A63] text-[#0B3A63] hover:bg-[#0B3A63] hover:text-white transition-colors"
                 >
                   Vérifier un document
@@ -717,7 +717,7 @@ export default function Scopes123ExplanationFR() {
                   Voir le prix
                 </Link>
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-5 py-2.5 rounded-md border border-white/40 text-white hover:bg-white/10 transition-colors"
                 >
                   Vérifier un document
@@ -833,7 +833,7 @@ export default function Scopes123ExplanationFR() {
                   </Link>
                 </li>
                 <li>
-                  <Link className="underline" href="/fr/verify/">
+                  <Link className="underline" href="/fr/verify/bilan/">
                     Comprendre la vérification
                   </Link>
                 </li>
