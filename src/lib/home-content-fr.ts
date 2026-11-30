@@ -125,7 +125,7 @@ export const FR_HOME_COPY: HomeContent = {
     {q:"Puis-je tester gratuitement ?",a:"Oui. La simulation de revue fonctionne dans le navigateur sans compte ni paiement. Les facteurs et la méthode restent à valider avant délivrance commerciale."},
     {q:"Est-ce un Bilan Carbone® ou un BEGES réglementaire ?",a:"Non. Bilan carbone simplifié désigne ici une estimation limitée aux scopes 1 et 2. Ce service ne revendique pas l’application de la méthode Bilan Carbone® ni un bilan réglementaire complet."},
     {q:"Quel est le prix du rapport ?",a:"Le tarif cible est de 89 € par rapport, sans abonnement. Des packs sont prévus pour plusieurs documents distincts. Les commandes restent fermées dans cette prévisualisation."},
-    {q:"Que signifie la vérification d’un document ?",a:"Elle porte sur l’authenticité et l’intégrité des éléments documentaires, pas sur la véracité des consommations déclarées. Le dispositif du nouveau rapport reste à finaliser."},
+    {q:"Que signifie la vérification d’un document ?",a:"Le QR code permettra de retrouver le statut et les références du rapport. Un contrôle facultatif du PDF sur votre appareil permettra de détecter un fichier différent. Ces contrôles ne valident pas les consommations déclarées. Le registre commercial reste à raccorder."},
     {q:"J’ai déjà acheté un document ou un pack, que faire ?",a:"Vos droits et documents existants restent préservés. Utilisez la vérification ou contactez le support avec votre référence, sans racheter un document."}
   ],
   faqEyebrow:"Questions fréquentes",
@@ -148,7 +148,7 @@ export const FR_HOME_COPY: HomeContent = {
   image:"/specimens/bilan-carbone-fr-page-1.png",
   sampleAlt:"Première page du véritable spécimen PDF du bilan carbone simplifié — données fictives, non valable.",
   badges:["Simulation gratuite","Scopes 1 et 2","Indicateurs B3","Sans abonnement"],
-  links:{generate:"/fr/generate/#simulation-fournisseur",sample:"/fr/fiche-carbone-fournisseur/specimen/",methodology:"/fr/product/methodology/",contact:"/fr/contact/",packs:"/fr/pricing/#packs",pricing:"/fr/pricing/",guide:"/fr/bilan-carbone-pme/",verify:"/fr/verify/",privacy:"/fr/privacy/"},
+  links:{generate:"/fr/generate/#simulation-fournisseur",sample:"/fr/fiche-carbone-fournisseur/specimen/",methodology:"/fr/product/methodology/",contact:"/fr/contact/",packs:"/fr/pricing/#packs",pricing:"/fr/pricing/",guide:"/fr/bilan-carbone-pme/",verify:"/fr/verify/bilan/",privacy:"/fr/privacy/"},
   doubt:"Un doute sur le périmètre demandé ?",
   doubtText:"Vérifiez si votre interlocuteur attend les indicateurs énergie et scopes 1 et 2, ou un inventaire plus complet. Consultez la méthode avant toute commande.",
   contact:"Nous contacter",
