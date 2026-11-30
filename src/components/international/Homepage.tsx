@@ -1,4 +1,5 @@
 import Link from "next/link";
+import V2InternationalReview from "./V2InternationalReview";
 import Hero from "@/components/fr/Hero";
 import RegulatoryUpdate2026 from "@/components/fr/RegulatoryUpdate2026";
 import UseCaseDecisionTable from "@/components/fr/UseCaseDecisionTable";
@@ -12,6 +13,7 @@ import type { EuHomeLocale } from "@/lib/eu-home-locales";
 
 export default function Homepage({ locale }: { locale: EuHomeLocale }) {
   const copy = getHomeContent(locale);
+  if (locale !== "fr") return <V2InternationalReview locale={locale} />;
   return (
     <>
       <Hero copy={copy} />
