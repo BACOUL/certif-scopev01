@@ -55,7 +55,7 @@ export const FR_HOME_NAV: HomeNavigation = {
     methodology: "/fr/product/methodology/",
     compliance: "/fr/product/compliance/",
     privacy: "/fr/privacy/",
-    verify: "/fr/verify/",
+    verify: "/fr/verify/bilan/",
     pricing: "/fr/pricing/",
     generate: "/fr/generate/",
     contact: "/fr/contact/",
