@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Politique de confidentialité — Certif-Scope",
   description:
-    "Politique de confidentialité et ePrivacy expliquant comment Certif-Scope traite les données selon une approche privacy-by-design, sans tracking et avec minimisation stricte.",
+    "Informations relatives aux données traitées par Certif-Scope, à la simulation du bilan carbone et à la vérification documentaire.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/privacy/",
   },
@@ -99,6 +99,15 @@ export default function PrivacyPageFR() {
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
+      <section className="mb-12 rounded-2xl border border-slate-200 bg-slate-50 p-6 max-w-4xl" aria-label="Données du nouveau bilan">
+        <h2 className="text-xl font-bold text-[#0B3A63]">Nouveau bilan carbone — traitement prévu</h2>
+        <p className="mt-3">La simulation de revue calcule les résultats dans le navigateur, sans paiement ni création de compte. Ne renseignez pas de données clients réelles dans cette version de test.</p>
+        <p className="mt-3">Le registre documentaire prévu conservera les informations minimales nécessaires à la vérification : statut, raison sociale, SIREN, référence, période, date et empreinte du PDF. Les résultats carbone, consommations et justificatifs ne seront pas affichés publiquement. Le contrôle facultatif d’un fichier PDF s’effectue localement, sans transfert du fichier.</p>
+        <p className="mt-3">Le registre commercial n’est pas encore raccordé. Les durées de conservation, bases légales, prestataires, droits d’accès et modalités de récupération des rapports devront être définis et validés avant ouverture commerciale. L’outil de mesure d’audience est désactivé sur cette prévisualisation ; la politique applicable à la version commerciale sera vérifiée avant sa publication.</p>
+        <a className="mt-3 inline-block underline text-[#0B3A63]" href="/fr/verify/bilan/">Découvrir la vérification</a>
+      </section>
+      <h2 className="mb-6 text-xl font-bold text-[#0B3A63]">Informations historiques — ancienne attestation CO₂e</h2>
+      <p className="mb-6 text-sm text-gray-700">Les dispositions suivantes décrivent le parcours historique. Elles ne décrivent pas le futur registre documentaire et feront l’objet d’une vérification juridique et technique avant publication.</p>
       {/* CONTENU */}
       <div className="max-w-4xl space-y-14">
         <section>
@@ -114,7 +123,7 @@ export default function PrivacyPageFR() {
           <ul className="list-disc ml-6 text-gray-700 space-y-2">
             <li>pas de comptes utilisateurs ni de profils persistants</li>
             <li>pas de publicité, de profilage ni de tracking comportemental</li>
-            <li>pas d’analytics tiers ni de mesure d’audience</li>
+            <li>mesure d’audience : configuration à vérifier pour la version commerciale</li>
             <li>pas de cookies nécessitant le consentement</li>
             <li>pas de stockage des données financières détaillées saisies</li>
           </ul>
@@ -163,15 +172,15 @@ export default function PrivacyPageFR() {
           </h2>
           <p className="text-gray-700 leading-relaxed mb-4">
             Certif-Scope n’utilise ni cookies publicitaires, ni cookies de
-            tracking, ni outils d’analytics tiers. Aucun suivi marketing, aucune
+            tracking publicitaire. La configuration des outils de mesure d’audience doit être vérifiée. Aucun suivi marketing, aucune
             analyse comportementale et aucun cookie publicitaire ne sont utilisés.
             Le site ne repose pas sur des cookies nécessitant un consentement au
             titre de la directive ePrivacy.
           </p>
           <ul className="list-disc ml-6 text-gray-700 space-y-2">
-            <li>pas de cookies marketing ou analytics</li>
+            <li>pas de cookies marketing prévus ; configuration analytics à vérifier</li>
             <li>pas de tracking inter-sites ou comportemental</li>
-            <li>pas de bandeau de consentement requis</li>
+            <li>exigences de consentement à vérifier avant publication</li>
           </ul>
           <p className="text-gray-700 leading-relaxed mt-4">
             D’éventuels cookies strictement nécessaires, s’ils existent, sont
