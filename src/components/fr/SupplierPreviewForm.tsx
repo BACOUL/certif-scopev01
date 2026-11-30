@@ -149,6 +149,9 @@ export default function SupplierPreviewForm() {
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<Calculation | null>(null);
   const [error, setError] = useState("");
+  const evidenceRequired=(line:InputLine)=>lines.filter(other=>category(other.kind)===category(line.kind)).length>1;
+  const duplicateEvidence=(line:InputLine)=>line.evidence.trim()!==""&&lines.some(other=>other.id!==line.id&&category(other.kind)===category(line.kind)&&other.evidence.trim().toLowerCase()===line.evidence.trim().toLowerCase());
+  const focusProblem=()=>requestAnimationFrame(()=>{const field=document.querySelector<HTMLElement>("#simulation-fournisseur [aria-invalid=true], #simulation-fournisseur [data-problem=true]");if(field){const details=field.closest("details");if(details)details.open=true;field.focus();field.scrollIntoView({block:"center"});}});
 
   function editProfile(key: keyof typeof profile, value: string | number) {
     setProfile((old) => ({ ...old, [key]: value }));
@@ -159,8 +162,8 @@ export default function SupplierPreviewForm() {
   function editSource(key: Category, status: DraftSourceStatus) {
     setSources((old) => ({ ...old, [key]: status }));
     setConfirmed(false);
-    if(key==="processes" && status!=="known")setProcesses([]);
-    if(key==="purchased_heat" && status!=="known")setThermal([]);
+    if(key==="processes"){if(status!=="known")setProcesses([]);else if(!processes.length)addProcess();}
+    if(key==="purchased_heat"){if(status!=="known")setThermal([]);else if(!thermal.length)addThermal();}
     if (status !== "known") {
       setLines((old) => old.filter((line) => category(line.kind) !== key));
     } else {
@@ -197,7 +200,8 @@ export default function SupplierPreviewForm() {
         (line.kind === "solar_pv_owned" && (line.generatedKwh.trim() === "" || line.exportedKwh.trim() === "")))) {
         setError("Renseignez les consommations nécessaires pour chaque énergie, ou choisissez « Je ne sais pas ».");return;
       }
-      if(lines.some(percentInvalid)){setError("La part renouvelable doit être comprise entre 0 et 100 %. Corrigez le champ signalé.");return;}
+      if(lines.some(percentInvalid)){setError("La part renouvelable doit être comprise entre 0 et 100 %. Corrigez le champ signalé.");focusProblem();return;}
+      if(lines.some(line=>(evidenceRequired(line)&&!line.evidence.trim())||duplicateEvidence(line))){setError("Pour plusieurs relevés d’une même énergie, indiquez une référence différente pour chacun, ou regroupez les quantités sur une seule ligne.");focusProblem();return;}
       const payload = {
         ...profile,
         simulationOnly:true,
@@ -231,6 +235,7 @@ export default function SupplierPreviewForm() {
       setStep(3);
     } catch (reason) {
       setError(friendlyError(reason));
+      focusProblem();
       requestAnimationFrame(()=>document.getElementById("carbon-calculation-error")?.focus());
     }
   }
@@ -243,9 +248,9 @@ export default function SupplierPreviewForm() {
       <span className="mt-1 block text-xs font-normal text-[#475569]">{fieldHelp[key]}</span>
       <select data-source={key} value={sources[key]} className={fieldClass}
         onChange={event=>editSource(key,event.target.value as DraftSourceStatus)}>
-        <option value="unreviewed">Choisir…</option>
-        <option value="known">Oui, je connais la quantité</option>
-        <option value="not_applicable">Non, nous n’en utilisons pas</option>
+        <option value="unreviewed">Cette énergie est-elle utilisée ?</option>
+        <option value="known">Oui — je connais la quantité</option>
+        <option value="not_applicable">Non — pas concerné</option>
         <option value="unknown">Je ne sais pas</option>
       </select>
     </label>
@@ -257,10 +262,10 @@ export default function SupplierPreviewForm() {
               return (
                 <div key={line.id} className="rounded-2xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-4 md:p-5">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-bold text-[#0B3A63]">{SOURCE_LABELS[group]}</h3>
+                    <h3 className="font-bold text-[#0B3A63]">Votre consommation{lines.filter(row=>category(row.kind)===group).length>1?" · relevé "+(lines.filter(row=>category(row.kind)===group).findIndex(row=>row.id===line.id)+1):""}</h3>
                     <button type="button" className="rounded-lg border border-[#0B3A63]/25 bg-white px-3 py-2 text-sm font-semibold text-[#0B3A63]"
                       onClick={() => { if(lines.filter(row=>category(row.kind)===group).length===1)editSource(group,"unknown");else setLines((old)=>old.filter(row=>row.id!==line.id));setConfirmed(false);setResult(null); }}>
-                      Supprimer la ligne
+                      Retirer ce relevé
                     </button>
                   </div>
                   {group === "refrigerants" && (
@@ -309,7 +314,7 @@ export default function SupplierPreviewForm() {
                     {line.kind==="fuel_oil_pci" && <label className={labelClass}>Unité de votre relevé de fioul<select className={fieldClass} value={line.fuelOilUnit} onChange={event=>editLine(line.id,{fuelOilUnit:event.target.value as InputLine["fuelOilUnit"],quantity:"",renewablePercent:""})}><option value="L">Litres (L)</option><option value="kWh PCI">kWh PCI</option></select></label>}
                     <label className={labelClass}>
                       {group === "refrigerants" ? "Masse réellement émise" : line.kind === "solar_pv_owned" ? "Électricité photovoltaïque autoconsommée" : "Quantité consommée"} ({oilLitres(line)?"litres":factor.unit})
-                      <input required type="number" min="0" max="1000000000" step="any" inputMode="decimal" data-quantity placeholder="Ex. 12000" className={fieldClass}
+                      <input required type="number" min="0" max="1000000000" step="any" inputMode="decimal" data-quantity placeholder={group==="electricity"?"Ex. 12000":group==="gas"?"Ex. 8500":group==="diesel_b7"||group==="petrol_e10"||oilLitres(line)?"Ex. 500":"Ex. 1000"} className={fieldClass}
                         value={line.quantity} onChange={(event) => editLine(line.id, { quantity: event.target.value })} />
                       <span className="mt-1 block text-xs font-normal text-[#475569]">{fieldHelp[group]}</span>
                     </label>
@@ -353,18 +358,20 @@ export default function SupplierPreviewForm() {
                       </div>
                     )}
                     {group !== "refrigerants" && group !== "self_generation" && !line.kind.startsWith("wood_") && effectiveQuality(line)==="invoice" && (
-                      <label className={labelClass}>Part renouvelable (facultatif, en %)
+                      <label className={labelClass}>Part d’énergie renouvelable (facultatif, en %)
                         <input type="number" min="0" max="100" step="any" inputMode="decimal" placeholder="Ex. 30" className={fieldClass}
                           data-renewable-percent aria-invalid={percentInvalid(line)} value={line.renewablePercent}
                           onChange={(event) => editLine(line.id, { renewablePercent: event.target.value })} />
-                        <span className="mt-1 block text-xs font-normal text-[#475569]">Seulement si votre justificatif indique cette part. Exemple : 30 % ; laissez vide si inconnue.</span>
+                        <span className="mt-1 block text-xs font-normal text-[#475569]">Si votre facture ou contrat précise une part renouvelable, indiquez-la ici. Exemple : 30 pour 30 %. Ne saisissez pas des kWh. Laissez vide si vous ne savez pas.</span>
                         {percentInvalid(line) && <span role="alert" className="mt-1 block text-sm text-red-800">Saisissez un pourcentage entre 0 et 100.</span>}
                       </label>
                     )}
-                    <details className="md:col-span-2"><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Ajouter une référence de facture (facultatif)</summary>
+                    <details className="md:col-span-2" open={evidenceRequired(line)?true:undefined}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">{evidenceRequired(line)?"Identifier ce relevé (obligatoire pour plusieurs lignes)":"Ajouter une référence de facture (facultatif)"}</summary>
                       <label className={labelClass+" mt-2"}>Référence du justificatif
-                        <input maxLength={180} placeholder="Ex. relevé annuel 2025" className={fieldClass} value={line.evidence}
+                        <input required={evidenceRequired(line)} data-problem={evidenceRequired(line)&&!line.evidence.trim()} aria-invalid={duplicateEvidence(line)} maxLength={180} placeholder="Ex. site A — relevé annuel" className={fieldClass} value={line.evidence}
                           onChange={(event) => editLine(line.id, { evidence: event.target.value })} />
+                        {duplicateEvidence(line)&&<span role="alert" className="mt-1 block text-sm text-red-800">Ce relevé est déjà utilisé. Regroupez les quantités ou indiquez une référence différente.</span>}
+                        {evidenceRequired(line)&&<span className="mt-1 block text-xs font-normal text-[#475569]">Un seul total annuel suffit. Plusieurs lignes servent uniquement à des relevés distincts.</span>}
                       </label>
                     </details>
                   </div>
@@ -448,11 +455,11 @@ export default function SupplierPreviewForm() {
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
           <div className="mb-4 rounded-xl bg-[#F8FAFC] p-4 text-sm text-[#475569]"><strong className="text-[#0B3A63]">Exemple : un bureau qui ne consomme que de l’électricité.</strong> Choisissez « Oui » pour l’électricité, indiquez vos kWh annuels, puis confirmez que les autres sources ne vous concernent pas. Si vous avez un doute, choisissez « Je ne sais pas ».</div>
            <p className="mb-5 text-sm leading-relaxed text-[#475569]">
-            Pour chaque énergie, choisissez si vous l’utilisez. Si vous ne connaissez pas la quantité, choisissez « Je ne sais pas ». Vous pourrez confirmer en une fois que les autres sources ne vous concernent pas.
+            Sélectionnez uniquement les énergies utilisées. Pour les autres, un seul bouton en bas suffit. Une quantité inconnue ? Choisissez « Je ne sais pas » : elle ne sera jamais comptée comme zéro.
           </p>
           <div className="grid gap-4">{COMMON_SOURCES.map(sourceCard)}</div>
           <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4" onInvalid={event=>{event.currentTarget.open=true;}}>
-            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations : climatisation, réseau de chaleur, production d’énergie, procédés</summary>
+            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations (si concerné)</summary><p className="mt-2 text-sm text-[#475569]">Fuites de climatisation, chaleur achetée, panneaux solaires ou émissions industrielles. Ouvrez uniquement si votre entreprise est concernée.</p>
             <div className="mt-4 grid gap-4">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceCard)}</div>
           </details>
           {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
