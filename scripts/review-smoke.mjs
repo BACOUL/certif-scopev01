@@ -123,7 +123,18 @@ try {
   assert.equal(unknown.status, 200);
   const unknownHtml = await unknown.text();
   assert.ok(unknownHtml.includes("Référence non vérifiable"));
-  assert.ok(!unknownHtml.includes("FAKE-COMPANY"));
+  // Next.js embeds the request URL in its hydration scripts; test visible markup.
+  const visible = unknownHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
+  assert.ok(!visible.includes("FAKE-COMPANY"));
+  assert.ok(!visible.includes("data-verification-record"));
+  for (const [id,label] of [["DEMO-VALID","Document valide"],["DEMO-REPLACED","Document remplacé"],["DEMO-REVOKED","Document révoqué"]]) {
+    const res = await request("/fr/verify/bilan/?id="+id);
+    assert.equal(res.status,200);
+    const markup=(await res.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
+    assert.ok(markup.includes("DÉMONSTRATION FICTIVE"));
+    assert.ok(markup.includes(label));
+    assert.ok(markup.includes("SIREN") && markup.includes("000 000 000 (fictif)"));
+  }
   const legacyVerify = await request("/fr/verify/");
   assert.equal(legacyVerify.status, 200);
   assert.ok((await legacyVerify.text()).includes("/fr/verify/bilan/"));
