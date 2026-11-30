@@ -244,100 +244,7 @@ export default function SupplierPreviewForm() {
     </label>
   );
 
-  return (
-    <div id="simulation-fournisseur" className="scroll-mt-28">
-      <div className="mb-7 rounded-[26px] border border-[#0B3A63]/15 bg-[#F8FAFC] p-5 md:p-7">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]">Simulation gratuite · aucune commande</p>
-        <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63] md:text-3xl">
-          Calculer gratuitement mon bilan carbone
-        </h2>
-        <p className="mt-3 leading-relaxed text-[#475569]">
-          Munissez-vous de vos factures d’électricité, de gaz et de carburant de l’année choisie. Nous faisons les calculs pour vous. Sans compte, sans paiement et sans transmission des données saisies à une API.
-        </p>
-        <p className="mt-3 text-sm font-medium text-[#0B3A63]">
-          Résultat de démonstration : facteurs en validation, aucun justificatif commercial délivré.
-        </p>
-      </div>
-
-      <ol aria-label="Progression de la simulation" className="mb-6 grid grid-cols-3 gap-2 text-sm">
-        {["Entreprise","Énergie","Résultats"].map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined} className={"rounded-xl border p-3 text-center "+(step===i+1?"border-[#0B3A63] bg-[#0B3A63] font-semibold text-white":"border-[#0B3A63]/15 text-[#475569]")}>{i+1}. {label}</li>)}
-      </ol>
-      <h2 id="carbon-step-heading" tabIndex={-1} className="mb-4 text-xl font-bold text-[#0B3A63]">{step===1?"Votre entreprise et son exercice":step===2?"Vos consommations et sources d’émissions":"Votre résultat gratuit"}</h2>
-      {step!==3 && <form onSubmit={calculatePreview} className="space-y-7">
-        {step===1 && <><fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Votre entreprise</legend>
-          <div className="grid gap-5 md:grid-cols-2">
-            <label className={labelClass}>Entreprise
-              <input required placeholder="Ex. Dupont Services" maxLength={180} className={fieldClass} value={profile.company}
-                onChange={(event) => editProfile("company", event.target.value)} />
-            </label>
-            <label className={labelClass}>Année du bilan
-              <select className={fieldClass} value={profile.year}
-                onChange={(event) => {
-                  const year = Number(event.target.value);
-                  setProfile((old) => ({ ...old, year, ...reportingPeriod(year) }));
-                  setResult(null);
-                }}>
-                {reportingYears().map((year) => <option key={year} value={year}>{year}</option>)}
-              </select>
-            </label>
-          </div>
-          <p className="mt-3 text-sm text-[#475569]">Aucun SIREN, nom du déclarant ni compte requis pour cette simulation. Les informations de délivrance seront demandées uniquement au moment de la future commande.</p>
-          <details className="mt-4" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
-            <label className={labelClass}>Début de la période
-              <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
-                onChange={(event) => editProfile("start", event.target.value)} />
-            </label>
-            <label className={labelClass}>Fin de la période
-              <input required type="date" min={profile.start} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.end}
-                onChange={(event) => editProfile("end", event.target.value)} />
-            </label>
-          </div></details>
-          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Je confirme que les activités déclarées relèvent uniquement de la France métropolitaine continentale (hors Corse et outre-mer). Les activités à l’étranger ou hors de ce périmètre ne sont pas encore couvertes par ce prototype.</label>
-          <label className={labelClass + " mt-5"}>Activités prises en compte
-            <span className="mt-1 block text-xs font-normal text-[#475569]">Par défaut, toute votre entreprise. Modifiez si vous souhaitez couvrir un seul site ou établissement.</span>
-            <input required maxLength={180} className={fieldClass} value={profile.boundary}
-              onChange={(event) => editProfile("boundary", event.target.value)} />
-          </label>
-        </fieldset>
-        {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-        <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white">Continuer vers mes consommations</button>
-        </>}
-        {step===2 && <>
-        <fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
-          <p className="mb-5 text-sm leading-relaxed text-[#475569]">
-            Pour chaque énergie, choisissez si vous l’utilisez. Si vous ne connaissez pas la quantité, choisissez « Je ne sais pas ». Vous pourrez confirmer en une fois que les autres sources ne vous concernent pas.
-          </p>
-          <div className="grid gap-4 md:grid-cols-2">{COMMON_SOURCES.map(sourceControl)}</div>
-          <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4">
-            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations : climatisation, réseau de chaleur, production d’énergie, procédés</summary>
-            <div className="mt-4 grid gap-4 md:grid-cols-2">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceControl)}</div>
-          </details>
-          {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
-            <p className="mb-2">Sources non examinées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
-            <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Les autres sources ne concernent pas mon entreprise</button>
-          </div>}
-          <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Une activité ou une énergie non prise en compte ?</summary><label className={labelClass + " mt-3"}>Précisez ce qui manque (facultatif)
-            <textarea maxLength={600} rows={2} className={fieldClass}
-              value={profile.exclusions}
-              onChange={(event) => editProfile("exclusions", event.target.value)} />
-          </label>
-          </details>
-        </fieldset>
-
-        <fieldset className={panelClass}>
-          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Vos quantités consommées</legend>
-          <p className="mb-4 text-sm text-[#475569]">
-            Saisissez les totaux de l’année, par énergie. Les litres de carburant peuvent être convertis en kWh pour cette simulation. Les estimations restent identifiées comme telles.
-          </p>
-          {lines.length === 0 && (
-            <p className="rounded-xl bg-[#F8FAFC] p-4 text-sm text-[#475569]">
-              Aucune consommation renseignée. Choisissez « Oui, je connais la quantité » pour une énergie ci-dessus.
-            </p>
-          )}
-          <div className="space-y-5">
-            {lines.map((line) => {
+  const renderLine=(line:InputLine)=>{
               const factor = FACTORS[line.kind];
               const group = category(line.kind);
               return (
@@ -345,7 +252,7 @@ export default function SupplierPreviewForm() {
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <h3 className="font-bold text-[#0B3A63]">{SOURCE_LABELS[group]}</h3>
                     <button type="button" className="rounded-lg border border-[#0B3A63]/25 bg-white px-3 py-2 text-sm font-semibold text-[#0B3A63]"
-                      onClick={() => { setLines((old) => old.filter((row) => row.id !== line.id)); setResult(null); }}>
+                      onClick={() => { if(lines.filter(row=>category(row.kind)===group).length===1)editSource(group,"unknown");else setLines((old)=>old.filter(row=>row.id!==line.id));setConfirmed(false);setResult(null); }}>
                       Supprimer la ligne
                     </button>
                   </div>
@@ -460,8 +367,95 @@ export default function SupplierPreviewForm() {
                   </button>
                 </div>
               );
-            })}
+
+  };
+  const sourceCard=(key:Category)=><div key={key} className="rounded-2xl border border-[#0B3A63]/15 p-4">
+    {sourceControl(key)}
+    {sources[key]==="known" && <div className="mt-4 space-y-3">{lines.filter(line=>category(line.kind)===key).map(renderLine)}
+      {key==="purchased_heat"&&<p className="text-sm text-[#475569]">Renseignez le réseau de chaleur dans la rubrique ci-dessous.</p>}
+      {key==="processes"&&<p className="text-sm text-[#475569]">Renseignez vos émissions documentées dans la rubrique ci-dessous.</p>}
+    </div>}
+  </div>;
+  return (
+    <div id="simulation-fournisseur" className="scroll-mt-28">
+      <div className="mb-7 rounded-[26px] border border-[#0B3A63]/15 bg-[#F8FAFC] p-5 md:p-7">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]">Simulation gratuite · aucune commande</p>
+        <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63] md:text-3xl">
+          Calculer gratuitement mon bilan carbone
+        </h2>
+        <p className="mt-3 leading-relaxed text-[#475569]">
+          Munissez-vous de vos factures d’électricité, de gaz et de carburant de l’année choisie. Nous faisons les calculs pour vous. Sans compte, sans paiement et sans transmission des données saisies à une API.
+        </p>
+        <p className="mt-3 text-sm font-medium text-[#0B3A63]">
+          Résultat de démonstration : facteurs en validation, aucun justificatif commercial délivré.
+        </p>
+      </div>
+
+      <ol aria-label="Progression de la simulation" className="mb-6 grid grid-cols-3 gap-2 text-sm">
+        {["Entreprise","Énergie","Résultats"].map((label,i)=><li key={label} aria-current={step===i+1?"step":undefined} className={"rounded-xl border p-3 text-center "+(step===i+1?"border-[#0B3A63] bg-[#0B3A63] font-semibold text-white":"border-[#0B3A63]/15 text-[#475569]")}>{i+1}. {label}</li>)}
+      </ol>
+      <h2 id="carbon-step-heading" tabIndex={-1} className="mb-4 text-xl font-bold text-[#0B3A63]">{step===1?"Votre entreprise et son exercice":step===2?"Vos consommations et sources d’émissions":"Votre résultat gratuit"}</h2>
+      {step!==3 && <form onSubmit={calculatePreview} className="space-y-7">
+        {step===1 && <><fieldset className={panelClass}>
+          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Votre entreprise</legend>
+          <div className="grid gap-5 md:grid-cols-2">
+            <label className={labelClass}>Entreprise
+              <input required placeholder="Ex. Dupont Services" maxLength={180} className={fieldClass} value={profile.company}
+                onChange={(event) => editProfile("company", event.target.value)} />
+            </label>
+            <label className={labelClass}>Année du bilan
+              <select className={fieldClass} value={profile.year}
+                onChange={(event) => {
+                  const year = Number(event.target.value);
+                  setProfile((old) => ({ ...old, year, ...reportingPeriod(year) }));
+                  setResult(null);
+                }}>
+                {reportingYears().map((year) => <option key={year} value={year}>{year}</option>)}
+              </select>
+            </label>
           </div>
+          <p className="mt-3 text-sm text-[#475569]">Le SIREN sera demandé uniquement lors de la commande du PDF. Aucun compte nécessaire pour simuler.</p>
+          <details className="mt-4" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
+            <label className={labelClass}>Début de la période
+              <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
+                onChange={(event) => editProfile("start", event.target.value)} />
+            </label>
+            <label className={labelClass}>Fin de la période
+              <input required type="date" min={profile.start} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.end}
+                onChange={(event) => editProfile("end", event.target.value)} />
+            </label>
+          </div></details>
+          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Je confirme que les activités déclarées relèvent uniquement de la France métropolitaine continentale (hors Corse et outre-mer). Les activités à l’étranger ou hors de ce périmètre ne sont pas encore couvertes par ce prototype.</label>
+          <label className={labelClass + " mt-5"}>Activités prises en compte
+            <span className="mt-1 block text-xs font-normal text-[#475569]">Par défaut, toute votre entreprise. Modifiez si vous souhaitez couvrir un seul site ou établissement.</span>
+            <input required maxLength={180} className={fieldClass} value={profile.boundary}
+              onChange={(event) => editProfile("boundary", event.target.value)} />
+          </label>
+        </fieldset>
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+        <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white">Continuer vers mes consommations</button>
+        </>}
+        {step===2 && <>
+        <fieldset className={panelClass}>
+          <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
+          <p className="mb-5 text-sm leading-relaxed text-[#475569]">
+            Pour chaque énergie, choisissez si vous l’utilisez. Si vous ne connaissez pas la quantité, choisissez « Je ne sais pas ». Vous pourrez confirmer en une fois que les autres sources ne vous concernent pas.
+          </p>
+          <div className="grid gap-4">{COMMON_SOURCES.map(sourceCard)}</div>
+          <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4" onInvalid={event=>{event.currentTarget.open=true;}}>
+            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations : climatisation, réseau de chaleur, production d’énergie, procédés</summary>
+            <div className="mt-4 grid gap-4">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceCard)}</div>
+          </details>
+          {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
+            <p className="mb-2">Sources non examinées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
+            <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Les autres sources ne concernent pas mon entreprise</button>
+          </div>}
+          <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Une activité ou une énergie non prise en compte ?</summary><label className={labelClass + " mt-3"}>Précisez ce qui manque (facultatif)
+            <textarea maxLength={600} rows={2} className={fieldClass}
+              value={profile.exclusions}
+              onChange={(event) => editProfile("exclusions", event.target.value)} />
+          </label>
+          </details>
         </fieldset>
 
         {sources.purchased_heat==="known" && (
