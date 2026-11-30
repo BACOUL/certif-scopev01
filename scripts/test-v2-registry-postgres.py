@@ -40,3 +40,23 @@ sql("SELECT cs_v2.change_test_status('order-one','replaced');",False)
 assert sql("SELECT count(*) FROM cs_v2.status_history;")=="2"
 assert sql(f"SET ROLE cs_test_reader; SELECT status FROM cs_v2.lookup_test_report('{token}');")=="revoked"
 print("PASS: real isolated PostgreSQL transactions, concurrent issue, immutable retries, PDF SHA-256, atomic outbox, test-only payments, access isolation and terminal revocation.")
+
+# Exercise the pending checkout -> verified paid order -> PDF and delivery transaction.
+sql("INSERT INTO cs_v2.pending_checkout(id,snapshot_sha256) VALUES ('checkout-fixture',repeat('c',64)),('checkout-other',repeat('d',64));")
+sql("SELECT cs_v2.record_test_payment('checkout-fixture','cs_test_fixture',repeat('c',64));",False)
+assert sql("SELECT cs_v2.bind_test_checkout('checkout-fixture','cs_test_fixture');")=="t"
+assert sql("SELECT cs_v2.bind_test_checkout('checkout-fixture','cs_test_fixture');")=="f"
+sql("SELECT cs_v2.bind_test_checkout('checkout-fixture','cs_test_conflict');",False)
+sql("SELECT cs_v2.bind_test_checkout('checkout-other','cs_test_fixture');",False)
+sql("SELECT cs_v2.record_test_payment('checkout-fixture','cs_test_wrong',repeat('c',64));",False)
+sql("SELECT cs_v2.record_test_payment('checkout-fixture','cs_test_fixture',repeat('d',64));",False)
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    results=list(pool.map(lambda _:sql("SELECT cs_v2.record_test_payment('checkout-fixture','cs_test_fixture',repeat('c',64));"),range(2)))
+assert sorted(results)==["f","t"]
+assert sql("SELECT count(*) FROM cs_v2.orders WHERE id='checkout-fixture' AND amount_cents=8900 AND checkout_session_id='cs_test_fixture';")=="1"
+result=sql(issue(order="checkout-fixture",token="f"*48,reference="CS-TEST-CHECKOUT",snapshot="c"*64))
+assert sql(issue(order="checkout-fixture",token="9"*48,reference="CS-TEST-RETRY",snapshot="c"*64))==result
+assert sql("SELECT count(*) FROM cs_v2.delivery WHERE order_id='checkout-fixture';")=="1"
+sql("SET ROLE cs_test_reader; SELECT * FROM cs_v2.pending_checkout;",False)
+sql("SET ROLE cs_test_reader; SELECT cs_v2.record_test_payment('checkout-fixture','cs_test_fixture',repeat('c',64));",False)
+print("PASS: pending order/session binding, concurrent payment replay and immutable PDF/outbox.")
