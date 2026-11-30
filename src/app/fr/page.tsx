@@ -10,7 +10,7 @@ import Homepage from "@/components/international/Homepage";
 /* ======================================================
    SEO / IA — META FR (HOME)
    Objectif : capter “bilan carbone entreprise / PME” sans mentir.
-   Positionnement : indicateur CO₂e indicatif (spend-based) + attestation vérifiable.
+   Positionnement : énergie et scopes 1 et 2, bilan simplifié.
 ====================================================== */
 
 export const metadata: Metadata = {
@@ -69,7 +69,7 @@ export default function HomeFR() {
     "@type": "Organization",
     name: "Certif-Scope",
     url: "https://www.certif-scope.com",
-    logo: "https://www.certif-scope.com/assets/logo.png",
+    logo: "https://www.certif-scope.com/logo.png",
   };
 
   const jsonLdWebSite = {
