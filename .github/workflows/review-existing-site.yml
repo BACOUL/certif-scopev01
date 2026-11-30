@@ -31,6 +31,8 @@ jobs:
         run: node scripts/verify-report-registry.cjs
       - name: Verify V2 payment rules with signed offline Stripe fixtures
         run: node scripts/verify-v2-payment.cjs
+      - name: Verify V2 checkout flow with signed Stripe fixtures
+        run: node scripts/test-v2-checkout.cjs
       - name: Check preservation and honest regulatory copy
         run: |
           node --input-type=module <<'NODE'
@@ -134,4 +136,5 @@ jobs:
           persist-credentials: false
       - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends postgresql-client)
       - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-registry.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-checkout.sql
       - run: python3 scripts/test-v2-registry-postgres.py
