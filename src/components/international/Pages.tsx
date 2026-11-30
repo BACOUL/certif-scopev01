@@ -1,4 +1,5 @@
 import Image from "next/image";
+import V2InternationalReview from "./V2InternationalReview";
 import Homepage from "./Homepage";
 import Link from "next/link";
 import { internationalCopy } from "@/lib/international-copy";
@@ -56,6 +57,9 @@ export function Home({ locale }: { locale: Locale }) {
   return <Homepage locale={locale} />;
 }
 export function Product({ locale }: { locale: Locale }) {
+  return <V2InternationalReview locale={locale} />;
+}
+function HistoricalProduct({ locale }: { locale: Locale }) {
   const c = internationalCopy[locale];
   return (
     <section className={container}>
@@ -91,6 +95,9 @@ export function Product({ locale }: { locale: Locale }) {
   );
 }
 export function Pricing({ locale }: { locale: Locale }) {
+  return <V2InternationalReview locale={locale} />;
+}
+function HistoricalPricing({ locale }: { locale: Locale }) {
   const c = internationalCopy[locale];
   return (
     <section className={container}>
@@ -153,6 +160,9 @@ export function Pricing({ locale }: { locale: Locale }) {
   );
 }
 export function Methodology({ locale }: { locale: Locale }) {
+  return <V2InternationalReview locale={locale} />;
+}
+function HistoricalMethodology({ locale }: { locale: Locale }) {
   const c = internationalCopy[locale];
   const f = formCopy[locale];
   return (
@@ -212,6 +222,9 @@ export function Methodology({ locale }: { locale: Locale }) {
   );
 }
 export function Compliance({ locale }: { locale: Locale }) {
+  return <V2InternationalReview locale={locale} />;
+}
+function HistoricalCompliance({ locale }: { locale: Locale }) {
   const c = internationalCopy[locale];
   return (
     <section className={container}>
