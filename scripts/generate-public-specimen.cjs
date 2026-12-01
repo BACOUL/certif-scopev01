@@ -88,6 +88,41 @@ async function main() {
     assert.ok(check.every(c=>c.logo&&c.label&&!c.violations.length),JSON.stringify(check));
     console.log("PASS V2 non-commercial specimen, no electronic signature, QR URL and four-page layout.");
     console.log("Specimen layout diagnostics: "+JSON.stringify(check));
+
+    // Exercise renewal with per-metric first disclosure, missing previous values,
+    // a genuine zero, and explicitly non-comparable data. No customer PDF input.
+    const renewal={kind:"specimen",reference:"CS-SPECIMEN-2023-0001",issuedDate:"2026-11-29",qrDataUrl,previous:{
+      state:"provided",values:{energy:28,electricityRenewable:7,electricityNonRenewable:4,electricityTotal:11,fuelsTotal:17,scope1:3.417,scope2:0,thermalTotal:0},
+      comparable:{energy:true,electricityRenewable:true,electricityNonRenewable:true,electricityTotal:true,fuelsTotal:true,scope1:false,scope2:true,thermalTotal:true},
+      firstMetrics:["fuelsRenewable"]
+    }};
+    const comparison=renderDeclarationV2(result,logo,renewal);
+    assert.throws(()=>renderDeclarationV2(result,logo,{...renewal,previous:{state:"provided",values:{electricityRenewable:20,electricityTotal:12},comparable:{}}}),/INVALID_PRIOR_ENERGY_SPLIT/);
+    assert.throws(()=>renderDeclarationV2(result,logo,{...renewal,previous:{state:"provided",values:{scope1:0},comparable:{},firstMetrics:["scope1"]}}),/INVALID_PRIOR_CONFLICT/);
+    assert.throws(()=>renderDeclarationV2(result,logo,{...renewal,previous:{state:"provided",values:{},comparable:{scope1:true}}}),/INVALID_PRIOR_CONFLICT/);
+    await page.setContent(comparison,{waitUntil:"load"});
+    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
+    const renewalCheck=await page.evaluate(()=>{
+      const p=document.querySelector(".page-4"),footer=p.querySelector("footer").getBoundingClientRect();
+      const bounds=p.getBoundingClientRect();
+      const regions=[...p.querySelectorAll("[data-region]")];
+      const violations=[...regions,...p.querySelectorAll("td,th,.limit,.id-value")].filter(e=>{
+       const b=e.getBoundingClientRect();return b.bottom>footer.top+1||b.left<bounds.left-1||b.right>bounds.right+1||e.scrollWidth>e.clientWidth+3||e.scrollHeight>e.clientHeight+3;
+      }).map(e=>({text:e.textContent.slice(0,100),h:e.clientHeight,scroll:e.scrollHeight}));
+      return {pages:document.querySelectorAll(".page").length,rows:[...p.querySelectorAll("tbody tr")].map(r=>[...r.cells].map(c=>c.textContent)),violations,text:p.innerText};
+    });
+    assert.equal(renewalCheck.pages,4);
+    assert.equal(renewalCheck.rows.length,6);
+    assert.deepEqual(renewalCheck.rows[0],["Électricité (MWh)","8,000 / 4,000 / 12,000","7,000 / 4,000 / 11,000"]);
+    assert.equal(renewalCheck.rows[1][2],"1re / N/D / 17,000");
+    assert.equal(renewalCheck.rows[4][2],"3,417*");assert.equal(renewalCheck.rows[5][2],"0,000");
+    assert.equal(renewalCheck.violations.length,0,JSON.stringify(renewalCheck.violations));
+    const renewalPdf=Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
+    assert.equal((renewalPdf.toString("latin1").match(/\\/Type\\s*\\/Page\\b/g)||[]).length,4);
+    console.log("PASS V2 renewal: B3 energy breakdown comparisons, first-disclosed metric, missing and zero values, non-comparable marker, four-page PDF without clipping.");
+    // Restore the exact first-disclosure public specimen before publishing assets.
+    await page.setContent(html,{waitUntil:"load"});
+    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
     const pdf = Buffer.from(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
     assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
     assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length, 4, "Four actual PDF pages required");
