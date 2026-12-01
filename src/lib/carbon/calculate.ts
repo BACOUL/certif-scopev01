@@ -13,7 +13,7 @@ export function calculate(input: unknown) {
  for(const c of CATEGORIES){
   const rows=assessment.activities.filter(a=>category(a.kind)===c);
   if(assessment.sources[c]!=="known" && rows.length)throw new Error("SOURCE_CONFLICT");
-  const hasData=rows.length>0 || (c==="processes" && assessment.processEmissions.length>0);
+  const hasData=rows.length>0 || (c==="processes" && assessment.processEmissions.length>0) || (c==="purchased_heat" && assessment.thermalPurchases.length>0);
   if(assessment.sources[c]==="unknown" || (assessment.sources[c]==="known" && !hasData))missing.push(c);
  }
  if(assessment.start!==`${assessment.year}-01-01` || assessment.end!==`${assessment.year}-12-31`)warnings.push("PARTIAL_YEAR");
@@ -67,7 +67,9 @@ export function calculate(input: unknown) {
   knownSum,
  });
  const scope1 = metric(scope1Kg/1000, missing.some(k=>scope1Sources.includes(k)));
- const scope2 = metric(scope2Kg/1000, missing.some(k=>scope2Sources.includes(k)));
+ // Purchased heat has measured energy, but no qualified emission factor yet.
+ const thermalEmissionsUnavailable=assessment.thermalPurchases.length>0;
+ const scope2 = metric(scope2Kg/1000, missing.some(k=>scope2Sources.includes(k)) || thermalEmissionsUnavailable);
  const energy = metric(energyBreakdown.total.totalMwh, missingEnergy);
  const total = metric((scope1Kg+scope2Kg)/1000, scope1.value===null || scope2.value===null);
  const report = {
@@ -83,7 +85,7 @@ export function calculate(input: unknown) {
   // Keep the measured sum for traceability. When source categories are missing,
   // it MUST NOT be presented as company total energy in PDF, UI or CSV.
   energyMwh:energyBreakdown.total.totalMwh,energyTotalComplete:energyBreakdown.total.totalComplete,energyBreakdown,biogenicCO2T:lines.reduce((s,l)=>s+l.biogenicCO2kg,0)/1000,
-  coverage:missing.length || assessment.exclusions?"partial":"declared_sources_covered", missing, warnings:[...new Set(warnings)],
+  coverage:missing.length || assessment.exclusions || thermalEmissionsUnavailable?"partial":"declared_sources_covered", missing, warnings:[...new Set(warnings)],
   // Source refresh and external methodology validation are release blockers, not hidden claims.
   saleEligible:false};
 }
