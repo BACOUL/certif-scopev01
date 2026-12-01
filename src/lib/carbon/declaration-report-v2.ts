@@ -58,7 +58,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  if(demo&&(!(doc.kind==="test"?/^CS-TEST-[A-Z0-9-]{1,40}$/.test(doc.reference)&&!!doc.qrDataUrl:doc.reference.startsWith("CS-SPECIMEN-"))||a.identifier!=="TEST-ONLY"))throw Error("INVALID_SPECIMEN_REFERENCE");
  if(!demo&&(!doc.reference.startsWith("REVIEW-")||doc.qrDataUrl))throw Error("ISSUANCE_DISABLED");
  if(!/^[A-Za-z0-9+/=]+$/.test(logo)||doc.qrDataUrl&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.qrDataUrl))throw Error("INVALID_IMAGE");
- if(a.locale!=="fr"||a.simulationOnly||c.lines.length>6||c.lines.some(l=>!(LAUNCH_SOURCE_CANDIDATES as readonly string[]).includes(l.kind))||a.thermalPurchases.length||a.processEmissions.length)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
+ if(a.locale!=="fr"||a.simulationOnly||c.lines.some(l=>!(LAUNCH_SOURCE_CANDIDATES as readonly string[]).includes(l.kind))||a.thermalPurchases.length||a.processEmissions.length)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
  const previous=doc.previous??{state:"unavailable"};
  validatePrior(previous);
  const p1=common(1,"Synthèse",logo,doc)+
@@ -85,12 +85,22 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  paragraph(522,22,"Émissions brutes par scope","subheading")+
  table(546,["Indicateur","Résultat (tCO₂e)","Couverture"],[["Scope 1 – émissions directes",N(r.scope1.value),cov(r.scope1)],["Scope 2 – location-based",N(r.scope2.value),cov(r.scope2)],["Total scopes 1 + 2",N(r.total.value),cov(r.total)]],[215,125,CW-340],29,true)+
  bar(678,shareVals,shareVals?["Scope 1 : "+pct(shareVals[0],shareVals[0]+shareVals[1]),"Scope 2 : "+pct(shareVals[1],shareVals[0]+shareVals[1])]:["",""])+paragraph(735,53,"§ 33 : émissions absolues brutes. Pourcentages calculés avant arrondi. Ventilation énergétique déclarée ; sans effet sur le calcul du scope 2 géographique. Aucune compensation déduite.","small muted");
- // Six rows are allowed, with adaptive row heights. A test must reject clipping.
- const count=c.lines.length, dense=count>2, rh=dense?17:29;
- const rows=c.lines.map(l=>[name(l.kind)+" / "+l.unit,N(l.quantity,0),N(l.factor.value,6),N(l.kgCO2e/1000,4)]);
+ // Group declared readings with the same physical unit and exact factor.
+ // All original lines remain in the calculation; no line is dropped or truncated.
+ type Line=Calculation["lines"][number];
+ const grouped=new Map<string,Line>();
+ for(const l of c.lines){
+  const key=JSON.stringify([l.kind,l.unit,l.factor.id,l.factor.year,l.factor.version,l.factor.value,l.factor.boundary]);
+  const existing=grouped.get(key);
+  grouped.set(key,existing?{...existing,quantity:existing.quantity+l.quantity,kgCO2e:existing.kgCO2e+l.kgCO2e}: {...l});
+ }
+ const displayed=[...grouped.values()];
+ if(displayed.length>6)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
+ const count=displayed.length, dense=count>2, rh=dense?17:29;
+ const rows=displayed.map(l=>[name(l.kind)+" / "+l.unit,(Number.isInteger(l.quantity)?N(l.quantity,0):N(l.quantity,3)),N(l.factor.value,6),N(l.kgCO2e/1000,4)]);
  const totalRow=["Total","—","—",N(r.total.value,4)];
  const uncertain:Record<string,string>={"43273":"10 %","37132":"5 %","37133":"5 %"};
- const factors=c.lines.map(l=>[name(l.kind),l.factor.id+" / "+l.factor.year,l.factor.boundary,uncertain[l.factor.id]??"Non renseignée"]);
+ const factors=displayed.map(l=>[name(l.kind),l.factor.id+" / "+l.factor.year,l.factor.boundary,uncertain[l.factor.id]??"Non renseignée"]);
  const factorY=dense?311+29+rh*(rows.length+1)+56:514;
  const detailsY=factorY+29+rh*factors.length+10;
  const referenceCase=demo&&c.lines.length===2&&c.lines.some(l=>l.factor.id==="43273")&&c.lines.some(l=>l.factor.id==="37132");
@@ -100,7 +110,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  heading(217,5,"Principe méthodologique")+box(M,242,CW,dense?43:51,text("Émissions (tCO₂e) = quantité × facteur ÷ 1 000","formula")+text("Énergie en MWh = quantité en kWh ÷ 1 000","small muted center"),"tint compact")+
  paragraph(dense?289:306,20,"Données d’activité et calculs","subheading")+
  table(dense?311:328,["Activité / unité","Quantité","Facteur¹","tCO₂e"],[...rows,totalRow],[192,91,100,CW-383],rh,true)+
- paragraph(dense?311+29+rh*(rows.length+1)+5:452,dense?32:35,"¹ kgCO₂e par unité d’activité. Qualité déclarée : "+quality+" ; aucun justificatif contrôlé. PCI : pouvoir calorifique inférieur.","small muted")+
+ paragraph(dense?311+29+rh*(rows.length+1)+5:452,dense?32:35,"¹ kgCO₂e par unité d’activité. Qualité déclarée : "+quality+(displayed.length<c.lines.length?" ; relevés regroupés par facteur":"")+" ; aucun justificatif contrôlé. PCI : pouvoir calorifique inférieur.","small muted")+
  paragraph(factorY-23,20,"Registre des facteurs : ADEME Base Carbone","subheading")+
  table(factorY,["Activité","ID / millésime","Frontière","Incertitude²"],factors,[130,119,166,CW-415],rh)+
  paragraph(detailsY,dense?42:51,details,"small")+
