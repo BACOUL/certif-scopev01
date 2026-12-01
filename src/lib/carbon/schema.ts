@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPrior, type Prior } from "./prior";
 import { CATEGORIES, FACTORS } from "./factors";
 import { FIRST_REVIEW_YEAR, REVIEW_GEOGRAPHY, reportingToday } from "./period";
 const text = z.string().trim().min(1).max(180).refine(s => !/[\x00-\x1f]/.test(s), "CONTROL_CHARACTERS");
@@ -6,6 +7,7 @@ const optionalIdentity = z.string().trim().max(180).refine(s => !/[\x00-\x1f]/.t
 export const createAssessmentSchema = (clock:()=>Date=()=>new Date()) => z.object({
  locale: z.enum(["fr", "en", "de"]), company: text, identifier: optionalIdentity, country: z.literal("FR"),
  simulationOnly: z.literal(true).optional(),
+ previous: z.custom<Prior>(isPrior,"INVALID_PRIOR").optional(),
  geography: z.literal(REVIEW_GEOGRAPHY).optional(),
  year: z.number().int().min(FIRST_REVIEW_YEAR).max(9999), boundary: text, declarant: optionalIdentity,
  start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
