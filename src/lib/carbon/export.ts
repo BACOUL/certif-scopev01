@@ -34,13 +34,13 @@ export function simulationCsv(result: Calculation): string {
       report.energy.value,
       report.energyMix?.renewableMwh, report.energyMix?.nonRenewableMwh, result.coverage,
       result.missing.join("|"), "", result.methodology,
-      "SIMULATION_NON_CERTIFIEE_FACTEURS_HISTORIQUES",
+      result.warnings.includes("RTE_2025_METHOD_REVIEW_REQUIRED")?"SIMULATION_NON_CERTIFIEE_RTE_2025_METHODE_A_VALIDER":"SIMULATION_NON_CERTIFIEE_FACTEURS_HISTORIQUES",
     ],
     ...result.lines.map((line): Cell[] => [
       "detail", result.assessment.year, line.kind, line.factor.scope,
       line.quantity, line.unit, line.factor.value, line.kgCO2e / 1000,
       line.energyKwh / 1000, null, null, null, "source_declaree", "",
-      line.factor.version, result.methodology, "FACTEUR_NON_REVALIDE",
+      line.factor.version, result.methodology, line.factor.selection==="annual_rte_candidate"?"RTE_2025_METHOD_REVIEW_REQUIRED":"FACTEUR_NON_REVALIDE",
     ]),
     ...result.assessment.thermalPurchases.map((line):Cell[]=>[
       "detail_energie",result.assessment.year,line.kind,"2",line.quantityKwh,"kWh",
