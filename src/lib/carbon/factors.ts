@@ -2,7 +2,7 @@
 // Use direct emissions rows, NEVER the lifecycle total. Historical proxies are disclosed.
 import {REFRIGERANT_FACTORS} from "./refrigerants";
 import {REVIEW_GEOGRAPHY} from "./period";
-export const METHOD = "CS-ENERGY-1.8.0-REVIEW";
+export const METHOD = "CS-ENERGY-1.9.0-REVIEW";
 export const SOURCE = "https://data.ademe.fr/datasets/base-carboner";
 export const ADEME_FACTORS = {
  electricity: { id: "43273", row: "JF-Ssewkm48XeLYhjMd0C", value: 0.0394, scope: 2, unit: "kWh", year: 2023, energy: 1, biogenic: 0, boundary: "Combustion à la centrale", validity: "Année 2023" },
@@ -54,13 +54,25 @@ export const ELECTRICITY_2024 = {
  boundary:"Combustion à la centrale", validity:"Données valides pour l'année 2024",
  source:SOURCE, version:"ADEME-API-2026-11-27", retrieved:"2026-11-27",
 } as const;
+// RTE's published 2025 direct consumption intensity, including exchanges.
+// Separate method from ADEME's rolling averages. Review estimate only;
+// network losses, geographical boundary, GHG coverage/GWP and reuse terms
+// must be qualified before any commercial approval. No extrapolation.
+export const ELECTRICITY_2025_RTE = {
+ id:"RTE-BE2025-CONSOMMATION",row:"Bilan 2025 — Emissions, intensité de consommation",
+ value:0.020,scope:2 as const,unit:"kWh" as const,year:2025,energy:1 as const,biogenic:0 as const,
+ boundary:"Émissions directes du mix de consommation français, échanges inclus",
+ validity:"Année 2025 ; référence annuelle RTE, méthode distincte de l’ADEME",
+ source:"https://analysesetdonnees.rte-france.com/bilan-electrique-2025/emissions",
+ version:"RTE-BE2025-REVIEW",retrieved:"2026-12-01",
+} as const;
 export function selectReviewFactor(kind:SourceKind,year:number,geography:string=REVIEW_GEOGRAPHY) {
  if(geography!==REVIEW_GEOGRAPHY)throw Error("UNSUPPORTED_GEOGRAPHY");
- const f=kind==="electricity" && year===2024?ELECTRICITY_2024:FACTORS[kind];
+ const f=kind==="electricity" && year===2025?ELECTRICITY_2025_RTE:kind==="electricity" && year===2024?ELECTRICITY_2024:FACTORS[kind];
  // The legacy demonstration is intentionally not an approved fallback.
- // In particular a 2023 factor for 2025/26 is a historic example, not a 2025/26 factor.
+ // In particular a 2023 factor for unsupported years is a historic example, not a factor for the requested year.
  const selection=kind==="solar_pv_owned"?"operational_convention_candidate":kind==="electricity"
-  ? f.year===year?"exact_year_candidate":"historical_demo_only"
+  ? year===2025?"annual_rte_candidate":f.year===year?"exact_year_candidate":"historical_demo_only"
   : "historical_demo_only";
  return {...f,source:"source" in f?f.source:SOURCE,
   version:"version" in f?f.version:"ADEME-V23.6",
