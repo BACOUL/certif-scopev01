@@ -120,6 +120,20 @@ async function main() {
     const renewalPdf=Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
     assert.equal((renewalPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,4);
     console.log("PASS V2 renewal: B3 energy breakdown comparisons, first-disclosed metric, missing and zero values, non-comparable marker, four-page PDF without clipping.");
+    const electric=result.assessment.activities.find(a=>a.kind==="electricity");
+    const gas=result.assessment.activities.find(a=>a.kind==="gas_pci");
+    const many=calculate({...result.assessment,activities:[...Array.from({length:8},(_,i)=>({...electric,id:"e"+i,evidence:"RELEVE-FICTIF-"+i,quantity:1500,renewableEnergyKwh:1000})),gas]});
+    assert.equal(many.lines.length,9);assert.ok(Math.abs(many.report.total.value-result.report.total.value)<1e-10);assert.equal(many.report.energy.value,result.report.energy.value);
+    await page.setContent(renderDeclarationV2(many,logo,{...renewal,previous:{state:"first"}}),{waitUntil:"load"});
+    const grouped=await page.evaluate(()=>{
+      const p=document.querySelector(".page-3");
+      return {tables:[...p.querySelectorAll("tbody")].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent))),violations:[...p.querySelectorAll("[data-region],td,th")].filter(e=>e.scrollHeight>e.clientHeight+3||e.scrollWidth>e.clientWidth+3).map(e=>e.textContent.slice(0,100)),text:p.innerText};
+    });
+    assert.equal(grouped.tables[0].length,3);assert.equal(grouped.tables[1].length,2);
+    assert.equal(grouped.tables[0][0][1].replace(/\s/g,""),"12000");
+    assert.equal(grouped.tables[0][0][3],"0,4728");
+    assert.match(grouped.text,/relevés regroupés par facteur/);assert.equal(grouped.violations.length,0,JSON.stringify(grouped.violations));
+    console.log("PASS V2 aggregation: nine readings preserved as two source/factor rows; identical energy and emissions.");
     // Restore the exact first-disclosure public specimen before publishing assets.
     await page.setContent(html,{waitUntil:"load"});
     await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
