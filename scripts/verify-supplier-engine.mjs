@@ -48,14 +48,24 @@ try {
 
   const full = calculate(base());
   near(full.scope1T, 0);
-  near(full.scope2LocationT, 0.394);
-  near(full.totalT, 0.394);
+  near(full.scope2LocationT, 0.200);
+  near(full.totalT, 0.200);
   near(full.energyMwh, 10);
   near(full.energyBreakdown.total.renewableMwh, 4);
   near(full.energyBreakdown.total.nonRenewableMwh, 6);
   assert.equal(full.energyTotalComplete, true);
   assert.equal(full.coverage, "declared_sources_covered");
-  assert.ok(full.warnings.includes("HISTORICAL_FACTORS"), "Historical emission factors must be disclosed");
+  assert.ok(full.warnings.includes("RTE_2025_METHOD_REVIEW_REQUIRED"));
+  assert.equal(full.lines[0].factor.selection,"annual_rte_candidate");
+  assert.equal(full.lines[0].factor.approvedForIssuance,false);
+  assert.equal(full.saleEligible,false);
+  const old=calculate({...base(),year:2023,start:"2023-01-01",end:"2023-12-31"});
+  near(old.scope2LocationT,0.394);
+  assert.ok(old.warnings.includes("HISTORICAL_FACTORS"));
+  const latestAdeme=calculate({...base(),year:2024,start:"2024-01-01",end:"2024-12-31"});
+  near(latestAdeme.scope2LocationT,0.350);
+  const example=base();example.activities[0].quantity=1500;delete example.activities[0].renewableEnergyKwh;
+  near(calculate(example).scope2LocationT,0.030);
 
   const unknown = base();
   unknown.sources.gas = "unknown";
@@ -89,7 +99,7 @@ try {
   assert.equal(heatResult.report.scope1.value, 0);
   assert.equal(heatResult.report.scope2.value, null);
   assert.equal(heatResult.report.total.value, null);
-  near(heatResult.report.scope2.knownSum, 0.394);
+  near(heatResult.report.scope2.knownSum, 0.200);
   assert.equal(heatResult.energyBreakdown.total.renewableMwh, 6);
   assert.equal(heatResult.coverage, "partial");
   assert.ok(!heatResult.missing.includes("purchased_heat"));
@@ -166,6 +176,7 @@ try {
   assert.equal(partialRows[1][13], "gas");
   assert.ok(!completeCsv.includes("Entreprise Exemple"), "No company identity in exported file");
   assert.ok(!completeCsv.includes("Facture électricité de test"), "No entered evidence in exported file");
+  assert.ok(completeCsv.includes("RTE_2025_METHOD_REVIEW_REQUIRED"));
   assert.ok(completeCsv.includes("SIMULATION_NON_CERTIFIEE"), "Simulation must be unmistakable");
   console.log("Supplier CSV tests passed: energy completeness, renewable split, partial totals and data minimisation.");
 
