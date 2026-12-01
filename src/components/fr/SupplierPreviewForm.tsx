@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { calculate, type Calculation } from "@/lib/carbon/calculate";
 import { simulationCsv } from "@/lib/carbon/export";
 import { assessmentSchema } from "@/lib/carbon/schema";
+import { priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
+const PRIOR_LABELS:Record<Metric,string>={"energy":"Énergie totale (MWh)","scope1":"Scope 1 (tCO₂e)","scope2":"Scope 2 (tCO₂e)","electricityRenewable":"Électricité renouvelable (MWh)","electricityNonRenewable":"Électricité non renouvelable (MWh)","electricityTotal":"Électricité totale (MWh)","fuelsRenewable":"Combustibles renouvelables (MWh)","fuelsNonRenewable":"Combustibles non renouvelables (MWh)","fuelsTotal":"Combustibles totaux (MWh)","thermalRenewable":"Autres énergies renouvelables (MWh)","thermalNonRenewable":"Autres énergies non renouvelables (MWh)","thermalTotal":"Autres énergies totales (MWh)","energyRenewable":"Énergie renouvelable totale (MWh)","energyNonRenewable":"Énergie non renouvelable totale (MWh)"};
 import { evaluateLaunch } from "@/lib/carbon/eligibility";
 import { reportingYears, reportingToday, reportingPeriod, REVIEW_GEOGRAPHY } from "@/lib/carbon/period";
 import {
@@ -146,6 +148,16 @@ export default function SupplierPreviewForm() {
   const addThermal = () => {setThermal(old=>[...old,{id:crypto.randomUUID(),kind:"heat",network:"",quantityKwh:"",renewableEnergyKwh:"",evidence:""}]);setResult(null);};
   function editThermal(id:string,patch:Partial<(typeof thermal)[number]>){setThermal(old=>old.map(a=>a.id===id?{...a,...patch}:a));setResult(null);setError("");}
 
+  const [priorState,setPriorState]=useState<Prior["state"]>("unavailable");
+  const [priorValues,setPriorValues]=useState<Partial<Record<Metric,string>>>({});
+  const [priorComparable,setPriorComparable]=useState(false);
+  const [priorFirst,setPriorFirst]=useState<Metric[]>([]);
+  function priorPayload():Prior {
+    if(priorState!=="provided")return {state:priorState};
+    const values:Partial<Record<Metric,number>>={},comparable:Partial<Record<Metric,boolean>>={};
+    for(const k of priorMetrics){const v=priorValues[k];if(v!==undefined&&v.trim()!==""&&!priorFirst.includes(k)){values[k]=Number(v);comparable[k]=priorComparable;}}
+    return {state:"provided",values,comparable,firstMetrics:priorFirst};
+  }
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<Calculation | null>(null);
   const [error, setError] = useState("");
@@ -155,6 +167,7 @@ export default function SupplierPreviewForm() {
 
   function editProfile(key: keyof typeof profile, value: string | number) {
     setProfile((old) => ({ ...old, [key]: value }));
+    if(key==="year"){setPriorState("unavailable");setPriorValues({});setPriorComparable(false);setPriorFirst([]);}
     setResult(null);
     setError("");
   }
@@ -202,7 +215,10 @@ export default function SupplierPreviewForm() {
       }
       if(lines.some(percentInvalid)){setError("La part renouvelable doit être comprise entre 0 et 100 %. Corrigez le champ signalé.");focusProblem();return;}
       if(lines.some(duplicateEvidence)){setError("Une même référence a été saisie plusieurs fois. Regroupez les quantités ou indiquez des relevés distincts.");focusProblem();return;}
+      const previous=priorPayload();
+      if(!isPrior(previous)){setError("Vérifiez les données de l’année précédente : valeurs positives ou nulles, totaux cohérents avec les ventilations.");return;}
       const payload = {
+        previous,
         ...profile,
         simulationOnly:true,
         locale: "fr",
@@ -510,6 +526,30 @@ export default function SupplierPreviewForm() {
             <button type="button" disabled={processes.length>=40} onClick={addProcess} className="rounded-xl border border-[#0B3A63] px-4 py-2 text-sm font-semibold text-[#0B3A63]">Ajouter un procédé documenté</button>
           </fieldset>
         )}
+        <fieldset className={panelClass}>
+          <legend className="font-bold text-[#0B3A63]">Résultats de l’année précédente</legend>
+          <label className={labelClass}>Avez-vous déjà publié ces indicateurs ?
+            <select className={fieldClass} value={priorState} onChange={e=>{setPriorState(e.target.value as Prior["state"]);setConfirmed(false);}}>
+              <option value="unavailable">Je ne sais pas / je n’ai pas les résultats</option>
+              <option value="first">Non, c’est ma première publication</option>
+              <option value="provided">Oui, je dispose de résultats précédents</option>
+            </select>
+          </label>
+          {priorState==="provided" && <div className="mt-4 space-y-4">
+            <p className="text-sm text-[#475569]">Saisissez les résultats de {profile.year-1} que vous connaissez. Laissez vide si indisponible. Aucun ancien PDF à transmettre.</p>
+            <div className="grid gap-3 md:grid-cols-3">{priorMetrics.slice(0,3).map(k=><div key={k}>
+              <label className={labelClass}>{PRIOR_LABELS[k]}<input type="number" min="0" step="any" disabled={priorFirst.includes(k)} className={fieldClass} value={priorValues[k]??""} onChange={e=>{setPriorValues(old=>({...old,[k]:e.target.value}));setConfirmed(false);}}/></label>
+              <label className="mt-1 flex gap-2 text-xs"><input type="checkbox" checked={priorFirst.includes(k)} onChange={e=>{setPriorFirst(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k));setConfirmed(false);}}/>Première publication de cet indicateur</label>
+            </div>)}</div>
+            <details className="rounded-lg border p-3"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres indicateurs énergétiques (si déjà publiés)</summary>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">{priorMetrics.slice(3).map(k=><div key={k}>
+                <label className={labelClass}>{PRIOR_LABELS[k]}<input type="number" min="0" step="any" disabled={priorFirst.includes(k)} className={fieldClass} value={priorValues[k]??""} onChange={e=>{setPriorValues(old=>({...old,[k]:e.target.value}));setConfirmed(false);}}/></label>
+                <label className="mt-1 flex gap-2 text-xs"><input type="checkbox" checked={priorFirst.includes(k)} onChange={e=>{setPriorFirst(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k));setConfirmed(false);}}/>Première publication de cet indicateur</label>
+              </div>)}</div>
+            </details>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={priorComparable} onChange={e=>{setPriorComparable(e.target.checked);setConfirmed(false);}}/>Je confirme que les valeurs renseignées sont comparables (périmètre et méthode). Sinon, elles seront signalées comme non comparables.</label>
+          </div>}
+        </fieldset>
         <div className={panelClass}>
           <label className="flex items-start gap-3 text-sm leading-relaxed text-[#0B3A63]">
             <input required type="checkbox" className="mt-1 h-4 w-4" checked={confirmed}
@@ -626,6 +666,7 @@ export default function SupplierPreviewForm() {
                 <p className="mt-2 font-semibold">Commande indisponible : version de travail non commercialisée.</p>
               </div>
             )}
+            <p className="mt-4 text-sm text-[#475569]">Comparatifs annuels : {result.assessment.previous?.state==="first"?"première publication":result.assessment.previous?.state==="provided"?"données précédentes déclarées, conservées avec ce calcul":"historique non fourni"}. Aucune transmission d’un ancien PDF.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
               <button type="button" onClick={() => downloadSimulationCsv(result)}
