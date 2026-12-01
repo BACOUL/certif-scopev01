@@ -23,6 +23,7 @@ export function calculate(input: unknown) {
  const lines=assessment.activities.map(a=>{
   const f=selectReviewFactor(a.kind,assessment.year,assessment.geography??REVIEW_GEOGRAPHY);
   if(f.source===SOURCE && f.year!==assessment.year)warnings.push("FACTOR_YEAR_DIFFERS");
+  if(a.kind==="electricity" && f.selection==="annual_rte_candidate")warnings.push("RTE_2025_METHOD_REVIEW_REQUIRED");
   if(a.kind==="electricity" && f.selection==="historical_demo_only")warnings.push("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY");
   if(!f.approvedForIssuance)warnings.push("FACTORS_NOT_APPROVED_FOR_ISSUANCE");
   if(a.quality!=="invoice")warnings.push("UNVERIFIED_ACTIVITY");
