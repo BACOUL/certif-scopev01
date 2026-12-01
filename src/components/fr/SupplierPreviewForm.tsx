@@ -595,6 +595,7 @@ export default function SupplierPreviewForm() {
                 <h3 className="font-bold text-amber-900">Certaines informations manquent</h3>
                 <p className="mt-2 text-sm text-amber-900">
                   {result.missing.length > 0 && <>Sources inconnues ou non couvertes : {result.missing.map((source) => SOURCE_LABELS[source as Category] || source).join(", ")}. </>}
+                  {result.assessment.thermalPurchases.length>0 && <>Votre consommation de chaleur ou de froid est comptabilisée. Le facteur d’émission du réseau n’est pas encore disponible : le scope 2 et le total des émissions restent incomplets. </>}
                   {result.assessment.exclusions && <>Des exclusions déclarées empêchent de confirmer les totaux. </>}
                   Nous ne remplaçons pas les données inconnues par zéro.
                 </p>
