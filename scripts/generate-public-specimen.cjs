@@ -118,7 +118,7 @@ async function main() {
     assert.equal(renewalCheck.rows[4][2],"3,417*");assert.equal(renewalCheck.rows[5][2],"0,000");
     assert.equal(renewalCheck.violations.length,0,JSON.stringify(renewalCheck.violations));
     const renewalPdf=Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
-    assert.equal((renewalPdf.toString("latin1").match(/\\/Type\\s*\\/Page\\b/g)||[]).length,4);
+    assert.equal((renewalPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,4);
     console.log("PASS V2 renewal: B3 energy breakdown comparisons, first-disclosed metric, missing and zero values, non-comparable marker, four-page PDF without clipping.");
     // Restore the exact first-disclosure public specimen before publishing assets.
     await page.setContent(html,{waitUntil:"load"});
