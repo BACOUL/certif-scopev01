@@ -26,7 +26,7 @@ Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deu
 | 8 | Tester le parcours complet | Diagnostic, commande ou crédit, paiement sandbox, PDF, registre et email ; cas incomplets bloqués sans débit ; sauvegarde, reprise et non-régression historique. |
 | 9 | Mettre en production après validation | Accord explicite du propriétaire après revue complète ; aucune bascule anticipée. |
 
-**Lot courant : étapes 1–2.** [Contrat minimal B3 et matrice questionnaire/PDF du 1er décembre](B3_CONTRAT_PRODUIT_MINIMAL_2026-12-01.md) : revue documentaire effectuée ; écarts d'implémentation à résoudre avant clôture. Suspendre les extensions et nouvelles infrastructures non indispensables ; reprendre les travaux existants après contrôle, ne pas refaire ce qui fonctionne. Les résultats techniques déjà obtenus sont conservés comme preuves partielles, pas comme autorisation de vente. Ne reprendre l'étape suivante qu'après clôture documentée de la précédente. Le présent changement est documentaire, il ne modifie pas le site officiel ni le code commercial.
+**Lot courant : étape 3 — facteurs d'émissions.** Étape 1 revue documentaire effectuée ; étape 2 techniquement vérifiée sur SHA b3870cae113d2b1e2d734a6ace5f5325f04f6944 (quatre recettes réussies). [Contrat minimal B3](B3_CONTRAT_PRODUIT_MINIMAL_2026-12-01.md) ; [étude des facteurs](B03_FACTEURS_PHYSIQUES_VERIFICATION.md). Validation juridique et commerciale, couverture et facteurs approuvés restent requis. Suspendre les extensions et nouvelles infrastructures non indispensables ; aucun déploiement commercial.
 
 ## Source de vérité et point de reprise
 - Dépôt BACOUL/certif-scopev01 ; PR #108 **brouillon** ; branche `refonte/conserver-site-existant-20261114`.
