@@ -579,6 +579,12 @@ export default function SupplierPreviewForm() {
             <p className="mt-3 text-sm text-[#475569]">
               Estimation calculée sur les sources renseignées. Les facteurs restent en validation ; aucun bilan commercial n’est délivré dans cet aperçu.
             </p>
+            {result.warnings.includes("RTE_2025_METHOD_REVIEW_REQUIRED") && (
+              <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                Électricité 2025 : estimation selon le bilan annuel RTE (20 g CO₂e/kWh consommé).
+                Cette référence utilise une méthode différente de l’ADEME ; sa qualification pour le bilan payant reste à terminer.
+              </p>
+            )}
             {result.warnings.includes("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY") && (
               <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                 Aucun facteur électrique du millésime demandé n’est validé dans ce prototype.
