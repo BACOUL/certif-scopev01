@@ -530,7 +530,7 @@ export default function SupplierPreviewForm() {
         <fieldset className={panelClass}>
           <legend className="font-bold text-[#0B3A63]">Résultats de l’année précédente</legend>
           <label className={labelClass}>Avez-vous déjà publié ces indicateurs ?
-            <select className={fieldClass} value={priorState} onChange={e=>{setPriorState(e.target.value as Prior["state"]);setConfirmed(false);}}>
+            <select className={fieldClass} data-prior-state value={priorState} onChange={e=>{setPriorState(e.target.value as Prior["state"]);setConfirmed(false);}}>
               <option value="unavailable">Je ne sais pas / je n’ai pas les résultats</option>
               <option value="first">Non, c’est ma première publication</option>
               <option value="provided">Oui, je dispose de résultats précédents</option>
@@ -539,21 +539,21 @@ export default function SupplierPreviewForm() {
           {priorState==="provided" && <div className="mt-4 space-y-4">
             <p className="text-sm text-[#475569]">Saisissez les résultats de {profile.year-1} que vous connaissez. Laissez vide si indisponible. Aucun ancien PDF à transmettre.</p>
             <div className="grid gap-3 md:grid-cols-3">{priorMetrics.slice(0,3).map(k=><div key={k}>
-              <label className={labelClass}>{PRIOR_LABELS[k]}<input type="number" min="0" step="any" disabled={priorFirst.includes(k)} className={fieldClass} value={priorValues[k]??""} onChange={e=>{setPriorValues(old=>({...old,[k]:e.target.value}));setConfirmed(false);}}/></label>
+              <label className={labelClass}>{PRIOR_LABELS[k]}<input type="number" min="0" step="any" data-prior-metric={k} disabled={priorFirst.includes(k)} className={fieldClass} value={priorValues[k]??""} onChange={e=>{setPriorValues(old=>({...old,[k]:e.target.value}));setConfirmed(false);}}/></label>
               <label className="mt-1 flex gap-2 text-xs"><input type="checkbox" checked={priorFirst.includes(k)} onChange={e=>{setPriorFirst(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k));setConfirmed(false);}}/>Première publication de cet indicateur</label>
             </div>)}</div>
             <details className="rounded-lg border p-3"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres indicateurs énergétiques (si déjà publiés)</summary>
               <div className="mt-3 grid gap-3 md:grid-cols-2">{priorMetrics.slice(3).map(k=><div key={k}>
-                <label className={labelClass}>{PRIOR_LABELS[k]}<input type="number" min="0" step="any" disabled={priorFirst.includes(k)} className={fieldClass} value={priorValues[k]??""} onChange={e=>{setPriorValues(old=>({...old,[k]:e.target.value}));setConfirmed(false);}}/></label>
+                <label className={labelClass}>{PRIOR_LABELS[k]}<input type="number" min="0" step="any" data-prior-metric={k} disabled={priorFirst.includes(k)} className={fieldClass} value={priorValues[k]??""} onChange={e=>{setPriorValues(old=>({...old,[k]:e.target.value}));setConfirmed(false);}}/></label>
                 <label className="mt-1 flex gap-2 text-xs"><input type="checkbox" checked={priorFirst.includes(k)} onChange={e=>{setPriorFirst(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k));setConfirmed(false);}}/>Première publication de cet indicateur</label>
               </div>)}</div>
             </details>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={priorComparable} onChange={e=>{setPriorComparable(e.target.checked);setConfirmed(false);}}/>Je confirme que les valeurs renseignées sont comparables (périmètre et méthode). Sinon, elles seront signalées comme non comparables.</label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" data-prior-comparable checked={priorComparable} onChange={e=>{setPriorComparable(e.target.checked);setConfirmed(false);}}/>Je confirme que les valeurs renseignées sont comparables (périmètre et méthode). Sinon, elles seront signalées comme non comparables.</label>
           </div>}
         </fieldset>
         <div className={panelClass}>
           <label className="flex items-start gap-3 text-sm leading-relaxed text-[#0B3A63]">
-            <input required type="checkbox" className="mt-1 h-4 w-4" checked={confirmed}
+            <input required type="checkbox" className="mt-1 h-4 w-4" data-confirm-assessment checked={confirmed}
               onChange={(event) => { setConfirmed(event.target.checked); setResult(null); }} />
             <span>
               Je confirme mes réponses. Le résultat est une estimation, pas un audit.
