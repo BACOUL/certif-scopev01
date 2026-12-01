@@ -42,3 +42,10 @@ Ne pas demander chiffre d'affaires, bilan comptable, données sociales ou effect
 ## Recette et restauration du spécimen
 - Recette D01 [46679023180](https://github.com/BACOUL/certif-scopev01/actions/runs/46679023180) réussie : renouvellement B3, distinction zéro/manquant/première publication, quatre pages sans débordement, neuf relevés regroupés en deux lignes avec totaux identiques.
 - PDF, quatre PNG et manifeste restaurés depuis les logs exacts de la recette : commits 92c6a4dfb97728203a4d6498bd9d894380aaee37 et 1cfb9fa870104d3ef59a15e9fe89d2e73ada0436. Recette globale à relancer/vérifier après restauration. Les échecs précédents du build ne valent pas validation. Aucun changement de production. Étape 2 ouverte jusqu'au contrôle du raccordement des données ; facteurs et validation juridique non approuvés.
+
+## Étape 2 — cohérence du diagnostic et du rapport, reprise du 1er décembre à 18 h
+- Recette précédente intégralement verte au SHA e82149161e0d34bb1ac45401c0f2fb470852ef70 (A04 46681903873, D01 46681904084, D02 46681903478, site 46681902839).
+- Correctif 6414f52d960414ae29d241ac6064ea97db7fb5ed : chaleur/froid achetés effectivement renseignés ne sont plus classés comme donnée d'activité absente. Énergie complète si toutes les sources sont renseignées, scope 2 et total restent nuls au sens « indisponible » (null, jamais 0) faute de facteur réseau, couverture partielle, vente désactivée. Aucun nouveau facteur inventé.
+- Interface 616a77316529a321632a1b6d5d2ae90143fd7a88 : explication spécifique de l'écart chaleur/émissions.
+- Tests 6156f94eafbfe17fdd53291d7e927e29c1a38708 : électricité seule, mix inconnu, chaleur mesurée 5 MWh + électricité 10 MWh, scope 1 à zéro, scope 2 indisponible, total 15 MWh, CSV et non-éligibilité. Résultats CI non encore confirmés.
+- Le changement de calculate.ts invalide l'empreinte du spécimen : attendre une recette D01 réussie sur les nouvelles sources, restaurer PDF, PNG et manifeste depuis les logs exacts, puis vérifier tous les tests. Ne pas déployer ni considérer le lot clos avant cela. Les facteurs, comparatifs de saisie et raccordement effectif restent ouverts.
