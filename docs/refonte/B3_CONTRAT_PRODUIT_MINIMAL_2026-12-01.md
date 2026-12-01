@@ -49,3 +49,7 @@ Ne pas demander chiffre d'affaires, bilan comptable, données sociales ou effect
 - Interface 616a77316529a321632a1b6d5d2ae90143fd7a88 : explication spécifique de l'écart chaleur/émissions.
 - Tests 6156f94eafbfe17fdd53291d7e927e29c1a38708 : électricité seule, mix inconnu, chaleur mesurée 5 MWh + électricité 10 MWh, scope 1 à zéro, scope 2 indisponible, total 15 MWh, CSV et non-éligibilité. Résultats CI non encore confirmés.
 - Le changement de calculate.ts invalide l'empreinte du spécimen : attendre une recette D01 réussie sur les nouvelles sources, restaurer PDF, PNG et manifeste depuis les logs exacts, puis vérifier tous les tests. Ne pas déployer ni considérer le lot clos avant cela. Les facteurs, comparatifs de saisie et raccordement effectif restent ouverts.
+
+## Reprise du 1er décembre à 20 h 52
+- D01 [46701429277](https://github.com/BACOUL/certif-scopev01/actions/runs/46701429277) et garde A04 réussis. Les deux autres recettes 46701429312 et 46701429333 échouaient précisément sur le contrôle de régénération du spécimen, non sur un échec démontré des calculs.
+- Restauration depuis la recette D01 réussie : PDF, quatre images et manifeste synchronisés avec calculate.ts (commits 533762591c7d2866b2f86689f75e1c4bcb7ac1c2, e220237ef2f43b2c99be6c80e2d1324e7c28db75). Les garde-fous restent actifs. Nouvelle recette globale à confirmer avant clôture. Prochain lot : vérifier le raccordement des comparatifs et des indicateurs de diagnostic au PDF ; ne pas engager de nouvelle infrastructure. Aucun déploiement commercial.
