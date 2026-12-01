@@ -5,26 +5,7 @@ import { LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
 // Geometry transcribed from the owner-approved 4-page A4 PDF (39pt margins).
 // Review only: no commercial issuance, signing, persistence or network calls.
 export const REPORT_TEMPLATE_V2 = "CS-B3-REPORT-FR-2";
-const priorMetrics = ["energy","scope1","scope2","electricityRenewable","electricityNonRenewable","electricityTotal","fuelsRenewable","fuelsNonRenewable","fuelsTotal","thermalRenewable","thermalNonRenewable","thermalTotal","energyRenewable","energyNonRenewable"] as const;
-type Metric = typeof priorMetrics[number];
-type Prior = { state:"first" } | {state:"unavailable"} | {state:"provided"; values:Partial<Record<Metric,number>>; comparable:Partial<Record<Metric,boolean>>; firstMetrics?:Metric[]};
-function validatePrior(p:Prior){
- if(!p||!["first","unavailable","provided"].includes(p.state))throw Error("INVALID_PRIOR");
- if(p.state!=="provided")return;
- for(const obj of [p.values,p.comparable])if(!obj||typeof obj!=="object"||Array.isArray(obj)||Object.keys(obj).some(k=>!(priorMetrics as readonly string[]).includes(k)))throw Error("INVALID_PRIOR");
- const first=p.firstMetrics??[];
- if(!Array.isArray(first)||new Set(first).size!==first.length||first.some(k=>!priorMetrics.includes(k)))throw Error("INVALID_PRIOR");
- for(const k of priorMetrics){
-  const v=p.values[k],comparable=p.comparable[k];
-  if(v!==undefined&&(!Number.isFinite(v)||v<0))throw Error("INVALID_PRIOR_VALUE");
-  if(comparable!==undefined&&typeof comparable!=="boolean")throw Error("INVALID_PRIOR");
-  if(first.includes(k)&&(v!==undefined||comparable===true)||comparable===true&&v===undefined)throw Error("INVALID_PRIOR_CONFLICT");
- }
- for(const [a,b,t] of [["electricityRenewable","electricityNonRenewable","electricityTotal"],["fuelsRenewable","fuelsNonRenewable","fuelsTotal"],["thermalRenewable","thermalNonRenewable","thermalTotal"],["energyRenewable","energyNonRenewable","energy"]] as const){
-  const x=p.values[a],y=p.values[b],z=p.values[t];
-  if(z!==undefined&&((x!==undefined&&x>z+0.001)||(y!==undefined&&y>z+0.001)||(x!==undefined&&y!==undefined&&Math.abs(x+y-z)>0.001)))throw Error("INVALID_PRIOR_ENERGY_SPLIT");
- }
-}
+import { validatePrior, type Prior, type Metric } from "./prior";
 export type ReportV2Context = {kind:"specimen"|"review"|"test"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
 const E=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const N=(v:number|null|undefined,d=3)=>v==null?"Non disponible":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
@@ -59,7 +40,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  if(!demo&&(!doc.reference.startsWith("REVIEW-")||doc.qrDataUrl))throw Error("ISSUANCE_DISABLED");
  if(!/^[A-Za-z0-9+/=]+$/.test(logo)||doc.qrDataUrl&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.qrDataUrl))throw Error("INVALID_IMAGE");
  if(a.locale!=="fr"||a.simulationOnly||c.lines.some(l=>!(LAUNCH_SOURCE_CANDIDATES as readonly string[]).includes(l.kind))||a.thermalPurchases.length||a.processEmissions.length)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
- const previous=doc.previous??{state:"unavailable"};
+ const previous=c.assessment.previous??doc.previous??{state:"unavailable"};
  validatePrior(previous);
  const p1=common(1,"Synthèse",logo,doc)+
  slot(M,150,CW,67,text("BILAN CARBONE SIMPLIFIÉ","hero-title")+text("Énergie et émissions de gaz à effet de serre","hero-sub")+text("Indicateurs B3 • Règlement délégué (UE) 2026/1560, annexe I","small muted center"))+
