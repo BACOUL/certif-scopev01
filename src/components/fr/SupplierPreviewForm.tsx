@@ -5,7 +5,6 @@ import { calculate, type Calculation } from "@/lib/carbon/calculate";
 import { simulationCsv } from "@/lib/carbon/export";
 import { assessmentSchema } from "@/lib/carbon/schema";
 import { priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
-const PRIOR_LABELS:Record<Metric,string>={"energy":"Énergie totale (MWh)","scope1":"Scope 1 (tCO₂e)","scope2":"Scope 2 (tCO₂e)","electricityRenewable":"Électricité renouvelable (MWh)","electricityNonRenewable":"Électricité non renouvelable (MWh)","electricityTotal":"Électricité totale (MWh)","fuelsRenewable":"Combustibles renouvelables (MWh)","fuelsNonRenewable":"Combustibles non renouvelables (MWh)","fuelsTotal":"Combustibles totaux (MWh)","thermalRenewable":"Autres énergies renouvelables (MWh)","thermalNonRenewable":"Autres énergies non renouvelables (MWh)","thermalTotal":"Autres énergies totales (MWh)","energyRenewable":"Énergie renouvelable totale (MWh)","energyNonRenewable":"Énergie non renouvelable totale (MWh)"};
 import { evaluateLaunch } from "@/lib/carbon/eligibility";
 import { reportingYears, reportingToday, reportingPeriod, REVIEW_GEOGRAPHY } from "@/lib/carbon/period";
 import {
@@ -16,6 +15,7 @@ import {
   type Category,
   type SourceKind,
 } from "@/lib/carbon/factors";
+const PRIOR_LABELS:Record<Metric,string>={"energy":"Énergie totale (MWh)","scope1":"Scope 1 (tCO₂e)","scope2":"Scope 2 (tCO₂e)","electricityRenewable":"Électricité renouvelable (MWh)","electricityNonRenewable":"Électricité non renouvelable (MWh)","electricityTotal":"Électricité totale (MWh)","fuelsRenewable":"Combustibles renouvelables (MWh)","fuelsNonRenewable":"Combustibles non renouvelables (MWh)","fuelsTotal":"Combustibles totaux (MWh)","thermalRenewable":"Autres énergies renouvelables (MWh)","thermalNonRenewable":"Autres énergies non renouvelables (MWh)","thermalTotal":"Autres énergies totales (MWh)","energyRenewable":"Énergie renouvelable totale (MWh)","energyNonRenewable":"Énergie non renouvelable totale (MWh)"};
 
 type SourceStatus = "known" | "not_applicable" | "unknown";
 type DraftSourceStatus = SourceStatus | "unreviewed";
@@ -440,6 +440,7 @@ export default function SupplierPreviewForm() {
                 onChange={(event) => {
                   const year = Number(event.target.value);
                   setProfile((old) => ({ ...old, year, ...reportingPeriod(year) }));
+                  setPriorState("unavailable");setPriorValues({});setPriorComparable(false);setPriorFirst([]);
                   setResult(null);
                 }}>
                 {reportingYears().map((year) => <option key={year} value={year}>{year}</option>)}
