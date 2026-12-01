@@ -80,6 +80,28 @@ try {
   assert.ok(omitted.missing.includes("purchased_heat"));
   assert.equal(omitted.saleEligible, false);
 
+  // A known thermal reading completes the energy total, not the emissions.
+  const heat = base();
+  heat.sources.purchased_heat = "known";
+  heat.thermalPurchases = [{id:"heat-test",kind:"heat",network:"Réseau test",quantityKwh:5000,evidence:"Facture chaleur test",renewableEnergyKwh:2000}];
+  const heatResult = calculate(heat);
+  assert.equal(heatResult.report.energy.value, 15);
+  assert.equal(heatResult.report.scope1.value, 0);
+  assert.equal(heatResult.report.scope2.value, null);
+  assert.equal(heatResult.report.total.value, null);
+  near(heatResult.report.scope2.knownSum, 0.394);
+  assert.equal(heatResult.energyBreakdown.total.renewableMwh, 6);
+  assert.equal(heatResult.coverage, "partial");
+  assert.ok(!heatResult.missing.includes("purchased_heat"));
+  assert.ok(heatResult.warnings.includes("THERMAL_EMISSION_FACTOR_UNAVAILABLE"));
+  assert.equal(heatResult.saleEligible, false);
+  assert.ok(simulationCsv(heatResult).includes("THERMAL_EMISSION_FACTOR_UNAVAILABLE"));
+  const electricOnly = calculate({...base(),activities:base().activities.map(a=>({...a,renewableEnergyKwh:undefined}))});
+  assert.equal(electricOnly.report.energy.value,10);
+  assert.equal(electricOnly.report.scope1.value,0);
+  assert.equal(electricOnly.report.energyMix,null);
+  assert.equal(electricOnly.report.total.value,electricOnly.report.scope2.value);
+
   const fossil = base();
   fossil.sources.gas = "known";
   fossil.sources.diesel_b7 = "known";
