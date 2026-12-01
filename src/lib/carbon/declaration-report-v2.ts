@@ -5,8 +5,26 @@ import { LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
 // Geometry transcribed from the owner-approved 4-page A4 PDF (39pt margins).
 // Review only: no commercial issuance, signing, persistence or network calls.
 export const REPORT_TEMPLATE_V2 = "CS-B3-REPORT-FR-2";
-type Metric = "energy" | "scope1" | "scope2";
-type Prior = { state:"first" } | {state:"unavailable"} | {state:"provided"; values:Partial<Record<Metric,number>>; comparable:Partial<Record<Metric,boolean>>};
+const priorMetrics = ["energy","scope1","scope2","electricityRenewable","electricityNonRenewable","electricityTotal","fuelsRenewable","fuelsNonRenewable","fuelsTotal","thermalRenewable","thermalNonRenewable","thermalTotal","energyRenewable","energyNonRenewable"] as const;
+type Metric = typeof priorMetrics[number];
+type Prior = { state:"first" } | {state:"unavailable"} | {state:"provided"; values:Partial<Record<Metric,number>>; comparable:Partial<Record<Metric,boolean>>; firstMetrics?:Metric[]};
+function validatePrior(p:Prior){
+ if(!p||!["first","unavailable","provided"].includes(p.state))throw Error("INVALID_PRIOR");
+ if(p.state!=="provided")return;
+ for(const obj of [p.values,p.comparable])if(!obj||typeof obj!=="object"||Array.isArray(obj)||Object.keys(obj).some(k=>!(priorMetrics as readonly string[]).includes(k)))throw Error("INVALID_PRIOR");
+ const first=p.firstMetrics??[];
+ if(!Array.isArray(first)||new Set(first).size!==first.length||first.some(k=>!priorMetrics.includes(k)))throw Error("INVALID_PRIOR");
+ for(const k of priorMetrics){
+  const v=p.values[k],comparable=p.comparable[k];
+  if(v!==undefined&&(!Number.isFinite(v)||v<0))throw Error("INVALID_PRIOR_VALUE");
+  if(comparable!==undefined&&typeof comparable!=="boolean")throw Error("INVALID_PRIOR");
+  if(first.includes(k)&&(v!==undefined||comparable===true)||comparable===true&&v===undefined)throw Error("INVALID_PRIOR_CONFLICT");
+ }
+ for(const [a,b,t] of [["electricityRenewable","electricityNonRenewable","electricityTotal"],["fuelsRenewable","fuelsNonRenewable","fuelsTotal"],["thermalRenewable","thermalNonRenewable","thermalTotal"],["energyRenewable","energyNonRenewable","energy"]] as const){
+  const x=p.values[a],y=p.values[b],z=p.values[t];
+  if(z!==undefined&&((x!==undefined&&x>z+0.001)||(y!==undefined&&y>z+0.001)||(x!==undefined&&y!==undefined&&Math.abs(x+y-z)>0.001)))throw Error("INVALID_PRIOR_ENERGY_SPLIT");
+ }
+}
 export type ReportV2Context = {kind:"specimen"|"review"|"test"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
 const E=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const N=(v:number|null|undefined,d=3)=>v==null?"Non disponible":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
@@ -42,8 +60,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  if(!/^[A-Za-z0-9+/=]+$/.test(logo)||doc.qrDataUrl&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(doc.qrDataUrl))throw Error("INVALID_IMAGE");
  if(a.locale!=="fr"||a.simulationOnly||c.lines.length>6||c.lines.some(l=>!(LAUNCH_SOURCE_CANDIDATES as readonly string[]).includes(l.kind))||a.thermalPurchases.length||a.processEmissions.length)throw Error("V2_REVIEW_OUTSIDE_SCOPE");
  const previous=doc.previous??{state:"unavailable"};
- if(!["first","unavailable","provided"].includes(previous.state))throw Error("INVALID_PRIOR");
- if(previous.state==="provided")for(const k of ["energy","scope1","scope2"] as const){const v=previous.values[k];if(v!==undefined&&(!Number.isFinite(v)||v<0))throw Error("INVALID_PRIOR_VALUE");}
+ validatePrior(previous);
  const p1=common(1,"Synthèse",logo,doc)+
  slot(M,150,CW,67,text("BILAN CARBONE SIMPLIFIÉ","hero-title")+text("Énergie et émissions de gaz à effet de serre","hero-sub")+text("Indicateurs B3 • Règlement délégué (UE) 2026/1560, annexe I","small muted center"))+
  box(M+40,226,CW-80,113,label("ÉMISSIONS BRUTES — SCOPES 1 + 2")+text(r.total.value===null?"Non disponible":N(r.total.value)+" tCO₂e",r.total.value===null?"result missing-result":"result")+text("Exercice "+a.year+" • estimation brute • hors scope 3","muted small center"),"result-box")+
@@ -89,18 +106,36 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  paragraph(detailsY,dense?42:51,details,"small")+
  paragraph(dense?detailsY+42:667,dense?26:35,"² Incertitudes des lignes sources, non une marge d’erreur globale. CO₂ biogénique séparé : "+N(c.biogenicCO2T)+" tCO₂. Méthode "+c.methodology+".","tiny muted")+
  heading(dense?detailsY+69:712,6,"Références méthodologiques")+paragraph(dense?detailsY+92:737,43,"UE 2026/1560, annexe I, B3 (§§ 32–33) ; GHG Protocol Corporate Standard (2004) et Scope 2 Guidance ; data.ademe.fr/datasets/base-carboner. Références de méthode, sans revendication de conformité intégrale.","small");
- const comp=previous.state==="first"?note(242,70,"Première publication — année de référence","Indicateurs publiés pour la première fois"+(demo?" dans ce scénario":"")+" (§ 14). Aucun N-1 fourni ; aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):previous.state==="unavailable"?note(242,70,"Historique non fourni","L’antériorité n’est pas établie ou les données précédentes ne sont pas disponibles. Aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):table(242,["Indicateur","N","N−1","Évolution"],(["energy","scope1","scope2"] as const).map(k=>{const v=previous.values[k],now=r[k].value;return [{energy:"Énergie (MWh)",scope1:"Scope 1 (tCO₂e)",scope2:"Scope 2 (tCO₂e)"}[k],N(now),N(v),v!==undefined&&v>0&&now!==null&&previous.comparable[k]===true?N(100*(now-v)/v,1)+" %":"Non calculée"]}),[170,110,110,CW-390],21);
- const offset=previous.state==="provided"?12:0;
+ const current:Record<Metric,number|null>={
+  energy:r.energy.value,scope1:r.scope1.value,scope2:r.scope2.value,
+  electricityRenewable:s.electricity.complete?s.electricity.renewableMwh:null,electricityNonRenewable:s.electricity.complete?s.electricity.nonRenewableMwh:null,electricityTotal:s.electricity.totalComplete?s.electricity.totalMwh:null,
+  fuelsRenewable:s.fuels.complete?s.fuels.renewableMwh:null,fuelsNonRenewable:s.fuels.complete?s.fuels.nonRenewableMwh:null,fuelsTotal:s.fuels.totalComplete?s.fuels.totalMwh:null,
+  thermalRenewable:s.thermal.complete?s.thermal.renewableMwh:null,thermalNonRenewable:s.thermal.complete?s.thermal.nonRenewableMwh:null,thermalTotal:s.thermal.totalComplete?s.thermal.totalMwh:null,
+  energyRenewable:r.energy.value!==null&&s.total.complete?s.total.renewableMwh:null,energyNonRenewable:r.energy.value!==null&&s.total.complete?s.total.nonRenewableMwh:null
+ };
+ const comparisonRows=previous.state==="provided"?([
+  ["Électricité (MWh)",["electricityRenewable","electricityNonRenewable","electricityTotal"]],
+  ["Combustibles (MWh)",["fuelsRenewable","fuelsNonRenewable","fuelsTotal"]],
+  ["Autres énergies (MWh)",["thermalRenewable","thermalNonRenewable","thermalTotal"]],
+  ["Total énergie (MWh)",["energyRenewable","energyNonRenewable","energy"]],
+  ["Scope 1 (tCO₂e)",["scope1"]],
+  ["Scope 2 (tCO₂e)",["scope2"]]
+ ] as [string,Metric[]][]).map(([label,keys])=>[label,keys.map(k=>current[k]===null?"N/D":N(current[k])).join(" / "),keys.map(k=>{
+  if(previous.firstMetrics?.includes(k))return "1re";
+  const v=previous.values[k];return v===undefined?"N/D":N(v)+(previous.comparable[k]===true&&current[k]!==null?"":"*");
+ }).join(" / ")]):[];
+ const comp=previous.state==="first"?note(242,70,"Première publication — année de référence","Indicateurs publiés pour la première fois"+(demo?" dans ce scénario":"")+" (§ 14). Aucun N-1 fourni ; aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):previous.state==="unavailable"?note(242,70,"Historique non fourni","L’antériorité n’est pas établie ou les données précédentes ne sont pas disponibles. Aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):table(242,["Indicateur","N","N−1"],comparisonRows,[160,177,CW-337],20)+paragraph(397,25,"Énergie : renouvelable / non renouvelable / total. N/D : non disponible ; 1re : première publication ; * : comparabilité non établie.","tiny muted");
+ const detailed=previous.state==="provided";
  const limitRows=[["Couverture",referenceCase&&c.missing.length===0?"Électricité et gaz déclarés ; autres sources directes et énergies achetées déclarées non applicables.":c.missing.length?"Sources manquantes : "+c.missing.map(name).join(", "):"Sources déclarées couvertes selon le périmètre fourni."],["Exclusions","Scope 3 exclu ; émissions brutes, hors compensation. Pas d’inventaire exhaustif."+(a.exclusions?" Exclusions déclarées : "+a.exclusions:"")],["Responsabilité","L’entité renseigne ses données ; Certif-Scope applique la méthode identifiée. Aucun audit des justificatifs."]];
  const p4=common(4,"Qualité et vérification",logo,doc)+title("Qualité et vérification",(previous.state==="first"?"Première publication des indicateurs de l’entreprise":"Comparabilité des indicateurs de l’entreprise")+" • exercice de référence "+a.year+".")+
  heading(217,7,"Comparabilité et lecture par un tiers")+comp+
- heading(327+offset,8,"Authenticité documentaire")+
- box(M,352+offset,CW,106,'<div class="two"><div>'+label("RÉFÉRENCE / VERSION")+text(doc.reference+" · FR v2","id-value")+'</div><div>'+label("STATUT DE VÉRIFICATION")+text(demo?"QR de démonstration":"QR non émis","id-value")+'</div></div>'+text(demo?"Le QR de page 1 mène à une vérification fictive. La comparaison du fichier porte sur le PDF enregistré, jamais sur la véracité des données déclarées.":"Le QR du futur rapport permettra de consulter son statut. La vérification ne porte pas sur la véracité des données déclarées.","small proof-note"),"soft")+
- heading(476+offset,9,"Périmètre et limites")+
- slot(M,501+offset,CW,129,limitRows.map(([l,v])=>'<div class="limit"><strong>'+E(l)+'</strong><span>'+E(v)+'</span></div>').join(""))+
- heading(636+offset,10,"Synthèse et confidentialité")+
- paragraph(661+offset,50,"Indicateurs énergie et scopes 1 et 2 uniquement : ni rapport VSME complet, ni BEGES réglementaire. Les facteurs et la vérification doivent être validés avant délivrance commerciale.","small")+
- note(714+offset,67-offset,"Minimisation des données — principe de conception",previous.state==="provided"?"L’entreprise conserve ses PDF ; seuls les indicateurs N-1 utiles sont saisis. Conservation à valider.":"L’entreprise conserve ses PDF. Pour un renouvellement, seuls les indicateurs N-1 utiles sont saisis, sans transfert d’ancien rapport. Modalités de conservation à valider avant lancement.");
+ heading(detailed?424:327,8,"Authenticité documentaire")+
+ box(M,detailed?449:352,CW,detailed?69:106,'<div class="two"><div>'+label("RÉFÉRENCE / VERSION")+text(doc.reference+" · FR v2","id-value")+'</div><div>'+label("STATUT DE VÉRIFICATION")+text(demo?"QR de démonstration":"QR non émis","id-value")+'</div></div>'+text(detailed?"Le QR contrôle le statut documentaire, pas la véracité des données déclarées.":demo?"Le QR de page 1 mène à une vérification fictive. La comparaison du fichier porte sur le PDF enregistré, jamais sur la véracité des données déclarées.":"Le QR du futur rapport permettra de consulter son statut. La vérification ne porte pas sur la véracité des données déclarées.",detailed?"tiny":"small proof-note"),"soft")+
+ heading(detailed?530:476,9,"Périmètre et limites")+
+ slot(M,detailed?555:501,CW,129,limitRows.map(([l,v])=>'<div class="limit"><strong>'+E(l)+'</strong><span>'+E(v)+'</span></div>').join(""))+
+ heading(detailed?689:636,10,"Synthèse et confidentialité")+
+ paragraph(detailed?714:661,detailed?34:50,detailed?"Énergie et scopes 1 et 2 : ni rapport VSME complet, ni BEGES réglementaire. Facteurs et délivrance en validation.":"Indicateurs énergie et scopes 1 et 2 uniquement : ni rapport VSME complet, ni BEGES réglementaire. Les facteurs et la vérification doivent être validés avant délivrance commerciale.","small")+
+ (detailed?paragraph(752,34,"Seuls les indicateurs N−1 utiles sont saisis, sans transfert d’ancien PDF. Modalités de conservation à valider.","tiny muted"):note(714,67,"Minimisation des données — principe de conception","L’entreprise conserve ses PDF. Pour un renouvellement, seuls les indicateurs N-1 utiles sont saisis, sans transfert d’ancien rapport. Modalités de conservation à valider avant lancement."));
  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>'+CSS+'</style></head><body>'+[p1,p2,p3,p4].map((p,i)=>'<section class="page page-'+(i+1)+'">'+p+'</section>').join("")+'</body></html>';
 }
 const CSS=String.raw`@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#223243;font-family:"Noto Sans",Arial,sans-serif;font-size:10pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always}.page:last-child{page-break-after:auto}.slot{position:absolute;overflow-wrap:anywhere}.box{border:.7pt solid #D6E0E7;border-radius:5pt;padding:9pt 12pt}.soft{background:#F5F8FA}.tint{background:#EDF7F8}.compact{padding:6pt 10pt}.logo-crop{position:relative;overflow:hidden;width:163pt;height:52pt}.logo-crop img{position:absolute;width:187.7pt;height:auto;left:-14.4pt;top:-25pt}.qr{display:block;width:65pt;height:65pt;margin:auto}.inactive{border:.8pt dashed #D6E0E7;font-size:8pt;text-align:center;padding-top:24pt}.qr-caption{text-align:center;font-size:6.9pt;color:#536675}.right{text-align:right}.center{text-align:center}.strong{font-weight:700;color:#0B3A63}.muted{color:#536675}.small{font-size:9pt;line-height:1.42}.tiny{font-size:8pt;line-height:1.36}.rule{height:1.8pt;background:#0B3A63}.banner{border-radius:3pt;background:#FFF4DD;display:flex;align-items:center;justify-content:center}.status{font-size:8.4pt;font-weight:700;color:#835718}.hero-title{font-size:22pt;font-weight:700;color:#0B3A63;text-align:center;line-height:1.22}.hero-sub{text-align:center;font-size:12pt;margin-top:3pt;margin-bottom:3pt}.title{font-size:24pt;font-weight:700;color:#0B3A63;line-height:1.2}.subtitle{font-size:10pt;color:#536675;margin-top:5pt}.label{font-size:8pt;font-weight:700;color:#536675;line-height:1.3}.result-box{border:1pt solid #0B3A63;border-radius:9pt;text-align:center;padding:11pt 12pt}.result{font-size:34pt;font-weight:700;color:#0B3A63;line-height:1.23;margin:6pt 0 4pt}.missing-result{font-size:24pt}.metric{padding:9pt 11pt}.metric-value{font-size:21pt;color:#0B3A63;font-weight:700;line-height:1.2;margin:5pt 0 4pt}.metric-null{font-size:12pt;font-weight:700;color:#0B3A63;line-height:1.2;margin:5pt 0 4pt}.heading{font-size:13pt;font-weight:700;color:#0B3A63}.number{font-size:10pt;font-weight:700;color:#1FB6C1;display:inline-block;width:25pt}.company{font-size:13pt;line-height:1.18;font-weight:700;color:#0B3A63;max-height:30pt;overflow-wrap:anywhere}.identity-grid{display:grid;grid-template-columns:1fr 1fr;gap:7pt 10pt;margin-top:7pt}.id-value{font-size:9.5pt;font-weight:700;line-height:1.2;overflow-wrap:anywhere;margin-top:2pt}.two{display:grid;grid-template-columns:1fr 1fr;gap:10pt}.subheading{font-size:12pt;color:#0B3A63;font-weight:700}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.1pt;line-height:1.18}th{text-align:left;height:29pt;background:#0B3A63;color:white;font-size:8.5pt;font-weight:700;padding:5pt 8pt;vertical-align:middle}td{padding:4pt 8pt;border-bottom:.7pt solid #D6E0E7;vertical-align:middle;overflow-wrap:anywhere}.dense-table td{font-size:8pt;line-height:1.12;padding:1pt 7pt}.dense-table th{font-size:8pt}tbody tr:nth-child(odd){background:#F5F8FA}tbody tr.total{background:#EDF7F8;font-weight:700;color:#0B3A63}.track{height:20pt;display:flex}.track>div:first-child{background:#0B3A63}.track>div:last-child{background:#1FB6C1}.bar-labels{display:flex;justify-content:space-between;font-size:9.2pt;font-weight:700;color:#0B3A63;margin-top:5pt}.formula{font-size:14pt;font-weight:700;text-align:center;color:#0B3A63;margin-bottom:3pt}.note{border-left:3pt solid #1FB6C1}.note-title{font-size:10pt;font-weight:700;color:#0B3A63;margin-bottom:4pt}.proof-note{margin-top:11pt}.limit{display:grid;grid-template-columns:133pt 1fr;gap:0;min-height:43pt;padding-bottom:5pt;border-bottom:.7pt solid #D6E0E7;font-size:9.4pt;line-height:1.28}.limit strong{color:#0B3A63}footer{position:absolute;left:39pt;right:39pt;top:797pt;border-top:.7pt solid #D6E0E7;padding-top:7pt;font-size:7.4pt;color:#536675;display:flex;justify-content:space-between}`;
