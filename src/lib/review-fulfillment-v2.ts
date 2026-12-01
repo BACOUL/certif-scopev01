@@ -26,7 +26,7 @@ export async function issuePaidReviewReport(query:Query,render:Render,makeQr:Qr,
  const token=createReportToken(),reference="CS-TEST-"+id.slice(0,24).toUpperCase();
  const qrUrl="http://127.0.0.1:35874/fr/verify/bilan/?id="+token;
  const qrDataUrl=await makeQr(qrUrl);
- const html=renderDeclarationV2(paid.record.calculation,logo,{kind:"test",reference,issuedDate,previous:{state:"unavailable"},qrDataUrl});
+ const html=renderDeclarationV2(paid.record.calculation,logo,{kind:"test",reference,issuedDate,qrDataUrl});
  const pdf=Buffer.from(await render(html));
  if(pdf.length<2500||pdf.length>20*1024*1024||pdf.subarray(0,5).toString()!=="%PDF-"||(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length!==4)throw Error("INVALID_FOUR_PAGE_PDF");
  const rows=await query("SELECT * FROM cs_v2.issue_test_report($1,$2,$3,$4,$5,$6,$7::date,$8::date,$9::date,decode($10,'hex'))",[id,paid.snapshotSha256,token,reference,a.company,"000000000",a.start,a.end,issuedDate,pdf.toString("hex")]);
