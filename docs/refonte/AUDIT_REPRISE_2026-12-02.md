@@ -1,0 +1,17 @@
+# Certif-Scope : audit avant mise en vente (2 décembre 2026)
+
+Périmètre : brouillon GitHub #108, aperçu isolé, sans appel commercial. Le build et les contrôles ne constituent pas une validation juridique.
+
+| Sujet | Vérifié | À terminer |
+| --- | --- | --- |
+| Diagnostic gratuit | Parcours anonyme en trois étapes sur 390 et 1280 px. Un calcul partiel laisse les totaux inconnus vides, sans leur attribuer un zéro. | Garder le diagnostic sans compte et le CSV gratuitement ; réserver au paiement le PDF et son QR. Tester avec des utilisateurs sur leurs propres factures. |
+| CSV | Cas 2025, 12 000 kWh, sources restantes inconnues : 12 MWh et 0,24 tCO₂e indiqués comme sous-totaux connus. Les totaux B3 restent indisponibles. Absence d’une source confirmée et donnée inconnue ne sont pas assimilées. Export UTF-8, 25 colonnes conservées ; les nouvelles lignes « sous_total » sont séparées et sans identité. Téléchargement vérifié dans Chromium mobile et ordinateur. | Confirmer l’ouverture directe dans Excel FR et LibreOffice ainsi que la compatibilité des imports existants avec le nouveau type de ligne. |
+| PDF et QR | Spécimen et empreinte inchangés. PDF de quatre pages, QR lu et vérifié dans le registre, livraison unique et packs vérifiés hors ligne avec un paiement simulé. | Relier la commande à Stripe sandbox sur un environnement isolé puis tester notification de paiement, PDF reçu, QR public et utilisation d’un ancien crédit sans toucher à la production. |
+| Réglementation | Règlement délégué (UE) 2026/1560, annexe I, §§ 14 et 32–33 : énergie en MWh, scopes 1 et 2 séparés, scope 2 fondé sur la localisation, ventilation si les informations sont disponibles et comparatifs si applicables. | Documenter et valider les facteurs par exercice et zone, le périmètre et les limites. Ne pas annoncer une conformité VSME intégrale ni une certification. |
+| Pages du site | 197 pages ou ressources contrôlées automatiquement : aucune erreur de route ni lien interne cassé. 37 pages signalées pour références historiques, dont certaines légitimes. Liens externes non testés. | Séparer offre nouvelle et historique dans CGV, confidentialité, tarifs et versions traduites. Garder les anciennes pages d’aide et de vérification. Vérifier les libellés, cookies, navigation et contenus sur téléphone réel avant publication. |
+
+## Condition de publication
+
+Une seule offre : diagnostic et CSV gratuits, puis bilan PDF à 89 € ou utilisation d’un crédit, sans ressaisie. Aucune mise en production avant une commande intégrée réussie et la validation des facteurs, des mentions et de la transition des crédits. Le site en vente reste inchangé pendant la recette.
+
+Source réglementaire : https://eur-lex.europa.eu/eli/reg_del/2026/1560/oj

@@ -198,6 +198,11 @@ try {
    assert.equal(indicator(userRows,key)[21],value===""?"non_disponible":"declare");
   }
   assert.equal(indicator(userRows,"scope1")[24],"non_disponible");
+  assert.equal(userRows.some(row=>row[0]==="sous_total"),false);
+  assert.ok(partialRows.every(row=>row.length===25));
+  assert.equal(partialRows.some(row=>row[0]==="sous_total"&&row[19]==="scope1"),false);
+  assert.equal(partialRows.find(row=>row[0]==="sous_total"&&row[19]==="energy")?.[20],"10");
+  assert.equal(partialRows.find(row=>row[0]==="sous_total"&&row[19]==="scopes12")?.[21],"partiel");
   assert.equal(indicator(partialRows,"scope1")[20],"");
   assert.equal(indicator(partialRows,"fuelsTotal")[20],"");
   assert.equal(indicator(partialRows,"electricityTotal")[20],"10");

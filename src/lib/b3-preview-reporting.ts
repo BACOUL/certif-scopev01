@@ -1,4 +1,5 @@
 // B3 preview display and CSV adapter. The approved PDF source is unchanged.
+import { category } from "./carbon/factors";
 import type { Calculation } from "./carbon/calculate";
 import { simulationCsv as legacySimulationCsv } from "./carbon/export";
 import { priorMetrics, type Prior, type Metric } from "./carbon/prior";
@@ -56,5 +57,19 @@ export function simulationCsv(result:Calculation):string {
     ];
   });
 
- return "\uFEFF"+[header+";"+csvRow(["debut_periode","fin_periode","indicateur_b3","valeur_n","statut_n","exercice_n_1","valeur_n_1","statut_n_1"]),...datedRows,...indicatorRows.map(csvRow)].join("\r\n")+"\r\n";
+ // The screen already shows documented subtotals for incomplete results.
+ // Export these on their own rows without filling an unknown B3 total.
+ const report=result.report, activities=result.assessment;
+ const known=[
+  {key:"energy",metric:report.energy,hasData:result.lines.some(line=>category(line.kind)!=="refrigerants")||activities.thermalPurchases.length>0,unit:"MWh",scope:null},
+  {key:"scope1",metric:report.scope1,hasData:result.lines.some(line=>line.factor.scope===1)||activities.processEmissions.length>0,unit:"tCO2e",scope:"1"},
+  {key:"scope2",metric:report.scope2,hasData:result.lines.some(line=>line.factor.scope===2),unit:"tCO2e",scope:"2"},
+  {key:"scopes12",metric:report.total,hasData:result.lines.length>0||activities.processEmissions.length>0,unit:"tCO2e",scope:"1+2"},
+ ];
+ const subtotals=known.filter(row=>row.hasData&&row.metric.value===null).map(row=>csvRow([
+  "sous_total",activities.year,null,row.scope,null,row.unit,null,
+  null,null,null,null,null,"partial",null,null,result.methodology,"SOUS_TOTAL_DONNEES_RENSEIGNEES_NON_CERTIFIE",
+  activities.start,activities.end,row.key,row.metric.knownSum,"partiel",null,null,null,
+ ]));
+ return "\uFEFF"+[header+";"+csvRow(["debut_periode","fin_periode","indicateur_b3","valeur_n","statut_n","exercice_n_1","valeur_n_1","statut_n_1"]),...datedRows,...indicatorRows.map(csvRow),...subtotals].join("\r\n")+"\r\n";
 }
