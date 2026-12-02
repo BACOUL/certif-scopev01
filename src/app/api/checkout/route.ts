@@ -46,7 +46,7 @@ function reviewB3Checkout(body: Record<string, unknown>) {
     return NextResponse.json({ error: "INVALID_B3_REQUEST" }, { status: 400 });
   }
   const { calculation, eligibility } = recalculateOnServer(JSON.stringify(body.assessment));
-  if (calculation.assessment.locale !== "fr" || !/^\\d{9}$/.test(calculation.assessment.identifier)) {
+  if (calculation.assessment.locale !== "fr" || !/^\d{9}$/.test(calculation.assessment.identifier)) {
     return NextResponse.json({ error: "INVALID_B3_IDENTITY" }, { status: 400 });
   }
   if (eligibility.dataStatus !== "launch_candidate") {
