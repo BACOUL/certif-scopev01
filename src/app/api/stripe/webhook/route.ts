@@ -175,6 +175,11 @@ export async function POST(req: Request) {
 
   const session = event.data.object as Stripe.Checkout.Session;
   const metadata = session.metadata || {};
+  // A signed B3 event must not fall through to legacy fulfillment or
+  // be marked processed before the new PDF delivery is enabled.
+  if (metadata.product === "certif-scope-v2") {
+    return NextResponse.json({ error: "ISSUANCE_DISABLED" }, { status: 503 });
+  }
   const processedKey = `processed:${session.id}`;
   if (await kvGet(env, processedKey)) {
     return NextResponse.json({ received: true });
