@@ -11,15 +11,16 @@ try {
     "--target", "ES2022",
     "--module", "commonjs",
     "--moduleResolution", "node",
-    "--rootDir", "src/lib/carbon",
+    "--rootDir", "src/lib",
     "--outDir", buildDir,
     "--esModuleInterop", "--skipLibCheck", "--strict",
     "src/lib/carbon/calculate.ts",
-    "src/lib/carbon/export.ts",
+    "src/lib/b3-preview-reporting.ts",
+    "src/lib/carbon/declaration-report-v2.ts",
   ], { stdio: "inherit" });
-  const { calculate } = require("../" + buildDir + "/calculate.js");
-  const { simulationCsv } = require("../" + buildDir + "/export.js");
-  const { CATEGORIES, FACTORS } = require("../" + buildDir + "/factors.js");
+  const { calculate } = require("../" + buildDir + "/carbon/calculate.js");
+  const { simulationCsv } = require("../" + buildDir + "/b3-preview-reporting.js");
+  const { CATEGORIES, FACTORS } = require("../" + buildDir + "/carbon/factors.js");
   const near = (actual, expected) =>
     assert.ok(Math.abs(actual - expected) < 1e-9, actual + " != " + expected);
   const base = () => ({
