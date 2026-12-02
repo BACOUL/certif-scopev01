@@ -15,3 +15,10 @@ Périmètre : brouillon GitHub #108, aperçu isolé, sans appel commercial. Le b
 Une seule offre : diagnostic et CSV gratuits, puis bilan PDF à 89 € ou utilisation d’un crédit, sans ressaisie. Aucune mise en production avant une commande intégrée réussie et la validation des facteurs, des mentions et de la transition des crédits. Le site en vente reste inchangé pendant la recette.
 
 Source réglementaire : https://eur-lex.europa.eu/eli/reg_del/2026/1560/oj
+
+## Stripe et PDFShift : essais fournisseurs
+
+- Les réglages Stripe et PDFShift sont présents sur le projet Vercel historique. Le projet de revue n'a pas ces réglages. Aucune valeur secrète lue ou copiée, aucun déploiement.
+- Une session Stripe du compte sandbox existant répond et la page hébergée affiche 89,00 € en environnement de test. L'ancien produit et sa description « spend-based » apparaissent encore : préparer le libellé et la description B3 sans remplacer le tarif ni modifier le catalogue en production avant validation. La session a été ouverte séparément de l’aperçu : aucun paiement ni rappel de paiement depuis le site n’est validé par ce test.
+- Le mode facultatif `CS_TEST_2025=1 CS_PDFSHIFT_SANDBOX=1 node scripts/test-v2-full-flow.cjs` envoie seulement un spécimen fictif au sandbox PDFShift, sans clé ni donnée réelle. Le badge sandbox masquait le QR et ajoutait une cinquième page de filigrane. Le correctif s'applique uniquement à cet adaptateur : arrêt explicite après la quatrième section et QR déplacé hors du badge. Le vrai PDF de test contient les quatre pages et les valeurs attendues ; le QR a été décodé depuis le PDF et vérifié dans le registre local. Paiement et livraison email restent simulés dans cet essai. Les tests ordinaires n'appellent aucun fournisseur.
+- Pour la recette hébergée, utiliser des identifiants Stripe sandbox et un registre isolé, jamais les secrets de production. Vérifier la notification Stripe signée et la livraison sans doublon depuis l’aperçu, puis valider séparément le rendu PDFShift authentifié, sans filigrane, avant toute bascule.

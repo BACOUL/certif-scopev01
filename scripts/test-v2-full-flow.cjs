@@ -5,7 +5,7 @@ const cache=new Map();
 function load(name){
  name=path.posix.normalize(name);if(cache.has(name))return cache.get(name).exports;
  const box={exports:{}};cache.set(name,box);
- vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith(".")?load(path.posix.join(path.posix.dirname(name),n)):require(n),Buffer,AbortSignal,URL});
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith(".")?load(path.posix.join(path.posix.dirname(name),n)):require(n),Buffer,AbortSignal,URL,fetch});
  return box.exports;
 }
 // CI-only psql transport, not production adapter. Bind SQL literals with
@@ -75,12 +75,32 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
      return Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
     }finally{await page.close()}
   };
-  const makeQr=url=>require("qrcode").toDataURL(url,{errorCorrectionLevel:"M",margin:4,width:360});
-  const committed=await issuePaidReviewReport(query,render,makeQr,order.id,logo,"2026-11-29");
+ // Explicit opt-in; regular CI uses only its local browser and no provider.
+ const renderPdf=process.env.CS_PDFSHIFT_SANDBOX==="1"?load("review-pdfshift").renderReviewPdfWithPdfShift:render;
+ const providerRender=async html=>{
+  if(renderPdf===render)return render(html);
+  renders++;
+  return renderPdf(html);
+ };
+ const makeQr=url=>require("qrcode").toDataURL(url,{errorCorrectionLevel:"M",margin:4,width:360});
+  const committed=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29");
   assert.equal(committed.pdfSha256,pdfSha256(committed.pdf));
-  const retry=await issuePaidReviewReport(query,render,makeQr,order.id,logo,"2026-11-29");
+  const retry=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29");
   assert.equal(renders,1);assert.equal(retry.token,committed.token);assert.deepEqual(retry.pdf,committed.pdf);
   const file=path.join(tmp,"report.pdf");fs.writeFileSync(file,committed.pdf);
+  if(renderPdf!==render){
+   const pages=execFileSync("pdftotext",["-layout",file,"-"],{encoding:"utf8"}).split("\f").filter(page=>page.trim());
+   assert.equal(pages.length,4);
+   for(const [index,page] of pages.entries()){
+    assert.match(page,/DONNÉES FICTIVES.*NON VALABLE/);
+    assert.ok(page.includes((index+1)+"/4"));
+   }
+   if(use2025){
+    assert.match(pages[0],/0,240/);
+    assert.match(pages[0],/12,000/);
+    assert.match(pages[3],/Scope 2.*0,240/);
+   }
+  }
   execFileSync("pdftoppm",["-f","1","-l","1","-r","300","-png","-singlefile",file,path.join(tmp,"page1")]);
   const decoded=execFileSync("zbarimg",["--quiet","--raw",path.join(tmp,"page1.png")],{encoding:"utf8"}).trim();
   assert.equal(decoded,"http://127.0.0.1:35874/fr/verify/bilan/?id="+committed.token);
@@ -107,7 +127,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
     const voucherOrder=await prepareFictionalReviewOrder(query,JSON.stringify(fixture));
     assert.equal((await redeemFictionalPackCredit(query,activation.keys[0],voucherOrder.id,voucherOrder.snapshotSha256)).changed,true);
     assert.equal((await redeemFictionalPackCredit(query,activation.keys[0],voucherOrder.id,voucherOrder.snapshotSha256)).changed,false);
-    const voucherReport=await issuePaidReviewReport(query,render,makeQr,voucherOrder.id,logo,"2026-11-29");
+    const voucherReport=await issuePaidReviewReport(query,providerRender,makeQr,voucherOrder.id,logo,"2026-11-29");
     assert.equal(voucherReport.pdfSha256,pdfSha256(voucherReport.pdf));assert.notEqual(voucherReport.token,committed.token);
     let voucherSends=0;
     assert.equal((await deliverReviewReport(delivery,async({pdf})=>{voucherSends++;assert.deepEqual(pdf,voucherReport.pdf);return "voucher-fixture-message-id"},voucherOrder.id)).state,"sent");
@@ -116,6 +136,6 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   }
   console.log("PASS integrated packs: existing Stripe prices, signed fixture, stable credit keys, credit-funded four-page report and one delivery.");
   console.log(use2025?"Fixture: 2025, 12000 kWh, scope 2 0.240 tCO2e":"Fixture: historical electricity and gas");
-  console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. No external provider calls.");
+  console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. "+(renderPdf===render?"No external provider calls.":"PDFShift sandbox returned the PDF."));
  }finally{if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
