@@ -104,6 +104,15 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   const text=await page.$eval(root,el=>el.innerText);
   assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),/0,42 tCO₂e.*420 kg CO₂e/s);
   assert.match(text,/Renouvelable : 30 % · Non renouvelable : 70 %/);
+  const energy=await page.$eval(root+" [data-b3-energy]",el=>el.innerText);
+  assert.match(energy,/Électricité\s+12 MWh/);
+  assert.match(energy,/Combustibles\s+0 MWh/);
+  assert.match(energy,/Total énergie\s+12 MWh/);
+  await page.$eval(root+" [data-b3-comparisons]",el=>el.open=true);
+  const comparison=await page.$eval(root+" [data-b3-comparisons]",el=>el.innerText);
+  assert.match(comparison,/2023 : 27 · 2024 : 12/);
+  assert.match(comparison,/2023 : 0 · 2024 : 0/);
+
   assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon bilan")) ,root));
   await page.waitForSelector(root+" [data-order-identity]",{visible:true});
   assert.equal(await page.$eval(root+" [data-order-company]",el=>el.value),width===1280?"Entreprise fictive":"");
