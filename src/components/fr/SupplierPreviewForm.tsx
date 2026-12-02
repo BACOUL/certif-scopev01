@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { calculate, type Calculation } from "@/lib/carbon/calculate";
 import { simulationCsv } from "@/lib/carbon/export";
 import { assessmentSchema } from "@/lib/carbon/schema";
-import { priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
+import { priorMetrics, isPrior, currentB3Metrics, b3Comparison, type Metric, type Prior } from "@/lib/carbon/prior";
 import { evaluateLaunch } from "@/lib/carbon/eligibility";
 import { reportingYears, reportingToday, reportingPeriod, REVIEW_GEOGRAPHY } from "@/lib/carbon/period";
 import {
@@ -265,6 +265,7 @@ export default function SupplierPreviewForm() {
   }
 
   const eligibility = result ? evaluateLaunch(result) : null;
+  const b3 = result ? currentB3Metrics(result) : null;
   // Reuse the diagnosis assessment, not a second consumption questionnaire.
   // Local review only: no endpoint, payment, storage or credit is invoked.
   const orderIdentityValid = (() => {
@@ -285,8 +286,8 @@ export default function SupplierPreviewForm() {
       <select data-source={key} value={sources[key]} className={fieldClass+" !mt-0"}
         onChange={event=>editSource(key,event.target.value as DraftSourceStatus)}>
         <option value="unreviewed">À préciser</option>
-        <option value="known">Oui, quantité connue</option>
-        <option value="not_applicable">Non — pas concerné</option>
+        <option value="known">Oui, je connais la quantité</option>
+        <option value="not_applicable">Non, je ne suis pas concerné</option>
         <option value="unknown">Je ne sais pas</option>
       </select>
     </label>
@@ -298,7 +299,7 @@ export default function SupplierPreviewForm() {
               return (
                 <div key={line.id} className="rounded-2xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-4 md:p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-bold text-[#0B3A63]">Consommation annuelle{lines.filter(row=>category(row.kind)===group).length>1?" · relevé "+(lines.filter(row=>category(row.kind)===group).findIndex(row=>row.id===line.id)+1):""}</h3>
+                    <h3 className="font-bold text-[#0B3A63]">Quantité sur l’exercice{lines.filter(row=>category(row.kind)===group).length>1?" · relevé "+(lines.filter(row=>category(row.kind)===group).findIndex(row=>row.id===line.id)+1):""}</h3>
                     <button type="button" className="rounded-lg border border-[#0B3A63]/25 bg-white px-3 py-2 text-sm font-semibold text-[#0B3A63]"
                       onClick={() => { if(lines.filter(row=>category(row.kind)===group).length===1)editSource(group,"unknown");else setLines((old)=>old.filter(row=>row.id!==line.id));setConfirmed(false);setResult(null); }}>
                       Retirer ce relevé
@@ -467,7 +468,7 @@ export default function SupplierPreviewForm() {
               </select>
             </label>
           </div>
-          <p className="mt-3 text-sm text-[#475569]">Le nom, le SIREN et l’e-mail de livraison ne seront nécessaires que pour commander le PDF. Vous pouvez simuler sans vous identifier.</p>
+          <p className="mt-3 text-sm text-[#475569]">Le nom de l’entreprise et le SIREN seront nécessaires uniquement pour commander le PDF. Vous pouvez simuler sans vous identifier.</p>
           <details className="mt-4" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Début de la période
               <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
@@ -608,6 +609,7 @@ export default function SupplierPreviewForm() {
               Simulation indicative · non commercialisable
             </p>
             <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63]">Votre diagnostic carbone gratuit</h2>
+            <p className="mt-1 text-sm text-[#475569]">Indicateurs énergie et émissions — rubrique B3 · du {result.assessment.start.split("-").reverse().join("/")} au {result.assessment.end.split("-").reverse().join("/")}</p>
             <p className="mt-3 text-sm text-[#475569]">
               Les résultats portent sur vos réponses. Les facteurs restent en validation ; aucun bilan commercial n’est délivré dans cet aperçu.
             </p>
@@ -649,6 +651,13 @@ export default function SupplierPreviewForm() {
             </div>}
             <div className="mt-5 rounded-xl border border-[#0B3A63]/15 p-5 text-sm text-[#475569]">
               <h3 className="font-bold text-[#0B3A63]">Énergie déclarée</h3>
+              {b3&&<div data-b3-energy className="mt-4 space-y-3">
+                {([{label:"Électricité",keys:["electricityTotal","electricityRenewable","electricityNonRenewable"]},{label:"Combustibles",keys:["fuelsTotal","fuelsRenewable","fuelsNonRenewable"]},{label:"Autres énergies achetées",keys:["thermalTotal","thermalRenewable","thermalNonRenewable"]},{label:"Total énergie",keys:["energy","energyRenewable","energyNonRenewable"]}] as {label:string;keys:Metric[]}[]).map(row=><div key={row.label} className="rounded-lg bg-[#F8FAFC] p-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2"><strong>{row.label}</strong><strong className="text-[#0B3A63]">{b3[row.keys[0]]===null?"Non disponible":fmt(b3[row.keys[0]]!)+" MWh"}</strong></div>
+                  <div className="mt-1 grid grid-cols-2 gap-2 text-xs"><span>Renouvelable : {b3[row.keys[1]]===null?"N/D":fmt(b3[row.keys[1]]!)+" MWh"}</span><span>Non renouvelable : {b3[row.keys[2]]===null?"N/D":fmt(b3[row.keys[2]]!)+" MWh"}</span></div>
+                </div>)}
+                <p className="text-xs">N/D : information non disponible. Une absence confirmée est indiquée par 0 ; une donnée inconnue ne devient jamais un zéro.</p>
+              </div>}
               <p className="mt-2">
                 {result.report.energy.value !== null
                   ? "Total énergétique des sources déclarées : " + fmt(result.report.energy.value) + " MWh."
@@ -703,6 +712,15 @@ export default function SupplierPreviewForm() {
               </div>
             )}
             <p className="mt-4 text-sm text-[#475569]">Comparatifs annuels : {result.assessment.previous?.state==="first"?"première publication":result.assessment.previous?.state==="provided"?"données précédentes déclarées, conservées avec ce calcul":"historique non fourni"}. Aucune transmission d’un ancien PDF.</p>
+            {b3&&result.assessment.previous?.state==="provided"&&<details className="mt-3 rounded-xl border border-[#0B3A63]/15 p-4" data-b3-comparisons>
+              <summary className="cursor-pointer font-semibold text-[#0B3A63]">Voir les comparatifs {result.assessment.year-1} / {result.assessment.year}</summary>
+              <div className="mt-3 space-y-3">{priorMetrics.map(key=>{
+                const previous=b3Comparison(result.assessment.previous,key,b3[key]);
+                return <div key={key} className="border-b border-[#0B3A63]/10 pb-2 text-sm"><p className="font-semibold">{PRIOR_LABELS[key]}</p>
+                  <p>{result.assessment.year-1} : {previous.value==null?"N/D":fmt(previous.value)} · {result.assessment.year} : {b3[key]===null?"N/D":fmt(b3[key]!)}</p>
+                  <p className="text-xs text-[#475569]">{previous.status==="premiere_publication"?"Première publication":previous.status==="comparable"?"Comparabilité déclarée":previous.status==="non_disponible"?"Historique indisponible":"Comparabilité non établie"}</p></div>;
+              })}</div>
+            </details>}
             <div className="mt-6 flex flex-wrap gap-3">
               <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
               <button type="button" onClick={() => downloadSimulationCsv(result)}
