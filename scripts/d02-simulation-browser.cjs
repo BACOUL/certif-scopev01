@@ -107,6 +107,19 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await page.click(root+" [data-confirm-assessment]");await click("Calculer ma simulation gratuite");await step(3);
   assert.match(await page.$eval(root,el=>el.innerText),/0,249 tCO₂e|Scope 1 :|Émissions directes/);
   assert.deepEqual(errors,[]);assert.deepEqual(api,[]);
+  // Removing the final documented advanced source must preserve uncertainty, not leave a known source with no readings.
+  await click("Modifier mes données");await step(2);
+  await page.$eval(root+" [data-source=purchased_heat]",el=>el.closest("details").open=true);
+  await page.select(root+" [data-source=purchased_heat]","known");
+  await page.click(root+" [data-confirm-assessment]");
+  await click("Supprimer");
+  assert.equal(await page.$eval(root+" [data-source=purchased_heat]",el=>el.value),"unknown");
+  assert.equal(await page.$eval(root+" [data-confirm-assessment]",el=>el.checked),false);
+  await page.select(root+" [data-source=processes]","known");
+  await page.click(root+" [data-confirm-assessment]");
+  await click("Supprimer");
+  assert.equal(await page.$eval(root+" [data-source=processes]",el=>el.value),"unknown");
+  assert.equal(await page.$eval(root+" [data-confirm-assessment]",el=>el.checked),false);
   console.log("PASS",width,"three steps, conditional sources, unknown preserved, back navigation, complete/partial results, no API; automated elapsed ms",Date.now()-start,"(not a human duration test)");
   await page.close();
  }

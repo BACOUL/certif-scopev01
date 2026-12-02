@@ -142,11 +142,11 @@ export default function SupplierPreviewForm() {
   const [lines, setLines] = useState<InputLine[]>([]);
   const [geographyConfirmed,setGeographyConfirmed]=useState(false);
   const [processes, setProcesses] = useState<Array<{id:string;process:string;grossTCO2e:string;method:string;gwpBasis:string;evidence:string;confirmedBoundary:boolean}>>([]);
-  const addProcess=()=>{setProcesses(old=>[...old,{id:crypto.randomUUID(),process:"",grossTCO2e:"",method:"",gwpBasis:"",evidence:"",confirmedBoundary:false}]);setResult(null);};
-  function editProcess(id:string,patch:Partial<(typeof processes)[number]>){setProcesses(old=>old.map(a=>a.id===id?{...a,...patch}:a));setResult(null);setError("");}
+  const addProcess=()=>{setProcesses(old=>[...old,{id:crypto.randomUUID(),process:"",grossTCO2e:"",method:"",gwpBasis:"",evidence:"",confirmedBoundary:false}]);setConfirmed(false);setResult(null);};
+  function editProcess(id:string,patch:Partial<(typeof processes)[number]>){setProcesses(old=>old.map(a=>a.id===id?{...a,...patch}:a));setConfirmed(false);setResult(null);setError("");}
   const [thermal, setThermal] = useState<Array<{id:string;kind:"heat"|"steam"|"cooling";network:string;quantityKwh:string;renewableEnergyKwh:string;evidence:string}>>([]);
-  const addThermal = () => {setThermal(old=>[...old,{id:crypto.randomUUID(),kind:"heat",network:"",quantityKwh:"",renewableEnergyKwh:"",evidence:""}]);setResult(null);};
-  function editThermal(id:string,patch:Partial<(typeof thermal)[number]>){setThermal(old=>old.map(a=>a.id===id?{...a,...patch}:a));setResult(null);setError("");}
+  const addThermal = () => {setThermal(old=>[...old,{id:crypto.randomUUID(),kind:"heat",network:"",quantityKwh:"",renewableEnergyKwh:"",evidence:""}]);setConfirmed(false);setResult(null);};
+  function editThermal(id:string,patch:Partial<(typeof thermal)[number]>){setThermal(old=>old.map(a=>a.id===id?{...a,...patch}:a));setConfirmed(false);setResult(null);setError("");}
 
   const [priorState,setPriorState]=useState<Prior["state"]>("unavailable");
   const [priorValues,setPriorValues]=useState<Partial<Record<Metric,string>>>({});
@@ -167,6 +167,7 @@ export default function SupplierPreviewForm() {
 
   function editProfile(key: keyof typeof profile, value: string | number) {
     setProfile((old) => ({ ...old, [key]: value }));
+    setConfirmed(false);
     if(key==="year"){setPriorState("unavailable");setPriorValues({});setPriorComparable(false);setPriorFirst([]);}
     setResult(null);
     setError("");
@@ -392,7 +393,7 @@ export default function SupplierPreviewForm() {
                     </details>
                   </div>
                   <button type="button" disabled={lines.length >= 40}
-                    onClick={() => { setLines((old) => [...old, newLine(line.kind)]); setResult(null); }}
+                    onClick={() => { setLines((old) => [...old, newLine(line.kind)]); setConfirmed(false); setResult(null); }}
                     className="mt-4 rounded-xl border border-[#0B3A63] bg-white px-4 py-2 text-sm font-semibold text-[#0B3A63] disabled:opacity-40">
                     Ajouter un autre site ou relevé (facultatif)
                   </button>
@@ -503,7 +504,7 @@ export default function SupplierPreviewForm() {
               <label className={labelClass}>Énergie livrée (kWh)<input required type="number" min="0" max="1000000000" step="any" className={fieldClass} value={a.quantityKwh} onChange={e=>editThermal(a.id,{quantityKwh:e.target.value})}/></label>
               <label className={labelClass}>Énergie renouvelable documentée (kWh, facultatif)<input type="number" min="0" max={a.quantityKwh===""?1000000000:Number(a.quantityKwh)} step="any" className={fieldClass} value={a.renewableEnergyKwh} onChange={e=>editThermal(a.id,{renewableEnergyKwh:e.target.value})}/><span className="block text-xs font-normal text-[#475569]">Laissez vide si inconnue. Elle ne peut pas dépasser les kWh livrés.</span>{a.renewableEnergyKwh!==""&&a.quantityKwh!==""&&Number(a.renewableEnergyKwh)>Number(a.quantityKwh)&&<span role="alert" className="block text-red-800">La part renouvelable dépasse la consommation totale de chaleur.</span>}</label>
               <label className={labelClass}>Référence du relevé ou de la facture<input required maxLength={180} className={fieldClass} value={a.evidence} onChange={e=>editThermal(a.id,{evidence:e.target.value})}/></label>
-              <button type="button" className="text-sm font-semibold text-[#0B3A63]" onClick={()=>{setThermal(old=>old.filter(x=>x.id!==a.id));setResult(null);}}>Supprimer</button>
+              <button type="button" className="text-sm font-semibold text-[#0B3A63]" onClick={()=>{if(thermal.length===1)editSource("purchased_heat","unknown");else setThermal(old=>old.filter(x=>x.id!==a.id));setConfirmed(false);setResult(null);setError("");}}>Supprimer</button>
             </div>)}
             <button type="button" disabled={thermal.length>=40} onClick={addThermal} className="rounded-xl border border-[#0B3A63] px-4 py-2 text-sm font-semibold text-[#0B3A63]">Ajouter une énergie thermique achetée</button>
           </fieldset>
@@ -519,7 +520,7 @@ export default function SupplierPreviewForm() {
               <label className={labelClass}>Référence des PRG utilisés<input required maxLength={180} className={fieldClass} value={a.gwpBasis} onChange={e=>editProcess(a.id,{gwpBasis:e.target.value})}/></label>
               <label className={labelClass}>Référence du document source<input required maxLength={180} className={fieldClass} value={a.evidence} onChange={e=>editProcess(a.id,{evidence:e.target.value})}/></label>
               <label className="flex items-start gap-2 text-sm"><input required type="checkbox" checked={a.confirmedBoundary} onChange={e=>editProcess(a.id,{confirmedBoundary:e.target.checked})}/>Je confirme le même exercice et périmètre, sans double comptage avec les autres postes, sans CO₂ biogénique ni compensation.</label>
-              <button type="button" className="text-sm font-semibold text-[#0B3A63]" onClick={()=>{setProcesses(old=>old.filter(x=>x.id!==a.id));setResult(null);}}>Supprimer</button>
+              <button type="button" className="text-sm font-semibold text-[#0B3A63]" onClick={()=>{if(processes.length===1)editSource("processes","unknown");else setProcesses(old=>old.filter(x=>x.id!==a.id));setConfirmed(false);setResult(null);setError("");}}>Supprimer</button>
             </div>)}
             <button type="button" disabled={processes.length>=40} onClick={addProcess} className="rounded-xl border border-[#0B3A63] px-4 py-2 text-sm font-semibold text-[#0B3A63]">Ajouter un procédé documenté</button>
           </fieldset>

@@ -28,6 +28,11 @@ Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deu
 
 **Lot courant : étape 3 — facteurs d'émissions.** Étape 1 revue documentaire effectuée ; étape 2 techniquement vérifiée sur SHA b3870cae113d2b1e2d734a6ace5f5325f04f6944 (quatre recettes réussies). [Contrat minimal B3](B3_CONTRAT_PRODUIT_MINIMAL_2026-12-01.md) ; [étude des facteurs](B03_FACTEURS_PHYSIQUES_VERIFICATION.md). Validation juridique et commerciale, couverture et facteurs approuvés restent requis. Suspendre les extensions et nouvelles infrastructures non indispensables ; aucun déploiement commercial.
 
+
+### Reprise du 2 décembre 2026 — contrôle D02 (confirmation et sources avancées)
+- SHA de départ `5b0beb3c18b64b2a45c8816b1c275ca65fec374a` : quatre recettes réussies ([garde A04](https://github.com/BACOUL/certif-scopev01/actions/runs/46850623561), [rapport D01](https://github.com/BACOUL/certif-scopev01/actions/runs/46850623316), [simulation D02](https://github.com/BACOUL/certif-scopev01/actions/runs/46850623484), [préservation](https://github.com/BACOUL/certif-scopev01/actions/runs/46850623541)).
+- Correction limitée au prototype : toute modification de relevé avancé ou du périmètre invalide la confirmation précédente ; supprimer le dernier relevé thermique ou procédé rétablit le statut inconnu, jamais zéro. Régression navigateur ajoutée pour mobile et desktop ; résultats du nouveau commit à contrôler. Étape 3 facteurs toujours ouverte ; aucun paiement ni déploiement activé.
+
 ## Source de vérité et point de reprise
 - Dépôt BACOUL/certif-scopev01 ; PR #108 **brouillon** ; branche `refonte/conserver-site-existant-20261114`.
 - État technique de départ observé : c041c22e8866a46f03fb6dfd5a5d36391cc5d674. Base historique de la PR : 71e6cd87a8c04041ff58be4db99a6fa49cb8c40a. Revérifier la production réelle avant toute modification ou livraison.
