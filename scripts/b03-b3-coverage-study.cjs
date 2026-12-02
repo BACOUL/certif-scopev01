@@ -48,7 +48,33 @@ test("plausible diesel and E10 inputs preserved",()=>{const x=add(add(base(),"di
 test("implausibly low fuel energy rejected",()=>{const x=add(base(),"petrol_e10",100,{energyKwh:1});assert.throws(()=>calculate(x),/IMPLAUSIBLE_FUEL_ENERGY/);});
 test("CSV omits incomplete emissions and energy despite retained measured subtotal",()=>{const {simulationCsv}=load("export.ts");const x=example();x.exclusions="Une source manquante";const rows=simulationCsv(calculate(x)).replace(/^\uFEFF/,"").split("\r\n").map(l=>l.split(";"));assert.equal(rows[1][7],"");assert.equal(rows[1][8],"30");for(const i of [9,10,11])assert.equal(rows[1][i],"");});
 test("verified 2024 electrical candidate chosen only for exact year",()=>{const x=example();x.year=2024;x.start="2024-01-01";x.end="2024-12-31";const r=calculate(x);close(r.report.scope2.value,.42);close(r.report.total.value,4.038);const f=r.lines[0].factor;assert.equal(f.id,"43642");assert.equal(f.row,"4a-V7kBU5QVSOA-uwyHZp");assert.equal(f.year,2024);assert.equal(f.selection,"exact_year_candidate");assert.equal(f.approvedForIssuance,false);assert.equal(r.saleEligible,false);});
-test("2025/26 historic electrical demo is explicitly unapproved",()=>{for(const year of [2025,2026]){const x=example();x.year=year;x.start=year+"-01-01";x.end=year+"-10-31";const r=calculate(x);assert.equal(r.lines[0].factor.id,"43273");assert.equal(r.lines[0].factor.selection,"historical_demo_only");assert.ok(r.warnings.includes("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY"));assert.ok(r.warnings.includes("FACTORS_NOT_APPROVED_FOR_ISSUANCE"));assert.equal(r.saleEligible,false);}});
+test("2025 uses direct RTE consumption, not production or an ADEME proxy",()=>{
+ const year=2025;
+ const x={...example(),year,start:`${year}-01-01`,end:`${year}-12-31`};
+ const r=calculate(x),f=r.lines[0].factor;
+ assert.equal(f.id,"RTE-BE2025-CONSOMMATION");
+ assert.equal(f.selection,"annual_rte_candidate");
+ assert.equal(f.version,"RTE-BE2025-REVIEW");
+ assert.equal(f.scope,2);
+ assert.equal(f.approvedForIssuance,false);
+ close(f.value,20/1000); // g CO2e/kWh consumed -> kg CO2e/kWh
+ close(r.report.scope2.value,12000*20/1000000);
+ assert.ok(r.warnings.includes("RTE_2025_METHOD_REVIEW_REQUIRED"));
+ assert.ok(!r.warnings.includes("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY"));
+ assert.equal(r.saleEligible,false);
+ const rows=load("export.ts").simulationCsv(r).replace(/^\uFEFF/,"").trimEnd().split("\r\n").map(row=>row.split(";"));
+ assert.equal(rows[1][16],"SIMULATION_NON_CERTIFIEE_RTE_2025_METHODE_A_VALIDER");
+ assert.equal(rows[2][14],"RTE-BE2025-REVIEW");
+ assert.equal(rows[2][16],"RTE_2025_METHOD_REVIEW_REQUIRED");
+});
+test("unsupported years never extrapolate the 2025 RTE factor",()=>{
+ for(const year of [2026,2027]){
+  const f=load("factors.ts").selectReviewFactor("electricity",year);
+  assert.equal(f.id,"43273");assert.equal(f.year,2023);
+  assert.equal(f.selection,"historical_demo_only");
+  assert.equal(f.approvedForIssuance,false);
+ }
+});
 test("historic 2023 comparison remains reproducible",()=>{const r=calculate(example());close(r.report.scope2.value,.4728);assert.equal(r.lines[0].factor.selection,"exact_year_candidate");assert.equal(r.lines[0].factor.id,"43273");assert.equal(r.saleEligible,false);});
 test("additional fuel records and units exactly match archived ADEME data",()=>{const archive=JSON.parse(fs.readFileSync(path.resolve(__dirname,"../docs/refonte/evidence/B03_ADEME_PHYSICAL_20261127.json"),"utf8"));for(const kind of ["fuel_oil_pci","butane_pci","propane_pci"]){const f=FACTORS[kind];const ref=archive.candidates.find(x=>x.row._id===f.row).row;assert.equal(ref["Identifiant_de_l'élément"],f.id);assert.equal(ref.Type_poste,"Combustion");assert.equal(ref.Localisation_géographique,"France continentale");assert.equal(ref["Statut_de_l'élément"],"Valide générique");assert.equal(ref["Unité_français"],kind==="propane_pci"?"kgCO2e/GJ PCI":"kgCO2e/kWh PCI");close(f.value,ref.Total_poste_non_décomposé*(kind==="propane_pci"?0.0036:1));assert.equal(category(kind),"other_fuels");}});
 test("three additional combustibles, scope 1 and energy without double counting",()=>{const x=add(add(add(example(),"fuel_oil_pci",10000,{renewableEnergyKwh:0}),"butane_pci",10000,{renewableEnergyKwh:0}),"propane_pci",10000,{renewableEnergyKwh:0});const r=calculate(x);close(r.report.scope1.value,11.0008);close(r.report.scope2.value,.4728);close(r.report.total.value,11.4736);close(r.report.energy.value,60);close(r.energyBreakdown.fuels.totalMwh,48);assert.equal(r.saleEligible,false);for(const l of r.lines.slice(2)){assert.equal(l.factor.selection,"historical_demo_only");assert.equal(l.factor.approvedForIssuance,false);}});
@@ -98,7 +124,18 @@ test("partial period and unconfirmed geography prevent candidate status",()=>{co
 test("empty inventory distinct from explicit documented zero",()=>{const x={...base(),geography:REVIEW_GEOGRAPHY};assert.ok(evaluateLaunch(calculate(x)).dataBlockers.includes("NO_DOCUMENTED_ACTIVITY"));const e=evaluateLaunch(calculate(add(x,"electricity",0)));assert.equal(e.dataStatus,"launch_candidate");assert.equal(e.canPurchase,false);});
 test("estimates remain in simulation but not documented candidate",()=>{const x=launchExample();x.activities[0].quality="estimate";delete x.activities[0].renewableEnergyKwh;const r=calculate(x);assert.ok(r.report.total.value>0);assert.ok(evaluateLaunch(r).dataBlockers.includes("ACTIVITY_NOT_DOCUMENTED"));});
 test("complex sources retained in simulation but not candidate scope",()=>{for(const x of [thermalExample(),processExample(),add(launchExample(),"wood_commercial_pci",1000),add(launchExample(),"solar_pv_owned",5000,{generatedKwh:8000,exportedKwh:3000})]){x.geography=REVIEW_GEOGRAPHY;const e=evaluateLaunch(calculate(x));assert.ok(e.dataBlockers.includes("SOURCE_OUTSIDE_LAUNCH_SCOPE"));assert.equal(e.canPurchase,false);}});
-test("historical electricity fallback is a release blocker, not validated factor",()=>{const x=launchExample();x.year=2025;x.start="2025-01-01";x.end="2025-12-31";const e=evaluateLaunch(calculate(x));assert.ok(e.releaseBlockers.includes("HISTORICAL_ELECTRICITY_PROXY"));assert.equal(e.canPurchase,false);});
+test("2025 and 2026 have distinct release blockers and neither can be purchased",()=>{
+ for(const [year,end,blocker,other] of [
+  [2025,"2025-12-31","RTE_2025_METHOD_REVIEW_REQUIRED","HISTORICAL_ELECTRICITY_PROXY"],
+  [2026,"2026-10-31","HISTORICAL_ELECTRICITY_PROXY","RTE_2025_METHOD_REVIEW_REQUIRED"]
+ ]){
+  const x={...launchExample(),year,start:`${year}-01-01`,end};
+  const e=evaluateLaunch(calculate(x));
+  assert.ok(e.releaseBlockers.includes(blocker));
+  assert.ok(!e.releaseBlockers.includes(other));
+  assert.equal(e.canPurchase,false);
+ }
+});
 test("launch scope contains only explicitly selected ordinary candidate kinds",()=>{assert.equal(LAUNCH_SOURCE_CANDIDATES.join(","),"electricity,gas_pcs,gas_pci,diesel_b7,petrol_e10,fuel_oil_pci");});
 const {recalculateOnServer,prepareDeclarationOrder,MAX_ASSESSMENT_BYTES}=load("server-calculation.ts");
 test("server recalculates raw activity without trusting browser totals",()=>{const r=recalculateOnServer(JSON.stringify(launchExample()));close(r.calculation.report.total.value,4.0908);assert.equal(r.eligibility.canPurchase,false);assert.equal(r.calculation.saleEligible,false);});
@@ -110,7 +147,7 @@ test("server sanitizes validation errors and rejects contradictory declarations"
 test("order preparation always fails closed, including compatible data and zero",()=>{for(const x of [launchExample(),add({...base(),geography:REVIEW_GEOGRAPHY},"electricity",0)])assert.throws(()=>prepareDeclarationOrder(JSON.stringify(x)),/ISSUANCE_DISABLED/);});
 test("server independently recalculates changed consumption and preserves incomplete coverage",()=>{const x=launchExample();x.activities[0].quantity=24000;const r=recalculateOnServer(JSON.stringify(x));close(r.calculation.report.scope2.value,.9456);x.sources.refrigerants="unknown";const p=recalculateOnServer(JSON.stringify(x));assert.equal(p.calculation.report.total.value,null);assert.ok(p.eligibility.dataBlockers.includes("MISSING_REQUIRED_TOTAL"));});
 const {createReviewSnapshot,readReviewSnapshot,replayReviewArithmetic,MAX_SNAPSHOT_BYTES}=load("snapshot.ts");
-test("snapshot freezes assessment, factors, policy and results from server only",()=>{const {body,sha256}=createReviewSnapshot(JSON.stringify(launchExample()));const s=readReviewSnapshot(body,sha256);assert.equal(s.format,"CS-B3-REVIEW-SNAPSHOT-1");assert.equal(s.purpose,"review_only");assert.equal(s.record.calculation.lines[0].factor.value,.0394);assert.equal(s.record.calculation.lines[0].factor.id,"43273");assert.equal(s.record.calculation.methodology,"CS-ENERGY-1.8.0-REVIEW");assert.equal(s.record.eligibility.canPurchase,false);close(s.record.calculation.report.total.value,4.0908);assert.ok(Date.parse(s.calculatedAt)>0);});
+test("snapshot freezes assessment, factors, policy and results from server only",()=>{const {body,sha256}=createReviewSnapshot(JSON.stringify(launchExample()));const s=readReviewSnapshot(body,sha256);assert.equal(s.format,"CS-B3-REVIEW-SNAPSHOT-1");assert.equal(s.purpose,"review_only");assert.equal(s.record.calculation.lines[0].factor.value,.0394);assert.equal(s.record.calculation.lines[0].factor.id,"43273");assert.equal(s.record.calculation.methodology,"CS-ENERGY-1.9.0-REVIEW");assert.equal(s.record.eligibility.canPurchase,false);close(s.record.calculation.report.total.value,4.0908);assert.ok(Date.parse(s.calculatedAt)>0);});
 test("archived arithmetic unaffected by a changed current factor registry",()=>{const snapshot=createReviewSnapshot(JSON.stringify(launchExample()));const old=FACTORS.electricity.value;try{FACTORS.electricity.value=.99;const newResult=calculate(launchExample());close(newResult.report.scope2.value,11.88);const r=replayReviewArithmetic(snapshot.body,snapshot.sha256);close(r.replay.scope2LocationT,.4728);close(r.replay.totalT,4.0908);close(r.replay.energyMwh,30);}finally{FACTORS.electricity.value=old;}});
 test("snapshot rejects altered amount, identity, factor and eligibility with trusted hash",()=>{const {body,sha256}=createReviewSnapshot(JSON.stringify(launchExample()));for(const [a,b] of [["4.0908","0.0908"],["Entreprise fictive","Autre entreprise"],["0.0394","0.9999"],['"canPurchase":false','"canPurchase":true']]){assert.ok(body.includes(a));assert.throws(()=>readReviewSnapshot(body.replace(a,b),sha256),/SNAPSHOT_INTEGRITY_FAILURE/);}});
 test("snapshot refuses malformed digest, oversized body and client-supplied result",()=>{const s=createReviewSnapshot(JSON.stringify(launchExample()));assert.throws(()=>readReviewSnapshot(s.body,"bad"),/INVALID_SNAPSHOT/);assert.throws(()=>readReviewSnapshot("x".repeat(MAX_SNAPSHOT_BYTES+1),s.sha256),/INVALID_SNAPSHOT/);const x=launchExample();x.report={total:0};assert.throws(()=>createReviewSnapshot(JSON.stringify(x)),/INVALID_ASSESSMENT/);});
