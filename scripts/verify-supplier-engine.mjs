@@ -165,8 +165,8 @@ try {
   const parseCsv = (csv) => csv.replace(/^\uFEFF/, "").trim().split("\r\n").map((line) => line.split(";"));
   const completeRows = parseCsv(completeCsv);
   const partialRows = parseCsv(partialCsv);
-  assert.equal(completeRows[0].length, 17);
-  assert.equal(completeRows[1].length, 17);
+  assert.equal(completeRows[0].length, 25);
+  assert.ok([...completeRows,...partialRows].every(row=>row.length===25));
   assert.equal(completeRows[1][9], "10", "Full energy total is available when all sources are covered");
   assert.equal(completeRows[1][10], "4");
   assert.equal(completeRows[1][11], "6");
@@ -178,6 +178,34 @@ try {
   assert.ok(!completeCsv.includes("Facture électricité de test"), "No entered evidence in exported file");
   assert.ok(completeCsv.includes("RTE_2025_METHOD_REVIEW_REQUIRED"));
   assert.ok(completeCsv.includes("SIMULATION_NON_CERTIFIEE"), "Simulation must be unmistakable");
+  // Reproduce the actual user CSV: 12,000 kWh, no renewable split,
+  // confirmed absence of other sources, 2025 RTE review factor.
+  const userExample=base();
+  userExample.activities[0].quantity=12000;
+  delete userExample.activities[0].renewableEnergyKwh;
+  const userCalculation=calculate(userExample);
+  const indicator=(rows,key)=>rows.find(row=>row[0]==="indicateur_b3"&&row[19]===key);
+  const userRows=parseCsv(simulationCsv(userCalculation));
+  assert.equal(userRows[1][7],"0.24");
+  assert.equal(userRows[1][9],"12");
+  assert.equal(userRows[1][17],"2025-01-01");
+  assert.equal(userRows[1][18],"2025-12-31");
+  assert.equal(userRows.filter(row=>row[0]==="indicateur_b3").length,14);
+  for(const [key,value] of [["scope1","0"],["scope2","0.24"],["energy","12"],["electricityTotal","12"],["fuelsTotal","0"],["thermalTotal","0"],["energyRenewable",""],["electricityRenewable",""],["electricityNonRenewable",""]]){
+   assert.equal(indicator(userRows,key)[20],value,key);
+   assert.equal(indicator(userRows,key)[21],value===""?"non_disponible":"declare");
+  }
+  assert.equal(indicator(userRows,"scope1")[24],"non_disponible");
+  assert.equal(indicator(partialRows,"scope1")[20],"");
+  assert.equal(indicator(partialRows,"fuelsTotal")[20],"");
+  assert.equal(indicator(partialRows,"electricityTotal")[20],"10");
+  const priorRows=parseCsv(simulationCsv(calculate({...userExample,previous:{state:"provided",values:{energy:14,scope1:0,scope2:0.4},comparable:{energy:true,scope1:true,scope2:false},firstMetrics:["electricityTotal"]}})));
+  assert.equal(indicator(priorRows,"scope1")[23],"0");
+  assert.equal(indicator(priorRows,"scope1")[24],"comparable");
+  assert.equal(indicator(priorRows,"scope2")[24],"comparabilite_non_etablie");
+  assert.equal(indicator(priorRows,"electricityTotal")[24],"premiere_publication");
+  assert.equal(indicator(priorRows,"energy")[22],"2024");
+  assert.equal(indicator(parseCsv(simulationCsv(calculate({...userExample,previous:{state:"first"}}))),"energy")[24],"premiere_publication");
   console.log("Supplier CSV tests passed: energy completeness, renewable split, partial totals and data minimisation.");
 
   console.log("Supplier engine tests passed: historical factors, scopes 1/2, energy, missing sources, refrigerant, 2026 and invalid inputs.");
