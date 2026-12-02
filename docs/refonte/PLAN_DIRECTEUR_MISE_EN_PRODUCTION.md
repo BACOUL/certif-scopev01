@@ -1,6 +1,30 @@
 # Certif-Scope — plan directeur de mise en production
 Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deuxième vente organique de l'attestation à 89 €.
 
+## Correction de trajectoire obligatoire — 2 décembre 2026
+
+Le propriétaire rappelle que commande, paiement, crédits et délivrance fonctionnaient déjà. Cette directive précise et prévaut sur les travaux parallèles de l'étape 6 : **adapter le tunnel historique, ne pas le reconstruire**. Une seule offre, un seul parcours et aucun service supplémentaire sans nécessité démontrée.
+
+### Audit comparatif vérifiable
+Comparaison des blobs Git entre [référence historique](https://github.com/BACOUL/certif-scopev01/tree/71e6cd87a8c04041ff58be4db99a6fa49cb8c40a) et [candidat avant correction](https://github.com/BACOUL/certif-scopev01/tree/8aaf43f1e1bd5eda0a229070944f9bc93efbd4be) :
+- Identiques : `src/app/api/checkout/route.ts`, `src/app/api/checkout-pack/route.ts`, `src/app/api/stripe/webhook/route.ts`, `src/app/api/attestation/issue/route.ts`, `src/app/api/check-key/route.ts`, `src/app/api/redeem-key/route.ts`, `src/app/api/key/consume/route.ts`, `src/lib/key-download.ts`, `src/lib/attestation-pdf-template.ts`, `src/app/[locale]/success/page.tsx`. La comparaison statique ne prouve pas une recette live. Le chemin FR success n'a pas pu être lu directement ; résoudre via le routage existant avant modification.
+- Le formulaire historique `src/app/fr/generate/AssessmentForm.tsx` utilisait déjà identification, validation, contrôle de clé, paiement ou crédit, redirection et récapitulatif. La page FR actuelle monte `SupplierPreviewForm` pour le calcul physique gratuit. Réutiliser les contrôles d'identité/commande et la logique de parcours utiles du formulaire historique, sans réintroduire ses dépenses ni son calcul client comme vérité serveur.
+- `checkout` accepte actuellement `totalCO2e` du navigateur : ne pas transmettre aveuglément le nouveau total à ce contrat. Ajouter le branchement versionné B3 au point d'entrée historique, recalculer/valider côté serveur et lier au dossier immuable avant paiement. Réutiliser catalogue, prix et redirections Stripe. Métadonnées Stripe minimales pour B3, sans copier toutes les consommations.
+- Le webhook existant traite les packs et l'attestation, appelle l'émission PDF et envoie par Resend. Conserver cette orchestration, ajouter la branche de délivrance B3 au même flux et préserver les anciennes sessions/documents. Tester paiement réel en mode sandbox, prix/devise/produit, livraison et idempotence ; aucun paiement live.
+- Le système historique de crédits utilise KV (lecture puis écriture) : préserver les droits et vérifier concurrence et rejeu avant toute bascule ; ne pas supposer atomicité. Ne pas imposer une migration générale sans nécessité et preuve. Réutiliser le parcours de téléchargement, le rendu PDF approuvé V2 et la vérification simple par QR/empreinte, avec registre minimal si nécessaire. Pas de nouvelle signature asymétrique B3.
+- Les modules et SQL de revue parallèles restent des prototypes de référence/tests, pas une deuxième infrastructure à déployer ; réutiliser seulement les mécanismes indispensables après analyse. Ne pas supprimer l'historique ou casser les tests existants à l'aveugle.
+
+### Action effectuée
+Suppression du récapitulatif de commande local redondant introduit le 2 décembre : restauration du composant diagnostic et de son test navigateur au contenu validé du SHA 4109fc292d4012d89153f6acd883eb290b34f901 (commits 25f883aae9ed65881fafd7c2344a792306c8a6b2 et 25fbe155fe885062985c0c9394b0289329f94012). Tests à confirmer sur le nouveau SHA ; quatre workflows avaient réussi au SHA de référence. Bouton de commande toujours fermé.
+
+### Prochain lot, sans repartir de zéro
+1. Identifier les dépendances exactes du parcours historique FR, réutiliser sa saisie d'identité/commande après le diagnostic sans ressaisie.
+2. Adapter les points d'entrée existants par version de produit, avec calcul serveur, snapshot minimal et contrôles de paiement ; conserver les branches historiques.
+3. Raccorder le PDF V2 et le QR simple à la délivrance existante, tester achat unique et crédit avec données fictives.
+4. Terminer facteurs, langues et mentions, puis recette de la chaîne entière en preview isolée. Aucun déploiement commercial, migration réelle ni activation Stripe avant validation explicite.
+
+Étapes 4 et 5 : techniquement testées au SHA de référence. Étape 6 : ouverte, audit effectué et doublon retiré ; aucun nouveau tunnel commercial opérationnel. Étape 3 facteurs et revue juridique restent bloquantes. La production n'a pas été modifiée.
+
 ## Décision de reprise prioritaire — 30 novembre 2026 (propriétaire)
 
 **Cette décision est la feuille de route active et prévaut sur les anciens ordres de travail, formulations commerciales et prototypes contradictoires.** Le site historique est opérationnel et a déjà réalisé des ventes. Il faut l'adapter, pas le reconstruire. Le propriétaire a rejeté le questionnaire et les résultats de la prévisualisation précédente : ne pas considérer ces lots comme validés.
