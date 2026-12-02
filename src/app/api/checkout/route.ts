@@ -11,6 +11,8 @@ import { isEuLocale, type EuLocale } from "@/lib/eu-locales-core";
 
 import { CarbonRequestError, MAX_ASSESSMENT_BYTES, recalculateOnServer } from "@/lib/carbon/server-calculation";
 
+import { isLocalReviewCheckoutRequest, localReviewCheckoutEnabled, LOCAL_REVIEW_IDENTITY } from "@/lib/local-review-checkout";
+
 export const runtime = "nodejs";
 
 // Keep the existing checkout URL. Versioned B3 requests are deliberately
@@ -78,12 +80,36 @@ function generatePath(locale: EuLocale): string {
 }
 
 export async function POST(req: Request) {
+  const localCheckout = localReviewCheckoutEnabled();
+  if (localCheckout && !isLocalReviewCheckoutRequest(req)) {
+    return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 403});
+  }
   try {
     const raw = await readCheckoutBody(req);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
     }
     const body = raw as Record<string, unknown>;
+    if (localCheckout) {
+      if (body.productVersion !== "b3-v2" || Object.keys(body).some(key => key !== "productVersion" && key !== "assessment") || !body.assessment || typeof body.assessment !== "object" || Array.isArray(body.assessment)) {
+        return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 400});
+      }
+      const {calculation, eligibility} = recalculateOnServer(JSON.stringify(body.assessment));
+      const a = calculation.assessment;
+      if (a.locale !== "fr" || Object.entries(LOCAL_REVIEW_IDENTITY).some(([key, value]) => a[key as keyof typeof LOCAL_REVIEW_IDENTITY] !== value)) {
+        return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 400});
+      }
+      if (eligibility.dataStatus !== "launch_candidate") {
+        return NextResponse.json({error: "B3_DATA_INCOMPLETE"}, {status: 422});
+      }
+      return NextResponse.json({
+        mode: "local_review",
+        amountCents: 8900,
+        year: a.year,
+        scope2T: calculation.report.scope2.value,
+        energyMwh: calculation.report.energy.value,
+      }, {headers: {"Cache-Control": "no-store"}});
+    }
     if (Object.prototype.hasOwnProperty.call(body, "productVersion")) {
       if (body.productVersion !== "b3-v2") {
         return NextResponse.json({ error: "UNSUPPORTED_PRODUCT_VERSION" }, { status: 400 });

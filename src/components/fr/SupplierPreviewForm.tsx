@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LOCAL_REVIEW_IDENTITY, localReviewCheckoutEnabled } from "@/lib/local-review-checkout";
 import { calculate, type Calculation } from "@/lib/carbon/calculate";
 import { simulationCsv, currentB3Metrics, b3Comparison } from "@/lib/b3-preview-reporting";
 import { assessmentSchema } from "@/lib/carbon/schema";
@@ -162,6 +163,10 @@ export default function SupplierPreviewForm() {
   const [confirmed, setConfirmed] = useState(false);
   const [result, setResult] = useState<Calculation | null>(null);
   const [error, setError] = useState("");
+  const [checkoutChecking, setCheckoutChecking] = useState(false);
+  const [checkoutNote, setCheckoutNote] = useState("");
+  const localCheckout = localReviewCheckoutEnabled();
+
   const multipleReadings=(line:InputLine)=>lines.filter(other=>category(other.kind)===category(line.kind)).length>1;
   const duplicateEvidence=(line:InputLine)=>line.evidence.trim()!==""&&lines.some(other=>other.id!==line.id&&category(other.kind)===category(line.kind)&&other.evidence.trim().toLowerCase()===line.evidence.trim().toLowerCase());
   const focusProblem=()=>requestAnimationFrame(()=>{const field=document.querySelector<HTMLElement>("#simulation-fournisseur [aria-invalid=true], #simulation-fournisseur [data-problem=true]");if(field){const details=field.closest("details");if(details)details.open=true;field.focus();field.scrollIntoView({block:"center"});}});
@@ -255,6 +260,7 @@ export default function SupplierPreviewForm() {
         const issue = validation.error.issues[0];
         throw new Error(issue.message);
       }
+      setCheckoutNote("");
       setResult(calculate(validation.data));
       setStep(3);
     } catch (reason) {
@@ -279,6 +285,34 @@ export default function SupplierPreviewForm() {
         declarant: profile.declarant.trim(),
       }).success;
   })();
+  async function checkLocalCheckout() {
+    if (!localCheckout || !result || eligibility?.dataStatus !== "launch_candidate" || checkoutChecking) return;
+    setCheckoutChecking(true);
+    setCheckoutNote("");
+    try {
+      const {simulationOnly: _simulationOnly, ...computed} = result.assessment;
+      const assessment = {
+        ...computed,
+        ...LOCAL_REVIEW_IDENTITY,
+        boundary: "Périmètre fictif de recette",
+        activities: computed.activities.map((line, i) => ({...line, id: "fixture-" + i, evidence: "Justificatif fictif " + i})),
+      };
+      const response = await fetch("/api/checkout/", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({productVersion: "b3-v2", assessment}),
+      });
+      const test = await response.json();
+      if (!response.ok || test.mode !== "local_review" || test.amountCents !== 8900 || test.year !== computed.year
+        || test.scope2T !== result.report.scope2.value || test.energyMwh !== result.report.energy.value) throw Error("LOCAL_CHECKOUT_REJECTED");
+      setCheckoutNote("Commande fictive vérifiée : 89 € (aucun débit). Le serveur a retrouvé les valeurs du diagnostic.");
+    } catch {
+      setCheckoutNote("La commande fictive n’a pas pu être vérifiée. Aucun paiement lancé.");
+    } finally {
+      setCheckoutChecking(false);
+    }
+  }
+
   const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
   const sourceControl=(key:Category)=>(
     <label key={key} className={labelClass+" grid items-center gap-2 sm:grid-cols-[1fr_1fr]"}>
@@ -754,7 +788,12 @@ export default function SupplierPreviewForm() {
                   <p className="text-xs text-[#475569]" data-order-identity-status aria-live="polite">{orderIdentityValid?"Informations renseignées au format attendu.":"Renseignez le nom, les 9 chiffres du SIREN et le déclarant."} Aucune donnée envoyée au serveur ; le SIREN n’est pas vérifié auprès d’un registre.</p>
                 </fieldset>
               )}
-              <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon bilan — prochainement</button>
+              {localCheckout ? <>
+                <button type="button" data-local-checkout onClick={checkLocalCheckout} disabled={checkoutChecking || eligibility?.dataStatus !== "launch_candidate"} className="mt-4 w-full rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">
+                  {checkoutChecking ? "Vérification en cours…" : "Tester la commande (sans paiement)"}
+                </button>
+                <p className="mt-2 text-sm" role="status" data-local-checkout-status>{checkoutNote}</p>
+              </> : <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon bilan — prochainement</button>}
               <p className="mt-2 text-xs text-[#475569]">Version de travail : commande non ouverte, aucun paiement ni crédit consommé.</p>
             </div>
           </div>

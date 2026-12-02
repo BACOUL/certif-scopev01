@@ -1,14 +1,15 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),puppeteer=require("puppeteer-core");
 const origin="http://127.0.0.1:3100", root="#simulation-fournisseur";
+const localCheckout=process.env.CS_TEST_LOCAL_CHECKOUT==="1";
 const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await puppeteer.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
  try{
  for(const width of [390,1280]){
   const page=await browser.newPage();await page.setViewport({width,height:900});
-  const errors=[],api=[];page.on("pageerror",e=>errors.push(e.message));
+  const errors=[],api=[],checkoutRequests=[];page.on("pageerror",e=>errors.push(e.message));
   await page.setRequestInterception(true);
-  page.on("request",async q=>{try{const u=new URL(q.url());if(u.origin===origin&&(!["GET","HEAD"].includes(q.method())||u.pathname.startsWith("/api/")))api.push(q.method()+" "+u.pathname);if(["data:","blob:"].includes(u.protocol)||(u.origin===origin&&["GET","HEAD"].includes(q.method())&&!u.pathname.startsWith("/api/")))await q.continue();else await q.abort();}catch{}});
+  page.on("request",async q=>{try{const u=new URL(q.url());if(localCheckout&&u.origin===origin&&q.method()==="POST"&&u.pathname==="/api/checkout/"){checkoutRequests.push(q.postData());await q.continue();return;}if(u.origin===origin&&(!["GET","HEAD"].includes(q.method())||u.pathname.startsWith("/api/")))api.push(q.method()+" "+u.pathname);if(["data:","blob:"].includes(u.protocol)||(u.origin===origin&&["GET","HEAD"].includes(q.method())&&!u.pathname.startsWith("/api/")))await q.continue();else await q.abort();}catch{}});
   const res=await page.goto(origin+"/fr/generate/",{waitUntil:"networkidle2"});assert.equal(res.status(),200);
   const step=async n=>{await page.waitForFunction((root,n)=>document.querySelector(root+" [aria-current=step]")?.textContent?.trim().startsWith(n+"."),{},root,n);};
   const click=async text=>{const found=await page.evaluate((root,text)=>{const b=[...document.querySelectorAll(root+" button")].find(b=>b.textContent.trim()===text&&b.getClientRects().length);if(!b)return false;b.click();return true;},root,text);assert.ok(found,"Missing button "+text);};
@@ -47,7 +48,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.equal(await page.$eval(root+" [data-source=gas]",el=>el.value),"unknown");
   assert.equal(await page.$eval(root+" [data-source=processes]",el=>el.value),"not_applicable");
   assert.equal(await page.$eval(root+" [data-source-card=electricity] [data-quantity]",el=>el.value),"12000");
-  assert.equal(await page.$(root+" [data-quantity]").then(els=>els.length),1);
+  assert.equal(await page.$$(root+" [data-quantity]").then(els=>els.length),1);
   assert.equal(await page.$(root+" [data-renewable-percent]"),null);
   await page.select(root+" [data-source-card=electricity] [data-quality]","invoice");
   const pct=root+" [data-source-card=electricity] [data-renewable-percent]";
@@ -113,7 +114,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.match(comparison,/2023 : 27 · 2024 : 12/);
   assert.match(comparison,/2023 : 0 · 2024 : 0/);
 
-  assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon bilan")) ,root));
+  if(!localCheckout)assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon bilan")) ,root));
   await page.waitForSelector(root+" [data-order-identity]",{visible:true});
   assert.equal(await page.$eval(root+" [data-order-company]",el=>el.value),width===1280?"Entreprise fictive":"");
   assert.match(await page.$eval(root+" [data-order-identity-status]",el=>el.innerText),/Renseignez le nom/);
@@ -124,7 +125,21 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await fill(root+" [data-order-siren]","9");
   await page.waitForFunction(root=>document.querySelector(root+" [data-order-identity-status]")?.innerText.includes("Informations renseignées au format attendu"),{},root);
   assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),/0,42 tCO₂e/);
-  assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon bilan")),root));
+  if(!localCheckout)assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon bilan")),root));
+  if(localCheckout){
+   await page.click(root+" [data-local-checkout]");
+   await page.waitForFunction(root=>document.querySelector(root+" [data-local-checkout-status]")?.innerText.includes("Commande fictive vérifiée"),{},root);
+   const request=JSON.parse(checkoutRequests[0]);
+   assert.equal(checkoutRequests.length,1);
+   assert.equal(request.assessment.identifier,"000000000");
+   assert.equal(request.assessment.activities[0].quantity,12000);
+   assert.equal(Object.keys(request).sort().join(","),"assessment,productVersion");
+   for(const headers of [{},{origin:"https://example.invalid"}]){
+    const rejected=await fetch(origin+"/api/checkout/",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(request)});
+    assert.equal(rejected.status,403);
+   }
+   console.log("PASS local checkout",width,"browser → existing API → server recalculation, no Stripe");
+  }
   assert.deepEqual(api,[]);
   assert.match(text,/0,42 tCO₂e/);assert.match(text,/Part renouvelable : 3,6 MWh/);assert.match(text,/Répartition des émissions déclarées/);assert.match(text,/Commande indisponible/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -168,6 +183,10 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.doesNotMatch(await page.$eval(root,el=>el.innerText),/référence historique de 2023/);
   assert.match(await page.$eval(root,el=>el.innerText),/Sous-total des données renseignées — incomplet/);
   assert.equal(await page.$(root+" [data-order-identity]"),null);
+  if(localCheckout){
+   assert.equal(await page.$eval(root+" [data-local-checkout]",button=>button.disabled),true);
+   assert.equal(checkoutRequests.length,1);
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(api,[]);
   await page.screenshot({path:out+"/"+width+"-2025-partial.png",fullPage:true});
   console.log("PASS",width,"three steps, conditional sources, unknown preserved, back navigation, complete/partial results, no API; automated elapsed ms",Date.now()-start,"(not a human duration test)");

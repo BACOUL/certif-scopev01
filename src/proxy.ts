@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isEuLocale } from "@/lib/eu-locales-core";
+import { isLocalReviewCheckoutRequest } from "@/lib/local-review-checkout";
 
 /**
  * Display-only safeguard for the original Certif-Scope website on Vercel Preview\n * and the isolated review project. This draft branch denies writes on EVERY target.
@@ -17,7 +18,8 @@ export function proxy(request: NextRequest) {
   const isPrivateFlow = /\/(?:success|erfolg)(?:\/|$)/i.test(path);
   const isReadOnlyMethod = request.method === "GET" || request.method === "HEAD";
 
-  if (isApi || isPrivateFlow || !isReadOnlyMethod) {
+  const localCheckout = (path === "/api/checkout" || path === "/api/checkout/") && isLocalReviewCheckoutRequest(request);
+  if (!localCheckout && (isApi || isPrivateFlow || !isReadOnlyMethod)) {
     return new NextResponse("Preview de consultation uniquement : paiement, API et donnees clients desactives.", {
       status: 403,
       headers: {

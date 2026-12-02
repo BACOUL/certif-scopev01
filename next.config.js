@@ -23,9 +23,14 @@ const nextConfig = {
   // All API endpoints, including GET-based Stripe pack checkout, must be unreachable.
   // Remove only as part of a separately approved and tested production release.
   async rewrites() {
+    // All hosted builds keep the full rewrite lock. The explicitly enabled
+    // loopback development run still enforces the request guard in proxy.ts.
+    const localCheckout = process.env.NODE_ENV === "development"
+      && process.env.NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT === "1"
+      && !process.env.VERCEL && !process.env.VERCEL_ENV;
     return {
       beforeFiles: [
-        { source: "/api/:path*", destination: "/review-blocked" },
+        { source: localCheckout ? "/api/:path((?!checkout/?$).*)" : "/api/:path*", destination: "/review-blocked" },
         { source: "/success", destination: "/review-blocked" },
         { source: "/:locale/success", destination: "/review-blocked" },
         { source: "/:locale/erfolg", destination: "/review-blocked" },
