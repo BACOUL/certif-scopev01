@@ -9,7 +9,53 @@ import {
 } from "@/lib/site-locales";
 import { isEuLocale, type EuLocale } from "@/lib/eu-locales-core";
 
+import { CarbonRequestError, MAX_ASSESSMENT_BYTES, recalculateOnServer } from "@/lib/carbon/server-calculation";
+
 export const runtime = "nodejs";
+
+// Keep the existing checkout URL. Versioned B3 requests are deliberately
+// blocked before any Stripe call, while the legacy payload stays compatible.
+const MAX_CHECKOUT_BYTES = MAX_ASSESSMENT_BYTES + 1024;
+async function readCheckoutBody(req: Request): Promise<unknown> {
+  const reader = req.body?.getReader();
+  if (!reader) throw new CarbonRequestError("INVALID_BODY");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_CHECKOUT_BYTES) {
+        await reader.cancel();
+        throw new CarbonRequestError("BODY_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
+    catch { throw new CarbonRequestError("INVALID_BODY"); }
+  } finally { reader.releaseLock(); }
+}
+
+function reviewB3Checkout(body: Record<string, unknown>) {
+  if (Object.keys(body).some(key => key !== "productVersion" && key !== "assessment") ||
+      !body.assessment || typeof body.assessment !== "object" || Array.isArray(body.assessment)) {
+    return NextResponse.json({ error: "INVALID_B3_REQUEST" }, { status: 400 });
+  }
+  const { calculation, eligibility } = recalculateOnServer(JSON.stringify(body.assessment));
+  if (calculation.assessment.locale !== "fr" || !/^\\d{9}$/.test(calculation.assessment.identifier)) {
+    return NextResponse.json({ error: "INVALID_B3_IDENTITY" }, { status: 400 });
+  }
+  if (eligibility.dataStatus !== "launch_candidate") {
+    return NextResponse.json({ error: "B3_DATA_INCOMPLETE" }, { status: 422 });
+  }
+  // Release approval and durable order binding are not yet available.
+  // Never create a legacy Stripe session for a B3 request.
+  return NextResponse.json({ error: "ISSUANCE_DISABLED" }, { status: 503 });
+}
 
 let stripeClient: Stripe | null = null;
 function getStripeClient() {
@@ -33,6 +79,17 @@ function generatePath(locale: EuLocale): string {
 
 export async function POST(req: Request) {
   try {
+    const raw = await readCheckoutBody(req);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
+    }
+    const body = raw as Record<string, unknown>;
+    if (Object.prototype.hasOwnProperty.call(body, "productVersion")) {
+      if (body.productVersion !== "b3-v2") {
+        return NextResponse.json({ error: "UNSUPPORTED_PRODUCT_VERSION" }, { status: 400 });
+      }
+      return reviewB3Checkout(body);
+    }
     const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID;
     const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
     if (!STRIPE_PRICE_ID) {
@@ -47,7 +104,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "MISSING_STRIPE_SECRET_KEY" }, { status: 500 });
     }
 
-    const body = await req.json();
     const {
       companyName,
       companySector,
@@ -118,6 +174,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ url: session.url });
   } catch (err) {
+    if (err instanceof CarbonRequestError) {
+      return NextResponse.json({ error: err.code }, { status: err.code === "BODY_TOO_LARGE" ? 413 : 400 });
+    }
     console.error("STRIPE_CHECKOUT_ERROR", err);
     return NextResponse.json({ error: "STRIPE_CHECKOUT_FAILED" }, { status: 500 });
   }
