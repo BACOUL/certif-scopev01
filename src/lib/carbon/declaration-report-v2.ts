@@ -5,7 +5,7 @@ import { LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
 // Geometry transcribed from the owner-approved 4-page A4 PDF (39pt margins).
 // Review only: no commercial issuance, signing, persistence or network calls.
 export const REPORT_TEMPLATE_V2 = "CS-B3-REPORT-FR-2";
-import { validatePrior, type Prior, type Metric } from "./prior";
+import { validatePrior, currentB3Metrics, b3Comparison, type Prior, type Metric } from "./prior";
 export type ReportV2Context = {kind:"specimen"|"review"|"test"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
 const E=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const N=(v:number|null|undefined,d=3)=>v==null?"Non disponible":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
@@ -97,13 +97,7 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  paragraph(detailsY,dense?42:51,details,"small")+
  paragraph(dense?detailsY+42:667,dense?26:35,"² Incertitudes des lignes sources, non une marge d’erreur globale. CO₂ biogénique séparé : "+N(c.biogenicCO2T)+" tCO₂. Méthode "+c.methodology+".","tiny muted")+
  heading(dense?detailsY+69:712,6,"Références méthodologiques")+paragraph(dense?detailsY+92:737,43,"UE 2026/1560, annexe I, B3 (§§ 32–33) ; GHG Protocol Corporate Standard (2004) et Scope 2 Guidance ; data.ademe.fr/datasets/base-carboner. Références de méthode, sans revendication de conformité intégrale.","small");
- const current:Record<Metric,number|null>={
-  energy:r.energy.value,scope1:r.scope1.value,scope2:r.scope2.value,
-  electricityRenewable:s.electricity.complete?s.electricity.renewableMwh:null,electricityNonRenewable:s.electricity.complete?s.electricity.nonRenewableMwh:null,electricityTotal:s.electricity.totalComplete?s.electricity.totalMwh:null,
-  fuelsRenewable:s.fuels.complete?s.fuels.renewableMwh:null,fuelsNonRenewable:s.fuels.complete?s.fuels.nonRenewableMwh:null,fuelsTotal:s.fuels.totalComplete?s.fuels.totalMwh:null,
-  thermalRenewable:s.thermal.complete?s.thermal.renewableMwh:null,thermalNonRenewable:s.thermal.complete?s.thermal.nonRenewableMwh:null,thermalTotal:s.thermal.totalComplete?s.thermal.totalMwh:null,
-  energyRenewable:r.energy.value!==null&&s.total.complete?s.total.renewableMwh:null,energyNonRenewable:r.energy.value!==null&&s.total.complete?s.total.nonRenewableMwh:null
- };
+ const current=currentB3Metrics(c);
  const comparisonRows=previous.state==="provided"?([
   ["Électricité (MWh)",["electricityRenewable","electricityNonRenewable","electricityTotal"]],
   ["Combustibles (MWh)",["fuelsRenewable","fuelsNonRenewable","fuelsTotal"]],
@@ -112,8 +106,8 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
   ["Scope 1 (tCO₂e)",["scope1"]],
   ["Scope 2 (tCO₂e)",["scope2"]]
  ] as [string,Metric[]][]).map(([label,keys])=>[label,keys.map(k=>current[k]===null?"N/D":N(current[k])).join(" / "),keys.map(k=>{
-  if(previous.firstMetrics?.includes(k))return "1re";
-  const v=previous.values[k];return v===undefined?"N/D":N(v)+(previous.comparable[k]===true&&current[k]!==null?"":"*");
+  const item=b3Comparison(previous,k,current[k]);
+  return item.status==="premiere_publication"?"1re":item.value==null?"N/D":N(item.value)+(item.status==="comparable"?"":"*");
  }).join(" / ")]):[];
  const comp=previous.state==="first"?note(242,70,"Première publication — année de référence","Indicateurs publiés pour la première fois"+(demo?" dans ce scénario":"")+" (§ 14). Aucun N-1 fourni ; aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):previous.state==="unavailable"?note(242,70,"Historique non fourni","L’antériorité n’est pas établie ou les données précédentes ne sont pas disponibles. Aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats."):table(242,["Indicateur","N","N−1"],comparisonRows,[160,177,CW-337],20)+paragraph(397,25,"Énergie : renouvelable / non renouvelable / total. N/D : non disponible ; 1re : première publication ; * : comparabilité non établie.","tiny muted");
  const detailed=previous.state==="provided";
