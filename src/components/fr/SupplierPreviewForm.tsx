@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { calculate, type Calculation } from "@/lib/carbon/calculate";
-import { simulationCsv } from "@/lib/carbon/export";
+import { simulationCsv, currentB3Metrics, b3Comparison } from "@/lib/b3-preview-reporting";
 import { assessmentSchema } from "@/lib/carbon/schema";
-import { priorMetrics, isPrior, currentB3Metrics, b3Comparison, type Metric, type Prior } from "@/lib/carbon/prior";
+import { priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
 import { evaluateLaunch } from "@/lib/carbon/eligibility";
 import { reportingYears, reportingToday, reportingPeriod, REVIEW_GEOGRAPHY } from "@/lib/carbon/period";
 import {
