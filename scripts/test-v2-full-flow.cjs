@@ -33,6 +33,11 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"cs-flow-"));let browser;
  try{
   const fixture={locale:"fr",company:"ATELIER HORIZON — Société fictive",identifier:"TEST-ONLY",country:"FR",geography:REVIEW_GEOGRAPHY,year:2023,previous:{state:"provided",values:{energy:27,scope1:0,scope2:0.6,electricityTotal:11,fuelsTotal:16},comparable:{energy:true,scope1:true,scope2:false,electricityTotal:true,fuelsTotal:true}},start:"2023-01-01",end:"2023-12-31",boundary:"Un site administratif",declarant:"Responsable fictif",confirmed:true,exclusions:"",sources:Object.fromEntries(CATEGORIES.map(k=>[k,k==="electricity"||k==="gas"?"known":"not_applicable"])),activities:[{id:"e",kind:"electricity",quantity:12000,unit:"kWh",renewableEnergyKwh:8000,quality:"invoice",evidence:"FACTURE-FICTIVE-E"},{id:"g",kind:"gas_pci",quantity:18000,unit:"kWh PCI",renewableEnergyKwh:0,quality:"invoice",evidence:"FACTURE-FICTIVE-G"}]};
+  const use2025=process.env.CS_TEST_2025==="1";
+  if(use2025){
+   // Same values as the user's 2025 CSV, with synthetic company and confirmed absence of other sources.
+   Object.assign(fixture,{year:2025,start:"2025-01-01",end:"2025-12-31",sources:Object.fromEntries(CATEGORIES.map(k=>[k,k==="electricity"?"known":"not_applicable"])),activities:[{id:"e",kind:"electricity",quantity:12000,unit:"kWh",quality:"invoice",evidence:"FACTURE-FICTIVE-E"}]});
+  }
   await assert.rejects(prepareFictionalReviewOrder(query,JSON.stringify({...fixture,previous:{state:"provided",values:{energy:1,energyRenewable:2},comparable:{}}})));
   const order=await prepareFictionalReviewOrder(query,JSON.stringify(fixture));
   const store=postgresReviewCheckoutStore(query),sid="cs_test_"+order.id,meta={product:"certif-scope-v2",orderId:order.id,sku:"single"};
@@ -60,6 +65,11 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
      assert.equal(await page.$$eval("section.page",els=>els.length),4);
      const comparison=await page.$eval(".page-4",el=>el.innerText);
      assert.match(comparison,/27,000/);assert.match(comparison,/0,600\*/);assert.match(comparison,/11,000/);assert.match(comparison,/16,000/);
+     if(use2025){
+      const report=await page.$eval("body",el=>el.innerText);
+      assert.match(report,/0,240/);
+      assert.match(report,/12,000/);
+     }
      assert.doesNotMatch(comparison,/Historique non fourni/);
      assert.equal(await page.$$eval("section.page",els=>els.every(e=>e.innerText.includes("DONNÉES FICTIVES")&&e.innerText.includes("NON VALABLE"))),true);
      return Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
@@ -105,6 +115,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
    }
   }
   console.log("PASS integrated packs: existing Stripe prices, signed fixture, stable credit keys, credit-funded four-page report and one delivery.");
+  console.log(use2025?"Fixture: 2025, 12000 kWh, scope 2 0.240 tCO2e":"Fixture: historical electricity and gas");
   console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. No external provider calls.");
  }finally{if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

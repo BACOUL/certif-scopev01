@@ -159,4 +159,6 @@ jobs:
       - name: Complete fictional checkout to real PDF and registry delivery
         env:
           CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
-        run: node scripts/test-v2-full-flow.cjs
+        run: |
+          node scripts/test-v2-full-flow.cjs
+          CS_TEST_2025=1 node scripts/test-v2-full-flow.cjs
