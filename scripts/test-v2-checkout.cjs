@@ -7,7 +7,7 @@ function load(name){
  return box.exports;
 }
 const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
-const {postgresReviewCheckoutStore,stripeReviewGateway}=load("review-checkout-adapters");
+const {postgresReviewCheckoutStore,stripeReviewGateway,createSandboxStripeGateway}=load("review-checkout-adapters");
 const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
 (async()=>{
  const order={id:"fixture-order",snapshotSha256:"b".repeat(64),product:"single",environment:"test"};
@@ -56,6 +56,16 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
   if(sql.includes("record_test_payment")){assert.equal(params[1],bound);assert.equal(params[2],order.snapshotSha256);recorded++;return [{changed:true}]}
   throw Error("UNEXPECTED_SQL");
  });
+ let sdkFactories=0;
+ const providerMock={prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession}}};
+ const factory=()=>{sdkFactories++;return providerMock;};
+ for(const value of [undefined,"sk_live_fixture","rk_live_fixture","pk_test_fixture","sk_test_fixture "]) {
+  assert.throws(()=>createSandboxStripeGateway(value,factory),/STRIPE_SANDBOX_CREDENTIAL_REQUIRED/);
+ }
+ assert.equal(sdkFactories,0);
+ const checkedGateway=createSandboxStripeGateway("rk_test_fixture",factory);
+ assert.equal(sdkFactories,1);
+ assert.equal((await checkedGateway.getPrice(price.id)).id,price.id);
  const sdkGateway=stripeReviewGateway({prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession}}});
  await beginReviewCheckout(sqlStore,sdkGateway,order.id,price.id,"http://127.0.0.1:35874");
  assert.equal((await recordReviewPayment(sqlStore,event.type,event.data.object)).accepted,true);

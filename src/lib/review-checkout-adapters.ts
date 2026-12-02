@@ -1,4 +1,4 @@
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import type { ReviewCheckoutOrder, ReviewCheckoutStore, ReviewStripe } from "./review-checkout-v2";
 import type { ExpectedV2Order } from "./review-payment-v2";
 
@@ -42,4 +42,12 @@ export function stripeReviewGateway(stripe:Stripe):ReviewStripe{
   getPrice:id=>stripe.prices.retrieve(id),
   createSession:(params,options)=>stripe.checkout.sessions.create(params,options),
  };
+}
+
+
+// The future hosted review can use a dedicated Stripe sandbox credential.
+// Reject live and public credentials before constructing an SDK client.
+export function createSandboxStripeGateway(key: unknown, createClient: (key:string)=>Stripe = value=>new Stripe(value)): ReviewStripe {
+ if(typeof key!=="string"||!/^(?:sk|rk)_test_[A-Za-z0-9_]+$/.test(key))throw Error("STRIPE_SANDBOX_CREDENTIAL_REQUIRED");
+ return stripeReviewGateway(createClient(key));
 }

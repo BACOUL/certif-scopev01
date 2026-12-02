@@ -1,6 +1,23 @@
 # Certif-Scope — plan directeur de mise en production
 Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deuxième vente organique de l'attestation à 89 €.
 
+
+## Point de reprise actif — 2 décembre 2026
+
+**Ne pas repartir de zéro.** L’environnement de production est le projet Vercel `certif-scopev01` sur [www.certif-scope.com](https://www.certif-scope.com), au commit `71e6cd87`, confirmé par l’alias Vercel. La [PR #108](https://github.com/BACOUL/certif-scopev01/pull/108) reste en brouillon. Le [dernier aperçu isolé disponible](https://certif-scope-revue-2026-9rxzr08p7-jeason1.vercel.app/fr/generate/) correspond à `8ac4947e`, pas au dernier code de la PR. Il reste en lecture seule.
+
+| État | Preuve et portée |
+| --- | --- |
+| Vérifié | Diagnostic anonyme en français et export CSV : sous-totaux clairement séparés des totaux inconnus. [Audit existant](AUDIT_REPRISE_2026-12-02.md). |
+| Vérifié localement | [Bouton → API → recalcul serveur](https://github.com/BACOUL/certif-scopev01/commit/b76f90567e4836e89d730684449eaccd8c46db53) testé sur mobile et ordinateur, sans débit et sans ressaisie. L’API est fermée sur la version hébergée. |
+| Vérifié sur le fournisseur de test | Stripe a affiché 89 € dans le bac à sable, mais avec l’ancien libellé et sans paiement validé depuis l’aperçu. PDFShift a généré quatre pages et un QR vérifié dans un registre local. [Recette GitHub PDF et QR 2025](https://github.com/BACOUL/certif-scopev01/actions/runs/46949569228), sur un commit antérieur. |
+| Reste avant recette hébergée | Isoler le registre transactionnel et la clé et le secret webhook Stripe test sur Vercel ; ne pas copier les secrets historiques. Raccorder le bouton au dossier immuable, puis la session Stripe et le webhook signé à PDFShift et à la livraison. Tester échec, rejeu, absence de doublon et anciens crédits. |
+| Reste avant publication | Valider facteur, zone, millésime et limites ; contrôler offre, mentions et langues FR/EN/DE ; recette complète de l’accueil à la réception du PDF, performance, non-régression et retour arrière. Accord explicite avant mise en production. |
+
+**Réglementation.** Le [règlement délégué (UE) 2026/1560, annexe I, §§ 14 et 32–33](https://eur-lex.europa.eu/eli/reg_del/2026/1560/oj) est la référence pour les indicateurs B3 ciblés. Distinguer sa norme volontaire du plafond applicable en vertu de l’article 3 aux exercices commençant à compter du 1er janvier 2027. Le produit ne couvre ni le VSME complet, ni un BEGES réglementaire, ni une certification. Ne pas supprimer le scope 3 du champ juridique par principe : il reste hors du calcul proposé et cette limite doit être visible.
+
+**Prochaine action technique :** poursuivre le raccordement des routes de test existantes, sans ouvrir de nouvelle offre ni modifier l’ancien site. Le nouvel adaptateur Stripe refuse une clé réelle ou publique avant tout appel ; son test est local, pas une preuve d’encaissement hébergé.
+
 ## Correction de trajectoire obligatoire — 2 décembre 2026
 
 Le propriétaire rappelle que commande, paiement, crédits et délivrance fonctionnaient déjà. Cette directive précise et prévaut sur les travaux parallèles de l'étape 6 : **adapter le tunnel historique, ne pas le reconstruire**. Une seule offre, un seul parcours et aucun service supplémentaire sans nécessité démontrée.
