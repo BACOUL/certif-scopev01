@@ -69,7 +69,7 @@ export default function SupplierSheet2026InfoPage() {
         <a className="mt-5 inline-block text-sm font-semibold text-[#0B3A63] underline"
           href="https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32026R1560"
           target="_blank" rel="noopener noreferrer">
-          Lire le règlement officiel et son annexe B3 (EUR-Lex)
+          Lire le règlement officiel — annexe I, rubrique B3 (EUR-Lex)
         </a>
       </section>
       <section className="mt-10 max-w-4xl">
