@@ -1,5 +1,4 @@
 import type { Calculation } from "./calculate";
-import { currentB3Metrics, b3Comparison, priorMetrics } from "./prior";
 
 /**
  * Non-contractual simulation export only. No identifying company information,
@@ -27,7 +26,6 @@ export function simulationCsv(result: Calculation): string {
     "energie_totale_mwh", "energie_renouvelable_mwh",
     "energie_non_renouvelable_mwh", "couverture", "sources_manquantes",
     "version_facteur", "methodologie", "avertissement",
-    "debut_periode", "fin_periode", "indicateur_b3", "valeur_n", "statut_n", "exercice_n_1", "valeur_n_1", "statut_n_1",
   ];
   const rows: Cell[][] = [
     [
@@ -55,23 +53,6 @@ export function simulationCsv(result: Calculation): string {
       null,result.methodology,"DECLARED_PROCESS_TOTALS_UNVERIFIED_GWP_REVIEW_REQUIRED",
     ]),
   ];
-  // Preserve all 17 legacy columns in their original positions.
-  // Period is provided on every row; B3 indicators have their own rows
-  // so an explicit zero and an unavailable number cannot be confused.
-  const datedRows=rows.map(row=>[...row,result.assessment.start,result.assessment.end,null,null,null,null,null,null]);
-  const current=currentB3Metrics(result);
-  const indicatorRows=priorMetrics.map(key=>{
-    const value=current[key];
-    const previous=b3Comparison(result.assessment.previous,key,value);
-    const unit=key==="scope1"||key==="scope2"?"tCO2e":"MWh";
-    const scope=key==="scope1"?"1":key==="scope2"?"2":null;
-    return [
-      "indicateur_b3",result.assessment.year,null,scope,null,unit,null,
-      null,null,null,null,null,null,null,null,result.methodology,"SIMULATION_NON_CERTIFIEE",
-      result.assessment.start,result.assessment.end,key,value,value===null?"non_disponible":"declare",
-      result.assessment.year-1,previous.value,previous.status,
-    ];
-  });
   // BOM makes the UTF-8 French headers readable in common spreadsheet apps.
-  return "\uFEFF" + [csvRow(header), ...[...datedRows,...indicatorRows].map(csvRow)].join("\r\n") + "\r\n";
+  return "\uFEFF" + [csvRow(header), ...rows.map(csvRow)].join("\r\n") + "\r\n";
 }
