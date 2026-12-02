@@ -3,11 +3,12 @@ const cache=new Map();
 function load(name){
  if(cache.has(name))return cache.get(name).exports;
  const box={exports:{}};cache.set(name,box);
- vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n.startsWith("./")?load(n.slice(2)):require(n),URL,Buffer});
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith("./")?load(n.slice(2)):require(n),URL,Buffer});
  return box.exports;
 }
 const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
 const {postgresReviewCheckoutStore,stripeReviewGateway,createSandboxStripeGateway}=load("review-checkout-adapters");
+const {createSingleReviewWebhook}=load("review-webhook-v2");
 const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
 (async()=>{
  const order={id:"fixture-order",snapshotSha256:"b".repeat(64),product:"single",environment:"test"};
@@ -37,8 +38,9 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  assert.equal((await start()).sessionId,expected.checkoutSessionId);
  await start();assert.equal(keys[0],keys[1]);assert.equal(bindings,2);
  assert.equal((await recordReviewPayment(store,"checkout.session.completed",session)).accepted,false);
- const confirmed={...session,status:"complete",payment_status:"paid"};
- const payload=JSON.stringify({id:"evt_fixture",type:"checkout.session.completed",data:{object:confirmed}});
+ const confirmed={...session,object:"checkout.session",status:"complete",payment_status:"paid"};
+ const envelope={id:"evt_fixture",livemode:false,type:"checkout.session.completed",data:{object:confirmed}};
+ const payload=JSON.stringify(envelope);
  const secret="whsec_fixture_only";
  const sig=stripeSdk.webhooks.generateTestHeaderString({payload,secret});
  const event=stripeSdk.webhooks.constructEvent(payload,sig,secret);
@@ -68,7 +70,27 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  assert.equal((await checkedGateway.getPrice(price.id)).id,price.id);
  const sdkGateway=stripeReviewGateway({prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession}}});
  await beginReviewCheckout(sqlStore,sdkGateway,order.id,price.id,"http://127.0.0.1:35874");
- assert.equal((await recordReviewPayment(sqlStore,event.type,event.data.object)).accepted,true);
+ const signed=createSingleReviewWebhook(secret,sqlStore);
+ const signedFixture=patch=>{
+  const rawBody=JSON.stringify({...envelope,...patch});
+  return {rawBody,signature:stripeSdk.webhooks.generateTestHeaderString({payload:rawBody,secret})};
+ };
+ const untouched=createSingleReviewWebhook(secret,{
+  findExpected:async()=>assert.fail("pre-validation must not read an order"),
+ });
+ assert.throws(()=>createSingleReviewWebhook("",sqlStore),/STRIPE_SANDBOX_WEBHOOK_SECRET_REQUIRED/);
+ for(const bad of [{rawBody:payload,signature:null},{rawBody:payload+" ",signature:sig},{rawBody:" ".repeat(256*1024+1),signature:sig}]){
+  assert.equal((await untouched(bad)).reason,"INVALID_WEBHOOK");
+ }
+ assert.equal((await untouched(signedFixture({livemode:true}))).reason,"NOT_SANDBOX_EVENT");
+ assert.equal((await untouched(signedFixture({type:"checkout.session.expired"}))).reason,"EVENT_NOT_PAYABLE");
+ assert.equal((await untouched(signedFixture({data:{object:{...confirmed,object:"payment_intent"}}}))).reason,"NOT_REVIEW_SESSION");
+ assert.equal((await signed(signedFixture({data:{object:{...confirmed,amount_total:1}}}))).reason,"PRICE_MISMATCH");
+ assert.equal((await signed(signedFixture({data:{object:{...confirmed,payment_status:"unpaid"}}}))).reason,"NOT_PAID");
+ assert.equal(recorded,0);
+ assert.equal((await signed({rawBody:Buffer.from(payload),signature:sig})).accepted,true);
  assert.equal(recorded,1);
+ const unavailable=createSingleReviewWebhook(secret,{findExpected:async()=>{throw Error("STORE_UNAVAILABLE")}});
+ await assert.rejects(unavailable({rawBody:payload,signature:sig}),/STORE_UNAVAILABLE/);
  console.log("PASS V2 checkout flow: verified catalog, fixed callback origin, stable Stripe idempotency key, private snapshot, signed payment and rejection cases. Offline fixture.");
 })().catch(e=>{console.error(e);process.exitCode=1});

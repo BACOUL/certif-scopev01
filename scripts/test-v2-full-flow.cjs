@@ -21,7 +21,7 @@ const query=async(sql,params)=>{
  return JSON.parse(out).map(r=>({...r,...(typeof r.pdf==="string"?{pdf:Buffer.from(r.pdf.slice(2),"hex")}:{})}));
 };
 const {prepareFictionalReviewOrder}=load("review-order-snapshot");
-const {recordReviewPayment}=load("review-checkout-v2");
+const {createSingleReviewWebhook}=load("review-webhook-v2");
 const {startFictionalReviewCheckout}=load("review-start-checkout");
 const {postgresReviewCheckoutStore}=load("review-checkout-adapters");
 const {issuePaidReviewReport}=load("review-fulfillment-v2");
@@ -55,9 +55,11 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   console.log("PASS snapshot → checkout: stable session on retry; changed assessment rejected before Stripe");
   await assert.rejects(issuePaidReviewReport(query,async()=>{throw Error("must not render")},async()=>"",order.id,"","2026-11-29"),/PAYMENT_REQUIRED/);
   const sdk=new Stripe("sk_test_offline_fixture_not_a_real_key"),secret="whsec_fixture_only";
-  const payload=JSON.stringify({id:"evt_fixture",type:"checkout.session.completed",data:{object:{...session,status:"complete",payment_status:"paid"}}});
-  const event=sdk.webhooks.constructEvent(payload,sdk.webhooks.generateTestHeaderString({payload,secret}),secret);
-  assert.equal((await recordReviewPayment(store,event.type,event.data.object)).accepted,true);
+  const payload=JSON.stringify({id:"evt_fixture",livemode:false,type:"checkout.session.completed",data:{object:{...session,object:"checkout.session",status:"complete",payment_status:"paid"}}});
+  const webhook=createSingleReviewWebhook(secret,store);
+  const signed={rawBody:payload,signature:sdk.webhooks.generateTestHeaderString({payload,secret})};
+  assert.equal((await webhook(signed)).accepted,true);
+  assert.equal((await webhook(signed)).accepted,true); // Same payment is durably idempotent.
   const template=fs.readFileSync("src/lib/attestation-pdf-template.ts","utf8"),marker="const RAW_CERTIF_SCOPE_LOGO_BASE64 = "+String.fromCharCode(96);
   const logo=template.slice(template.indexOf(marker)+marker.length).split(String.fromCharCode(96))[0].trim().match(/^([A-Za-z0-9+/=\s]+?)(?:";)?$/)[1].replace(/\s/g,"");
   browser=await puppeteer.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
