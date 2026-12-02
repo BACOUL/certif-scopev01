@@ -9,7 +9,7 @@ function requireFixture(n,name){
  if(n==="server-only")return {};
  if(n==="next/server")return {NextResponse:{json:(body,options)=>({body,status:options?.status??200})}};
  if(n==="next/headers")return {cookies:async()=>({get:()=>undefined})};
- if(n==="stripe")return StripeFixture;
+ if(n==="stripe")return {default:StripeFixture};
  if(n.startsWith("@/lib/"))return load(n.slice(6));
  if(n.startsWith("."))return load(path.posix.join(path.posix.dirname(name),n));
  return require(n);
