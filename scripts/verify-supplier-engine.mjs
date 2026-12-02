@@ -204,7 +204,7 @@ try {
   const renewal=calculate({...userExample,previous:{state:"provided",values:{energy:14,scope1:0,scope2:0.4},comparable:{energy:true,scope1:true,scope2:false},firstMetrics:["electricityTotal"]}});
   const priorRows=parseCsv(simulationCsv(renewal));
   // Cross-check the unchanged, approved PDF renderer directly against the CSV.
-  const html=renderDeclarationV2(renewal,"",{kind:"review",reference:"REVIEW-FIXTURE",issuedDate:"2026-12-02"});
+  const html=renderDeclarationV2(renewal,"AAAA",{kind:"review",reference:"REVIEW-FIXTURE",issuedDate:"2026-12-02"});
   assert.ok(html.includes("<td>Scope 1 (tCO₂e)</td><td>0,000</td><td>0,000</td>"));
   assert.ok(html.includes("<td>Scope 2 (tCO₂e)</td><td>0,240</td><td>0,400*</td>"));
   assert.ok(html.includes("<td>Total énergie (MWh)</td><td>N/D / N/D / 12,000</td><td>N/D / N/D / 14,000</td>"));
