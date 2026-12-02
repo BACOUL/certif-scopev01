@@ -259,6 +259,19 @@ export default function SupplierPreviewForm() {
   }
 
   const eligibility = result ? evaluateLaunch(result) : null;
+  // Reuse the diagnosis assessment, not a second consumption questionnaire.
+  // Local review only: no endpoint, payment, storage or credit is invoked.
+  const orderIdentityValid = (() => {
+    if (!result || eligibility?.dataStatus !== "launch_candidate") return false;
+    const { simulationOnly: _simulationOnly, ...assessment } = result.assessment;
+    return /^\d{9}$/.test(profile.identifier.trim()) &&
+      assessmentSchema.safeParse({
+        ...assessment,
+        company: profile.company.trim(),
+        identifier: profile.identifier.trim(),
+        declarant: profile.declarant.trim(),
+      }).success;
+  })();
   const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
   const sourceControl=(key:Category)=>(
     <label key={key} className={labelClass+" grid items-center gap-2 sm:grid-cols-[1fr_1fr]"}>
@@ -685,6 +698,22 @@ export default function SupplierPreviewForm() {
               <p className="text-sm font-semibold text-[#0B3A63]">Votre bilan carbone simplifié PDF</p>
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-lg font-bold text-[#0B3A63]">Rapport personnalisé · 4 pages</h3><span className="text-2xl font-bold text-[#0B3A63]">89 €</span></div>
               <p className="mt-3 text-sm text-[#475569]">Synthèse, énergie, détail des facteurs, comparatifs annuels et QR de vérification. Les données saisies serviront au rapport, sans recommencer le questionnaire.</p>
+              {eligibility?.dataStatus==="launch_candidate" && (
+                <fieldset className="mt-4 min-w-0 space-y-3 rounded-xl border border-[#0B3A63]/15 p-4" data-order-identity>
+                  <legend className="px-1 text-sm font-bold text-[#0B3A63]">Identification pour le PDF</legend>
+                  <p className="text-xs text-[#475569]">Complétez uniquement les informations manquantes. Les consommations déjà saisies ne changent pas.</p>
+                  <label className={labelClass}>Nom de l’entreprise
+                    <input data-order-company maxLength={180} className={fieldClass} value={profile.company} onChange={e=>setProfile(old=>({...old,company:e.target.value}))}/>
+                  </label>
+                  <label className={labelClass}>SIREN (9 chiffres)
+                    <input data-order-siren inputMode="numeric" maxLength={9} className={fieldClass} value={profile.identifier} onChange={e=>setProfile(old=>({...old,identifier:e.target.value}))}/>
+                  </label>
+                  <label className={labelClass}>Nom du déclarant
+                    <input data-order-declarant maxLength={180} className={fieldClass} value={profile.declarant} onChange={e=>setProfile(old=>({...old,declarant:e.target.value}))}/>
+                  </label>
+                  <p className="text-xs text-[#475569]" data-order-identity-status aria-live="polite">{orderIdentityValid?"Informations renseignées au format attendu.":"Renseignez le nom, les 9 chiffres du SIREN et le déclarant."} Aucune donnée envoyée au serveur ; le SIREN n’est pas vérifié auprès d’un registre.</p>
+                </fieldset>
+              )}
               <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon bilan — prochainement</button>
               <p className="mt-2 text-xs text-[#475569]">Version de travail : commande non ouverte, aucun paiement ni crédit consommé.</p>
             </div>
