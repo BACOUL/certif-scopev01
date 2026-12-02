@@ -200,7 +200,7 @@ export default function SupplierPreviewForm() {
   function calculatePreview(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if(step===1){
-      const check=assessmentSchema.safeParse({...profile,simulationOnly:true,locale:"fr",country:"FR",geography:geographyConfirmed?REVIEW_GEOGRAPHY:undefined,sources:Object.fromEntries(CATEGORIES.map(k=>[k,"unknown"])),activities:[],confirmed:true});
+      const check=assessmentSchema.safeParse({...profile,company:profile.company.trim()||"Entreprise non renseignée",simulationOnly:true,locale:"fr",country:"FR",geography:geographyConfirmed?REVIEW_GEOGRAPHY:undefined,sources:Object.fromEntries(CATEGORIES.map(k=>[k,"unknown"])),activities:[],confirmed:true});
       if(!geographyConfirmed || !check.success){setError("Vérifiez les informations de l’entreprise, le périmètre et les dates de l’exercice.");return;}
       setError("");setStep(2);return;
     }
@@ -220,6 +220,7 @@ export default function SupplierPreviewForm() {
       const payload = {
         previous,
         ...profile,
+        company:profile.company.trim()||"Entreprise non renseignée",
         simulationOnly:true,
         locale: "fr",
         country: "FR",
@@ -259,13 +260,12 @@ export default function SupplierPreviewForm() {
   const eligibility = result ? evaluateLaunch(result) : null;
   const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
   const sourceControl=(key:Category)=>(
-    <label key={key} className={labelClass}>
-      {SOURCE_LABELS[key]}
-      <span className="mt-1 block text-xs font-normal text-[#475569]">{fieldHelp[key]}</span>
-      <select data-source={key} value={sources[key]} className={fieldClass}
+    <label key={key} className={labelClass+" grid items-center gap-2 sm:grid-cols-[1fr_1fr]"}>
+      <span>{SOURCE_LABELS[key]}</span>
+      <select data-source={key} value={sources[key]} className={fieldClass+" !mt-0"}
         onChange={event=>editSource(key,event.target.value as DraftSourceStatus)}>
-        <option value="unreviewed">Cette énergie est-elle utilisée ?</option>
-        <option value="known">Oui — je connais la quantité</option>
+        <option value="unreviewed">À préciser</option>
+        <option value="known">Oui, quantité connue</option>
         <option value="not_applicable">Non — pas concerné</option>
         <option value="unknown">Je ne sais pas</option>
       </select>
@@ -277,8 +277,8 @@ export default function SupplierPreviewForm() {
               const group = category(line.kind);
               return (
                 <div key={line.id} className="rounded-2xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-4 md:p-5">
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-bold text-[#0B3A63]">Votre consommation{lines.filter(row=>category(row.kind)===group).length>1?" · relevé "+(lines.filter(row=>category(row.kind)===group).findIndex(row=>row.id===line.id)+1):""}</h3>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold text-[#0B3A63]">Consommation annuelle{lines.filter(row=>category(row.kind)===group).length>1?" · relevé "+(lines.filter(row=>category(row.kind)===group).findIndex(row=>row.id===line.id)+1):""}</h3>
                     <button type="button" className="rounded-lg border border-[#0B3A63]/25 bg-white px-3 py-2 text-sm font-semibold text-[#0B3A63]"
                       onClick={() => { if(lines.filter(row=>category(row.kind)===group).length===1)editSource(group,"unknown");else setLines((old)=>old.filter(row=>row.id!==line.id));setConfirmed(false);setResult(null); }}>
                       Retirer ce relevé
@@ -353,7 +353,7 @@ export default function SupplierPreviewForm() {
                         </p>
                       </>
                     )}
-                    <label className={labelClass}>Comment avez-vous obtenu ce chiffre ?
+                    <label className={labelClass}>Source de votre chiffre
                       <select data-quality className={fieldClass} value={line.quality}
                         onChange={(event) => editLine(line.id, { quality: event.target.value as Quality, renewablePercent:"" })}>
                         <option value="declaration">Je connais le chiffre, sans justificatif</option>
@@ -378,7 +378,7 @@ export default function SupplierPreviewForm() {
                         <input type="number" min="0" max="100" step="any" inputMode="decimal" placeholder="Ex. 30" className={fieldClass}
                           data-renewable-percent aria-invalid={percentInvalid(line)} value={line.renewablePercent}
                           onChange={(event) => editLine(line.id, { renewablePercent: event.target.value })} />
-                        <span className="mt-1 block text-xs font-normal text-[#475569]">Si votre facture ou contrat précise une part renouvelable, indiquez-la ici. Exemple : 30 pour 30 %. Ne saisissez pas des kWh. Laissez vide si vous ne savez pas.</span>
+                        <span className="mt-1 block text-xs font-normal text-[#475569]">Indiquez le pourcentage inscrit sur la facture ou le contrat. Exemple : 30 pour 30 %. Sinon, laissez vide.</span>
                         {percentInvalid(line) && <span role="alert" className="mt-1 block text-sm text-red-800">Saisissez un pourcentage entre 0 et 100.</span>}
                       </label>
                     )}
@@ -401,7 +401,7 @@ export default function SupplierPreviewForm() {
               );
 
   };
-  const sourceCard=(key:Category)=><div key={key} data-source-card={key} className="rounded-2xl border border-[#0B3A63]/15 p-4">
+  const sourceCard=(key:Category)=><div key={key} data-source-card={key} className={"rounded-xl border border-[#0B3A63]/15 "+(sources[key]==="known"?"p-4":"px-3 py-2")}>
     {sourceControl(key)}
     {sources[key]==="known" && <div className="mt-4 space-y-3">{lines.filter(line=>category(line.kind)===key).map(renderLine)}
       {key==="purchased_heat"&&<p className="text-sm text-[#475569]">Renseignez le réseau de chaleur dans la rubrique ci-dessous.</p>}
@@ -431,8 +431,8 @@ export default function SupplierPreviewForm() {
         {step===1 && <><fieldset className={panelClass}>
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Votre entreprise</legend>
           <div className="grid gap-5 md:grid-cols-2">
-            <label className={labelClass}>Entreprise
-              <input required placeholder="Ex. Dupont Services" maxLength={180} className={fieldClass} value={profile.company}
+            <label className={labelClass}>Entreprise (facultatif)
+              <input placeholder="Ex. Dupont Services" maxLength={180} className={fieldClass} value={profile.company}
                 onChange={(event) => editProfile("company", event.target.value)} />
             </label>
             <label className={labelClass}>Année du bilan
@@ -447,7 +447,7 @@ export default function SupplierPreviewForm() {
               </select>
             </label>
           </div>
-          <p className="mt-3 text-sm text-[#475569]">Le SIREN sera demandé uniquement lors de la commande du PDF. Aucun compte nécessaire pour simuler.</p>
+          <p className="mt-3 text-sm text-[#475569]">Le nom, le SIREN et l’e-mail de livraison ne seront nécessaires que pour commander le PDF. Vous pouvez simuler sans vous identifier.</p>
           <details className="mt-4" onInvalid={event=>{event.currentTarget.open=true;}}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Modifier les dates de l’exercice (si nécessaire)</summary><div className="mt-3 grid gap-5 md:grid-cols-2">
             <label className={labelClass}>Début de la période
               <input required type="date" min={profile.year+"-01-01"} max={reportingPeriod(profile.year).end} className={fieldClass} value={profile.start}
@@ -471,17 +471,14 @@ export default function SupplierPreviewForm() {
         {step===2 && <>
         <fieldset className={panelClass}>
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
-          <div className="mb-4 rounded-xl bg-[#F8FAFC] p-4 text-sm text-[#475569]"><strong className="text-[#0B3A63]">Exemple : un bureau qui ne consomme que de l’électricité.</strong> Choisissez « Oui » pour l’électricité, indiquez vos kWh annuels, puis confirmez que les autres sources ne vous concernent pas. Si vous avez un doute, choisissez « Je ne sais pas ».</div>
-           <p className="mb-5 text-sm leading-relaxed text-[#475569]">
-            Sélectionnez uniquement les énergies utilisées. Pour les autres, un seul bouton en bas suffit. Une quantité inconnue ? Choisissez « Je ne sais pas » : elle ne sera jamais comptée comme zéro.
-          </p>
-          <div className="grid gap-4">{COMMON_SOURCES.map(sourceCard)}</div>
+          <p className="mb-4 text-sm leading-relaxed text-[#475569]">Choisissez « Oui » pour les énergies que vous utilisez, puis saisissez leurs quantités annuelles. Un seul bouton permet de confirmer les autres sources. En cas de doute, choisissez « Je ne sais pas » : une donnée inconnue n’est jamais un zéro.</p>
+          <div className="grid gap-2">{COMMON_SOURCES.map(sourceCard)}</div>
           <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4" onInvalid={event=>{event.currentTarget.open=true;}}>
             <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations (si concerné)</summary><p className="mt-2 text-sm text-[#475569]">Fuites de climatisation, chaleur achetée, panneaux solaires ou émissions industrielles. Ouvrez uniquement si votre entreprise est concernée.</p>
-            <div className="mt-4 grid gap-4">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceCard)}</div>
+            <div className="mt-4 grid gap-2">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceCard)}</div>
           </details>
           {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
-            <p className="mb-2">Il reste {unreviewed.length} source(s) à confirmer. Si aucune ne vous concerne, confirmez-le ci-dessous. Sinon, laissez les sources inconnues : le résultat sera partiel.</p><details className="mb-3"><summary className="cursor-pointer">Voir la liste</summary><p className="mt-2">{unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p></details>
+            <p className="mb-2">Sources non renseignées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p><p className="mb-3">Confirmez leur absence seulement si aucune ne concerne votre activité. Sinon, les données manquantes resteront inconnues.</p>
             <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Les autres sources ne concernent pas mon entreprise</button>
           </div>}
           <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Une activité ou une énergie non prise en compte ?</summary><label className={labelClass + " mt-3"}>Précisez ce qui manque (facultatif)
