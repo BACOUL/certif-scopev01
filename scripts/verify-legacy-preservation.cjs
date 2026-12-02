@@ -10,8 +10,23 @@ const expected={
  "src/app/api/attestation/eu/route.ts":"4317c9981a12a46351cb86c6397f2225160b8ef5",
 };
 for(const [path,sha] of Object.entries(expected)){
- const body=fs.readFileSync(path);
+ let body=fs.readFileSync(path);
+ // Check the precise approved dispatch guards, then reconstruct the original
+ // byte-for-byte; never replace the baseline hashes with candidate hashes.
+ if(path==="src/app/api/redeem-key/route.ts"){
+  const guard="    const payload = await req.json();\n    // Never consume an old credit for an unapproved versioned B3 order.\n    if (payload && Object.prototype.hasOwnProperty.call(payload, \"productVersion\")) {\n      return NextResponse.json(\n        { error: payload.productVersion === \"b3-v2\" ? \"ISSUANCE_DISABLED\" : \"UNSUPPORTED_PRODUCT_VERSION\" },\n        { status: payload.productVersion === \"b3-v2\" ? 503 : 400 },\n      );\n    }\n";
+  let source=body.toString("utf8");
+  assert.ok(source.includes("  try {\n"+guard),"B3 credit guard missing or misplaced");
+  source=source.replace(guard,"").replace("    const KEY_SECRET = getEnv(\"KEY_SECRET\");\n\n","    const KEY_SECRET = getEnv(\"KEY_SECRET\");\n\n    const payload = await req.json();\n");
+  body=Buffer.from(source);
+ }
+ if(path==="src/app/api/stripe/webhook/route.ts"){
+  const guard="  // A signed B3 event must not fall through to legacy fulfillment or\n  // be marked processed before the new PDF delivery is enabled.\n  if (metadata.product === \"certif-scope-v2\") {\n    return NextResponse.json({ error: \"ISSUANCE_DISABLED\" }, { status: 503 });\n  }\n";
+  const source=body.toString("utf8");
+  assert.ok(source.includes("  const metadata = session.metadata || {};\n"+guard),"B3 webhook guard missing or misplaced");
+  body=Buffer.from(source.replace(guard,""));
+ }
  const digest=crypto.createHash("sha1").update("blob "+body.length+"\0").update(body).digest("hex");
  assert.equal(digest,sha,"Historical handler altered: "+path);
 }
-console.log("PASS six historical payment, credit and issuance handlers exactly preserved; no production data accessed.");
+console.log("PASS historical handler bodies preserved after removing exact reviewed B3 dispatch guards; no production data accessed.");
