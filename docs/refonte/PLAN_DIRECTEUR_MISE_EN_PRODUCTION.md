@@ -18,6 +18,8 @@ Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deu
 
 **Prochaine action technique :** poursuivre le raccordement des routes de test existantes, sans ouvrir de nouvelle offre ni modifier l’ancien site. Le nouvel adaptateur Stripe refuse une clé réelle ou publique avant tout appel ; son test est local, pas une preuve d’encaissement hébergé.
 
+**Raccordement transactionnel de test — lot suivant.** Le point d’entrée serveur prépare le dossier immuable avant Stripe. Un clic répété avec le même dossier conserve le calcul, la clé d’idempotence et la session ; une consommation modifiée est refusée avant Stripe. Les deux scénarios de recette (électricité/gaz historique et 12 000 kWh en 2025) passent sur PostgreSQL local avec un Stripe simulé : PDF de quatre pages, QR décodé, livraison unique et packs. L’orchestrateur n’est pas encore ouvert dans l’aperçu hébergé. Priorité suivante : relier ce point d’entrée à la préproduction isolée, sans toucher à la production, puis valider le rappel Stripe signé et le PDF reçu depuis le navigateur.
+
 ## Correction de trajectoire obligatoire — 2 décembre 2026
 
 Le propriétaire rappelle que commande, paiement, crédits et délivrance fonctionnaient déjà. Cette directive précise et prévaut sur les travaux parallèles de l'étape 6 : **adapter le tunnel historique, ne pas le reconstruire**. Une seule offre, un seul parcours et aucun service supplémentaire sans nécessité démontrée.

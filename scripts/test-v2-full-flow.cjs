@@ -21,11 +21,12 @@ const query=async(sql,params)=>{
  return JSON.parse(out).map(r=>({...r,...(typeof r.pdf==="string"?{pdf:Buffer.from(r.pdf.slice(2),"hex")}:{})}));
 };
 const {prepareFictionalReviewOrder}=load("review-order-snapshot");
-const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
+const {recordReviewPayment}=load("review-checkout-v2");
+const {startFictionalReviewCheckout}=load("review-start-checkout");
 const {postgresReviewCheckoutStore}=load("review-checkout-adapters");
 const {issuePaidReviewReport}=load("review-fulfillment-v2");
 const {createPostgresReportRegistry}=load("report-registry-postgres");
-const {lookupReport,pdfSha256}=load("report-verification-v2");
+const {lookupReport,pdfSha256,createReportToken}=load("report-verification-v2");
 const {deliverReviewReport,postgresReviewDeliveryStore}=load("review-delivery-v2");
 const {prepareTestPack,beginTestPackCheckout,recordTestPackPayment,redeemFictionalPackCredit}=load("review-packs-v2");
 const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period");
@@ -39,12 +40,19 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
    Object.assign(fixture,{year:2025,start:"2025-01-01",end:"2025-12-31",sources:Object.fromEntries(CATEGORIES.map(k=>[k,k==="electricity"?"known":"not_applicable"])),activities:[{id:"e",kind:"electricity",quantity:12000,unit:"kWh",quality:"invoice",evidence:"FACTURE-FICTIVE-E"}]});
   }
   await assert.rejects(prepareFictionalReviewOrder(query,JSON.stringify({...fixture,previous:{state:"provided",values:{energy:1,energyRenewable:2},comparable:{}}})));
-  const order=await prepareFictionalReviewOrder(query,JSON.stringify(fixture));
-  const store=postgresReviewCheckoutStore(query),sid="cs_test_"+order.id,meta={product:"certif-scope-v2",orderId:order.id,sku:"single"};
+  const id=createReportToken(),order={id};
+  const store=postgresReviewCheckoutStore(query),sid="cs_test_"+id,meta={product:"certif-scope-v2",orderId:id,sku:"single"};
   const session={id:sid,url:"https://checkout.stripe.com/c/pay/"+sid,livemode:false,mode:"payment",status:"open",currency:"eur",amount_total:8900,payment_status:"unpaid",client_reference_id:order.id,metadata:meta};
-  const gateway={getPrice:async()=>({id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"}),createSession:async()=>session};
-  const checkout=await beginReviewCheckout(store,gateway,order.id,"price_fixture","http://127.0.0.1:35874");
+  const idempotencyKeys=[];
+  const gateway={getPrice:async()=>({id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"}),createSession:async(_,opts)=>{idempotencyKeys.push(opts.idempotencyKey);return session;}};
+  const input={rawAssessment:JSON.stringify(fixture),trustedOrderId:id,priceId:"price_fixture",reviewOrigin:"http://127.0.0.1:35874"};
+  const checkout=await startFictionalReviewCheckout(query,gateway,input);
   assert.equal(checkout.sessionId,sid);
+  assert.deepEqual(await startFictionalReviewCheckout(query,gateway,input),checkout);
+  const changed=structuredClone(fixture);changed.activities[0].quantity++;
+  await assert.rejects(startFictionalReviewCheckout(query,gateway,{...input,rawAssessment:JSON.stringify(changed)}),/SNAPSHOT_CONFLICT/);
+  assert.deepEqual(idempotencyKeys,["cs-v2-test-checkout:"+id,"cs-v2-test-checkout:"+id]);
+  console.log("PASS snapshot → checkout: stable session on retry; changed assessment rejected before Stripe");
   await assert.rejects(issuePaidReviewReport(query,async()=>{throw Error("must not render")},async()=>"",order.id,"","2026-11-29"),/PAYMENT_REQUIRED/);
   const sdk=new Stripe("sk_test_offline_fixture_not_a_real_key"),secret="whsec_fixture_only";
   const payload=JSON.stringify({id:"evt_fixture",type:"checkout.session.completed",data:{object:{...session,status:"complete",payment_status:"paid"}}});
