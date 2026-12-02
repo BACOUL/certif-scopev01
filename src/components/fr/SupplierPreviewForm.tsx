@@ -572,9 +572,9 @@ export default function SupplierPreviewForm() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]">
               Simulation indicative · non commercialisable
             </p>
-            <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63]">Résultats des seules sources renseignées</h2>
+            <h2 className="mt-2 text-2xl font-extrabold text-[#0B3A63]">Votre diagnostic carbone gratuit</h2>
             <p className="mt-3 text-sm text-[#475569]">
-              Estimation calculée sur les sources renseignées. Les facteurs restent en validation ; aucun bilan commercial n’est délivré dans cet aperçu.
+              Les résultats portent sur vos réponses. Les facteurs restent en validation ; aucun bilan commercial n’est délivré dans cet aperçu.
             </p>
             {result.warnings.includes("RTE_2025_METHOD_REVIEW_REQUIRED") && (
               <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
@@ -589,27 +589,19 @@ export default function SupplierPreviewForm() {
                 à titre de démonstration, pas un facteur de l’exercice sélectionné.
               </p>
             )}
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <p className="text-sm font-semibold text-[#0B3A63]">Émissions directes (scope 1)</p>
-                <p className="mt-2 text-2xl font-bold text-[#0B3A63]">
-                  {result.report.scope1.value !== null && (result.lines.length || result.assessment.processEmissions.length) ? fmt(result.report.scope1.value) + " tCO₂e" : "Non disponible"}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <p className="text-sm font-semibold text-[#0B3A63]">Émissions de l’énergie achetée (scope 2)</p>
-                <p className="mt-2 text-2xl font-bold text-[#0B3A63]">
-                  {result.report.scope2.value !== null && (result.lines.length || result.assessment.processEmissions.length) ? fmt(result.report.scope2.value) + " tCO₂e" : "Non disponible"}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-[#F8FAFC] p-5">
-                <p className="text-sm font-semibold text-[#0B3A63]">
-                  {result.report.total.value === null ? "Total scopes 1 et 2 indisponible" : "Somme des sources déclarées"}
-                </p>
-                <p className="mt-2 text-2xl font-bold text-[#0B3A63]">
-                  {result.report.total.value !== null && (result.lines.length || result.assessment.processEmissions.length) ? fmt(result.report.total.value) + " tCO₂e" : "Non disponible"}
-                </p>
-              </div>
+            <div className="mt-6 rounded-2xl bg-[#0B3A63] p-5 text-white" data-diagnostic-total>
+              <p className="text-sm font-semibold">{result.report.total.value===null?"Total scopes 1 et 2 indisponible":"Émissions totales — scopes 1 et 2"}</p>
+              <p className="mt-2 text-3xl font-bold">{result.report.total.value!==null&&(result.lines.length||result.assessment.processEmissions.length)?fmt(result.report.total.value)+" tCO₂e":"Non disponible"}</p>
+              {result.report.total.value!==null&&result.report.total.value>0&&<p className="mt-1 text-sm">{fmt(result.report.total.value*1000)} kg CO₂e</p>}
+              {result.report.total.value===null&&(result.lines.length>0||result.assessment.processEmissions.length>0)&&<p className="mt-2 text-sm">Sous-total calculé : {fmt(result.report.total.knownSum)} tCO₂e. Ce n’est pas le total de votre entreprise.</p>}
+              <p className="mt-2 text-sm">Exercice {result.assessment.year} · Scope 3 non calculé</p>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              {([{label:"Émissions directes (scope 1)",help:"Combustibles, véhicules et autres émissions directes",metric:result.report.scope1,unit:"tCO₂e"},{label:"Énergie achetée (scope 2)",help:"Émissions liées à l’énergie achetée",metric:result.report.scope2,unit:"tCO₂e"},{label:"Énergie consommée",help:"Consommation totale déclarée",metric:result.report.energy,unit:"MWh"}]).map(item=><div key={item.label} className="rounded-xl bg-[#F8FAFC] p-4">
+                <p className="text-sm font-semibold text-[#0B3A63]">{item.label}</p>
+                <p className="mt-1 text-xl font-bold text-[#0B3A63]">{item.metric.value!==null&&(result.lines.length||result.assessment.processEmissions.length||item.unit==="MWh"&&result.assessment.thermalPurchases.length)?fmt(item.metric.value)+" "+item.unit:"Non disponible"}</p>
+                <p className="mt-1 text-xs text-[#475569]">{item.help}</p>
+              </div>)}
             </div>
             {result.report.scopeShares && <div className="mt-5 rounded-xl border border-[#0B3A63]/15 p-5">
               <h3 className="font-bold text-[#0B3A63]">Répartition des émissions déclarées</h3>
@@ -632,6 +624,10 @@ export default function SupplierPreviewForm() {
                 {" "}Part non renouvelable : {result.report.energyMix?.nonRenewableMwh == null
                   ? "inconnue / non justifiée" : fmt(result.report.energyMix.nonRenewableMwh) + " MWh"}.
               </p>
+              {result.report.energyMix!==null&&result.report.energyMix.renewableMwh!==null&&result.report.energyMix.nonRenewableMwh!==null&&result.report.energy.value!==null&&result.report.energy.value>0&&<div className="mt-4">
+                <div className="flex h-3 overflow-hidden rounded-full bg-[#E2E8F0]" aria-hidden="true"><div className="bg-[#1FB6C1]" style={{width:100*result.report.energyMix.renewableMwh/result.report.energy.value+"%"}}/><div className="bg-[#0B3A63]" style={{width:100*result.report.energyMix.nonRenewableMwh/result.report.energy.value+"%"}}/></div>
+                <p className="mt-2 text-xs">Renouvelable : {fmt(100*result.report.energyMix.renewableMwh/result.report.energy.value)} % · Non renouvelable : {fmt(100*result.report.energyMix.nonRenewableMwh/result.report.energy.value)} %</p>
+              </div>}
               {result.biogenicCO2T > 0 && <p className="mt-2">CO₂ biogénique séparé (hors total) : {fmt(result.biogenicCO2T)} t.</p>}
             </div>
             {result.coverage === "partial" && (
@@ -684,9 +680,13 @@ export default function SupplierPreviewForm() {
                 Il ne constitue pas la fiche PDF commerciale.
               </p>
             </div>
-            <p className="mt-5 font-semibold text-[#0B3A63]">
-              Le rapport personnalisé à 89 € sera disponible après validation du service. Aucun paiement ni crédit consommé dans cet aperçu.
-            </p>
+            <div className="mt-6 rounded-2xl border border-[#0B3A63]/20 p-5">
+              <p className="text-sm font-semibold text-[#0B3A63]">Votre bilan carbone simplifié PDF</p>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-lg font-bold text-[#0B3A63]">Rapport personnalisé · 4 pages</h3><span className="text-2xl font-bold text-[#0B3A63]">89 €</span></div>
+              <p className="mt-3 text-sm text-[#475569]">Synthèse, énergie, détail des facteurs, comparatifs annuels et QR de vérification. Les données saisies serviront au rapport, sans recommencer le questionnaire.</p>
+              <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon bilan — prochainement</button>
+              <p className="mt-2 text-xs text-[#475569]">Version de travail : commande non ouverte, aucun paiement ni crédit consommé.</p>
+            </div>
           </div>
         )}
       </section>
