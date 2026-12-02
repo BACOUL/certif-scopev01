@@ -37,6 +37,11 @@ export default function RegulatoryUpdate2026() {
               Cela ne rend pas toutes les PME soumises à la CSRD, ni l’achat d’une
               attestation obligatoire. Le plafond de la chaîne de valeur prévu
               à l’article 3 s’applique aux exercices ouverts à compter du 1er janvier 2027.
+              Pour les entreprises protégées de plus de dix salariés, l’annexe II inclut
+              le total énergétique et les émissions brutes de B3 dans ce plafond ;
+              ces points n’y figurent pas pour les entreprises de dix salariés ou moins.
+              Ce plafond concerne certaines demandes liées au reporting de durabilité,
+              et ne crée pas une obligation générale de publication.
             </p>
           </div>
         </div>
