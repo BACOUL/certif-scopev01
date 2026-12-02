@@ -121,7 +121,6 @@ function downloadSimulationCsv(result: Calculation) {
 
 export default function SupplierPreviewForm() {
   const [step,setStep]=useState<1|2|3>(1);
-  const [orderPreview,setOrderPreview]=useState(false);
   const firstRender=useRef(true);
   useEffect(()=>{
     if(firstRender.current){firstRender.current=false;return;}
@@ -251,7 +250,6 @@ export default function SupplierPreviewForm() {
         throw new Error(issue.message);
       }
       setResult(calculate(validation.data));
-      setOrderPreview(false);
       setStep(3);
     } catch (reason) {
       setError(friendlyError(reason));
@@ -671,7 +669,7 @@ export default function SupplierPreviewForm() {
             )}
             <p className="mt-4 text-sm text-[#475569]">Comparatifs annuels : {result.assessment.previous?.state==="first"?"première publication":result.assessment.previous?.state==="provided"?"données précédentes déclarées, conservées avec ce calcul":"historique non fourni"}. Aucune transmission d’un ancien PDF.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button type="button" onClick={()=>{setOrderPreview(false);setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
+              <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
               <button type="button" onClick={() => downloadSimulationCsv(result)}
                 className="min-h-12 rounded-xl border border-[#0B3A63] bg-white px-5 py-3 font-semibold text-[#0B3A63] hover:bg-[#F8FAFC]">
                 Télécharger mes résultats (CSV)
@@ -687,23 +685,6 @@ export default function SupplierPreviewForm() {
               <p className="text-sm font-semibold text-[#0B3A63]">Votre bilan carbone simplifié PDF</p>
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-lg font-bold text-[#0B3A63]">Rapport personnalisé · 4 pages</h3><span className="text-2xl font-bold text-[#0B3A63]">89 €</span></div>
               <p className="mt-3 text-sm text-[#475569]">Synthèse, énergie, détail des facteurs, comparatifs annuels et QR de vérification. Les données saisies serviront au rapport, sans recommencer le questionnaire.</p>
-              {eligibility?.dataStatus==="launch_candidate" && <>
-                <button type="button" aria-expanded={orderPreview} aria-controls="carbon-order-preview" onClick={()=>setOrderPreview(old=>!old)} className="mt-4 w-full min-h-12 rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white">{orderPreview?"Fermer le récapitulatif":"Voir le récapitulatif de commande (démo)"}</button>
-                {orderPreview && <section id="carbon-order-preview" data-order-preview className="mt-4 space-y-3 rounded-xl border border-[#0B3A63]/15 p-4">
-                  <h4 className="font-bold text-[#0B3A63]">Récapitulatif de votre bilan</h4>
-                  <p className="text-sm text-[#475569]">Démonstration locale, sans transmission ni création de commande. Les résultats reprennent votre diagnostic actuel.</p>
-                  <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                    <div><dt>Exercice</dt><dd className="font-semibold">{result.assessment.year}</dd></div>
-                    <div><dt>Énergie</dt><dd className="font-semibold">{result.report.energy.value===null?"Non disponible":fmt(result.report.energy.value)+" MWh"}</dd></div>
-                    <div><dt>Scope 1</dt><dd className="font-semibold">{result.report.scope1.value===null?"Non disponible":fmt(result.report.scope1.value)+" tCO₂e"}</dd></div>
-                    <div><dt>Scope 2</dt><dd className="font-semibold">{result.report.scope2.value===null?"Non disponible":fmt(result.report.scope2.value)+" tCO₂e"}</dd></div>
-                    <div><dt>Total scopes 1 et 2</dt><dd className="font-semibold">{result.report.total.value===null?"Non disponible":fmt(result.report.total.value)+" tCO₂e"}</dd></div>
-                    <div><dt>Document</dt><dd className="font-semibold">PDF · 4 pages · QR</dd></div>
-                  </dl>
-                  <p className="text-sm text-[#475569]">À l’ouverture de la vente, les informations d’identification et de livraison seront demandées avant le paiement. Aucun champ d’identité réel n’est nécessaire dans cette démo.</p>
-                  <div className="flex items-center justify-between border-t pt-3 font-semibold text-[#0B3A63]"><span>Prix du bilan</span><span>89 €</span></div>
-                </section>}
-              </>}
               <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon bilan — prochainement</button>
               <p className="mt-2 text-xs text-[#475569]">Version de travail : commande non ouverte, aucun paiement ni crédit consommé.</p>
             </div>
