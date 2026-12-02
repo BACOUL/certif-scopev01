@@ -105,7 +105,8 @@ const fmt = (value: number) =>
 
 const fieldClass = "mt-1 block w-full min-h-11 rounded-xl border border-[#0B3A63]/20 bg-white px-3 py-2 text-[#1f2937] outline-none focus:border-[#0B3A63] focus:ring-2 focus:ring-[#0B3A63]/20";
 const labelClass = "block text-sm font-semibold text-[#0B3A63]";
-const panelClass = "rounded-[26px] border border-[#0B3A63]/10 bg-white p-5 shadow-sm md:p-7";
+const DEFAULT_BOUNDARY = "Toute l’entreprise (sites et véhicules concernés)";
+const panelClass = "min-w-0 rounded-[26px] border border-[#0B3A63]/10 bg-white p-5 shadow-sm md:p-7";
 
 function downloadSimulationCsv(result: Calculation) {
   const blob = new Blob([simulationCsv(result)], { type: "text/csv;charset=utf-8" });
@@ -132,7 +133,7 @@ export default function SupplierPreviewForm() {
     identifier: "",
     year: Math.max(2023,Number(reportingToday().slice(0,4))-1),
     ...reportingPeriod(Math.max(2023,Number(reportingToday().slice(0,4))-1)),
-    boundary: "Toute l’entreprise (sites et véhicules concernés)",
+    boundary: DEFAULT_BOUNDARY,
     declarant: "",
     exclusions: "",
   });
@@ -208,6 +209,11 @@ export default function SupplierPreviewForm() {
     if(!geographyConfirmed){setError("Périmètre géographique non couvert ou non confirmé.");setResult(null);return;}
     setError("");
     setResult(null);
+    if(CATEGORIES.some(k=>sources[k]==="unreviewed")){
+      setError("Indiquez si les autres sources vous concernent avant de calculer.");
+      requestAnimationFrame(()=>{const el=document.getElementById("carbon-remaining-sources");el?.focus();el?.scrollIntoView({block:"center"});});
+      return;
+    }
     try {
       if (lines.some((line) => line.quantity.trim() === "" ||
         (FACTORS[line.kind].energy === null && !Number.isFinite(energyForLine(line))) ||
@@ -473,11 +479,20 @@ export default function SupplierPreviewForm() {
             </label>
           </div></details>
           <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Mon activité se situe en France continentale (hors Corse, outre-mer et étranger).</label>
-          <label className={labelClass + " mt-5"}>Activités prises en compte
-            <span className="mt-1 block text-xs font-normal text-[#475569]">Par défaut, toute votre entreprise. Modifiez si vous souhaitez couvrir un seul site ou établissement.</span>
-            <input required maxLength={180} className={fieldClass} value={profile.boundary}
-              onChange={(event) => editProfile("boundary", event.target.value)} />
-          </label>
+          <fieldset className="mt-5 min-w-0 space-y-3">
+            <legend className={labelClass}>Quel périmètre souhaitez-vous couvrir ?</legend>
+            <label className="flex items-start gap-3 rounded-xl border border-[#0B3A63]/15 p-3 text-sm">
+              <input type="radio" name="carbon-boundary" data-boundary-all className="mt-1 shrink-0" checked={profile.boundary===DEFAULT_BOUNDARY} onChange={()=>editProfile("boundary",DEFAULT_BOUNDARY)}/>
+              <span><strong>Toute mon entreprise</strong><span className="mt-1 block text-[#475569]">Tous les sites, activités et véhicules concernés.</span></span>
+            </label>
+            <label className="flex items-start gap-3 rounded-xl border border-[#0B3A63]/15 p-3 text-sm">
+              <input type="radio" name="carbon-boundary" data-boundary-custom className="mt-1 shrink-0" checked={profile.boundary!==DEFAULT_BOUNDARY} onChange={()=>editProfile("boundary","")}/>
+              <span><strong>Un site ou une partie de mon entreprise</strong><span className="mt-1 block text-[#475569]">Par exemple : un établissement ou une agence.</span></span>
+            </label>
+            {profile.boundary!==DEFAULT_BOUNDARY&&<label className={labelClass}>Précisez le périmètre
+              <textarea data-boundary-description required rows={2} maxLength={180} className={fieldClass} value={profile.boundary} onChange={event=>editProfile("boundary",event.target.value)}/>
+            </label>}
+          </fieldset>
         </fieldset>
         {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
         <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-7 py-3 font-semibold text-white">Continuer vers mes consommations</button>
@@ -491,9 +506,15 @@ export default function SupplierPreviewForm() {
             <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations (si concerné)</summary><p className="mt-2 text-sm text-[#475569]">Fuites de climatisation, chaleur achetée, panneaux solaires ou émissions industrielles. Ouvrez uniquement si votre entreprise est concernée.</p>
             <div className="mt-4 grid gap-2">{CATEGORIES.filter(k=>!COMMON_SOURCES.includes(k)).map(sourceCard)}</div>
           </details>
-          {unreviewed.length>0 && <div className="mt-4 rounded-xl bg-[#F8FAFC] p-4 text-sm">
-            <p className="mb-2">Sources non renseignées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p><p className="mb-3">Confirmez leur absence seulement si aucune ne concerne votre activité. Sinon, les données manquantes resteront inconnues.</p>
-            <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);}} className="rounded-xl border border-[#0B3A63] px-4 py-2 font-semibold text-[#0B3A63]">Les autres sources ne concernent pas mon entreprise</button>
+          {unreviewed.length>0 && <div id="carbon-remaining-sources" tabIndex={-1} className="mt-4 rounded-xl border-2 border-[#0B3A63]/30 bg-[#F8FAFC] p-4 text-sm">
+            <h3 className="font-bold text-[#0B3A63]">Avez-vous d’autres sources d’énergie ou d’émissions ?</h3>
+            <p className="my-2">Sources non renseignées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
+            <p className="mb-3">Si vous avez renseigné toutes vos sources, confirmez-le ici. Sinon, vous pouvez obtenir une estimation partielle.</p>
+            <div className="grid gap-2">
+              <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);setError("");}} className="min-h-12 rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white">Les autres sources ne concernent pas mon entreprise</button>
+              <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"unknown":old[k]])) as SourceMap);setConfirmed(false);setResult(null);setError("");}} className="min-h-12 rounded-xl border border-[#0B3A63] px-4 py-3 font-semibold text-[#0B3A63]">Je ne sais pas — obtenir une estimation partielle</button>
+            </div>
+            {error.startsWith("Indiquez si")&&<p role="alert" className="mt-3 font-semibold text-red-800">{error}</p>}
           </div>}
           <details className="mt-4"><summary className="cursor-pointer font-semibold text-[#0B3A63]">Une activité ou une énergie non prise en compte ?</summary><label className={labelClass + " mt-3"}>Précisez ce qui manque (facultatif)
             <textarea maxLength={600} rows={2} className={fieldClass}
@@ -605,15 +626,16 @@ export default function SupplierPreviewForm() {
             )}
             <div className="mt-6 rounded-2xl bg-[#0B3A63] p-5 text-white" data-diagnostic-total>
               <p className="text-sm font-semibold">{result.report.total.value===null?"Total scopes 1 et 2 indisponible":"Émissions totales — scopes 1 et 2"}</p>
-              <p className="mt-2 text-3xl font-bold">{result.report.total.value!==null&&(result.lines.length||result.assessment.processEmissions.length)?fmt(result.report.total.value)+" tCO₂e":"Non disponible"}</p>
+              <p className="mt-2 text-3xl font-bold">{result.report.total.value!==null&&(result.lines.length||result.assessment.processEmissions.length)?fmt(result.report.total.value)+" tCO₂e":result.lines.length||result.assessment.processEmissions.length?fmt(result.report.total.knownSum)+" tCO₂e (partiel)":"Non calculé"}</p>
               {result.report.total.value!==null&&result.report.total.value>0&&<p className="mt-1 text-sm">{fmt(result.report.total.value*1000)} kg CO₂e</p>}
               {result.report.total.value===null&&(result.lines.length>0||result.assessment.processEmissions.length>0)&&<p className="mt-2 text-sm">Sous-total calculé : {fmt(result.report.total.knownSum)} tCO₂e. Ce n’est pas le total de votre entreprise.</p>}
               <p className="mt-2 text-sm">Exercice {result.assessment.year} · Scope 3 non calculé</p>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              {([{label:"Émissions directes (scope 1)",help:"Combustibles, véhicules et autres émissions directes",metric:result.report.scope1,unit:"tCO₂e"},{label:"Énergie achetée (scope 2)",help:"Émissions liées à l’énergie achetée",metric:result.report.scope2,unit:"tCO₂e"},{label:"Énergie consommée",help:"Consommation totale déclarée",metric:result.report.energy,unit:"MWh"}]).map(item=><div key={item.label} className="rounded-xl bg-[#F8FAFC] p-4">
+              {([{label:"Émissions directes (scope 1)",help:"Combustibles, véhicules et autres émissions directes",metric:result.report.scope1,unit:"tCO₂e",hasData:result.lines.some(l=>l.factor.scope===1)||result.assessment.processEmissions.length>0},{label:"Énergie achetée (scope 2)",help:"Émissions liées à l’énergie achetée",metric:result.report.scope2,unit:"tCO₂e",hasData:result.lines.some(l=>l.factor.scope===2)},{label:"Énergie consommée",help:"Consommation totale déclarée",metric:result.report.energy,unit:"MWh",hasData:result.lines.some(l=>category(l.kind)!=="refrigerants")||result.assessment.thermalPurchases.length>0}]).map(item=><div key={item.label} className="rounded-xl bg-[#F8FAFC] p-4">
                 <p className="text-sm font-semibold text-[#0B3A63]">{item.label}</p>
-                <p className="mt-1 text-xl font-bold text-[#0B3A63]">{item.metric.value!==null&&(result.lines.length||result.assessment.processEmissions.length||item.unit==="MWh"&&result.assessment.thermalPurchases.length)?fmt(item.metric.value)+" "+item.unit:"Non disponible"}</p>
+                <p className="mt-1 text-xl font-bold text-[#0B3A63]">{item.metric.value!==null&&(result.lines.length||result.assessment.processEmissions.length||result.assessment.thermalPurchases.length)?fmt(item.metric.value)+" "+item.unit:item.hasData?fmt(item.metric.knownSum)+" "+item.unit:"Non calculé"}</p>
+                {item.metric.value===null&&item.hasData&&<p className="mt-1 text-xs font-semibold text-amber-900">Sous-total des données renseignées — incomplet</p>}
                 <p className="mt-1 text-xs text-[#475569]">{item.help}</p>
               </div>)}
             </div>
