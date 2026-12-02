@@ -20,6 +20,7 @@ try {
   ], { stdio: "inherit" });
   const { calculate } = require("../" + buildDir + "/carbon/calculate.js");
   const { simulationCsv } = require("../" + buildDir + "/b3-preview-reporting.js");
+  const { renderDeclarationV2 } = require("../" + buildDir + "/carbon/declaration-report-v2.js");
   const { CATEGORIES, FACTORS } = require("../" + buildDir + "/carbon/factors.js");
   const near = (actual, expected) =>
     assert.ok(Math.abs(actual - expected) < 1e-9, actual + " != " + expected);
@@ -200,7 +201,13 @@ try {
   assert.equal(indicator(partialRows,"scope1")[20],"");
   assert.equal(indicator(partialRows,"fuelsTotal")[20],"");
   assert.equal(indicator(partialRows,"electricityTotal")[20],"10");
-  const priorRows=parseCsv(simulationCsv(calculate({...userExample,previous:{state:"provided",values:{energy:14,scope1:0,scope2:0.4},comparable:{energy:true,scope1:true,scope2:false},firstMetrics:["electricityTotal"]}})));
+  const renewal=calculate({...userExample,previous:{state:"provided",values:{energy:14,scope1:0,scope2:0.4},comparable:{energy:true,scope1:true,scope2:false},firstMetrics:["electricityTotal"]}});
+  const priorRows=parseCsv(simulationCsv(renewal));
+  // Cross-check the unchanged, approved PDF renderer directly against the CSV.
+  const html=renderDeclarationV2(renewal,"",{kind:"review",reference:"REVIEW-FIXTURE",issuedDate:"2026-12-02"});
+  assert.ok(html.includes("<td>Scope 1 (tCO₂e)</td><td>0,000</td><td>0,000</td>"));
+  assert.ok(html.includes("<td>Scope 2 (tCO₂e)</td><td>0,240</td><td>0,400*</td>"));
+  assert.ok(html.includes("<td>Total énergie (MWh)</td><td>N/D / N/D / 12,000</td><td>N/D / N/D / 14,000</td>"));
   assert.equal(indicator(priorRows,"scope1")[23],"0");
   assert.equal(indicator(priorRows,"scope1")[24],"comparable");
   assert.equal(indicator(priorRows,"scope2")[24],"comparabilite_non_etablie");
