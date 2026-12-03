@@ -78,11 +78,11 @@ export default function PricingPageFR() {
         <OfferDetails />
       </section>
       <section className="py-12 md:py-16">
-        <h2 className="text-2xl font-bold text-[#0B3A63]">Avant et après votre achat</h2>
+        <h2 className="text-2xl font-bold text-[#0B3A63]">Comment fonctionnera la commande</h2>
         <ul className="mt-5 max-w-4xl list-disc space-y-3 pl-5 text-[#475569]">
           <li>Avant une future commande, vérifiez l’entreprise, l’exercice, les consommations et les résultats.</li>
-          <li>Après confirmation du paiement unitaire, téléchargez le PDF depuis la page de retour. Le service prévoit également sa livraison par email : vérifiez les courriers indésirables si nécessaire.</li>
-          <li>Si le téléchargement échoue, réessayez depuis cette page puis contactez le support avec la référence de commande. Ne repassez pas commande pour résoudre cet incident.</li>
+          <li>Le parcours prévu après un paiement à 89 € comprend le téléchargement du PDF et son envoi par e-mail. Il reste à valider de bout en bout.</li>
+          <li>En cas d’incident de livraison pour un document déjà commandé, transmettez la référence au support. Ne commandez pas une seconde fois pour résoudre l’incident.</li>
           <li>Archivez votre PDF dès réception. Les conditions de conservation du nouveau rapport restent à valider.</li>
           <li>Pour une correction ou un PDF perdu, le support examine la demande. Une réémission n’est pas automatiquement incluse ; les conditions et tout paiement éventuel doivent être précisés avant une nouvelle commande.</li>
         </ul>
@@ -102,9 +102,9 @@ export default function PricingPageFR() {
             </article>
           ))}
         </div>
-        <h3 className="mt-8 text-xl font-bold text-[#0B3A63]">Comment utiliser vos clés</h3>
+        <h3 className="mt-8 text-xl font-bold text-[#0B3A63]">Crédits déjà achetés et future offre</h3>
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-[#475569]">
-          <li>Après confirmation du paiement, les clés sont envoyées à l’email de la commande.</li>
+          <li>Pour les futurs achats de packs, l’envoi des clés par e-mail reste à valider.</li>
           <li>Chaque clé du système existant permet de créer un document et doit être utilisée dans les 365 jours suivant sa création.</li>
           <li>Le raccordement des clés au rapport actualisé sera validé avant ouverture des achats.</li>
           <li>Si l’email ou une clé pose problème, vérifiez les courriers indésirables puis contactez le support, sans racheter le pack.</li>

@@ -85,6 +85,32 @@ try {
     }
   }
   console.log("24 localized home metadata and 23 localized review paths passed.");
+  // Editorial pages must not sell the old attestation or promise a live route.
+  const editorialPaths = [
+    "/fr/bilan-carbone-banque-pme/", "/fr/bilan-carbone-assurance-pme/",
+    "/fr/document-carbone-fournisseur/", "/fr/difference-bilan-carbone-attestation-co2e/",
+    "/fr/verify/demo/", "/fr/pricing/",
+  ];
+  for (const path of editorialPaths) {
+    const response = await request(path);
+    assert.equal(response.status, 200, path);
+    const raw = await response.text();
+    const markup = visibleMarkup(raw);
+    assert.doesNotMatch(markup, /Générer mon attestation|href="\/api\/(sample|checkout)/, path);
+    assert.doesNotMatch(raw, /schema\.org\/InStock/, path);
+    assert.match(markup, /href="\/fr\/generate\//, path);
+    if (path === "/fr/verify/demo/") {
+      assert.match(markup, /href="\/fr\/verify\/"/);
+      assert.match(markup, /Essayer le diagnostic gratuit/);
+    } else if (path === "/fr/pricing/") {
+      assert.match(markup, /Achat non ouvert/);
+      assert.match(markup, /reste à valider de bout en bout/);
+    } else {
+      assert.match(markup, /href="\/fr\/fiche-carbone-fournisseur\/specimen\/"/);
+      assert.match(markup, /rapport prévu à 89 €/i);
+    }
+  }
+  console.log("6 French editorial paths: one diagnostic offer, no legacy sales CTA, historical verification retained.");
   const simulation = await request("/fr/generate/");
   assert.equal(simulation.status, 200, "Supplier simulator must live in original generation route");
   const simHtml = await simulation.text();

@@ -153,7 +153,6 @@ const faq = [
 export default function DifferenceBilanCarboneAttestationCO2ePage() {
   return (
     <BusinessUseCasePage
-      simplified
       pageUrl={pageUrl}
       breadcrumbName="Différence bilan carbone et attestation CO₂e"
       serviceName="Bilan carbone simplifié Certif-Scope"

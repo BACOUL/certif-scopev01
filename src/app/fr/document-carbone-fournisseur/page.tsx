@@ -93,7 +93,6 @@ const faq = [
 export default function DocumentCarboneFournisseurPage() {
   return (
     <BusinessUseCasePage
-      simplified
       pageUrl={pageUrl}
       breadcrumbName="Document carbone fournisseur"
       serviceName="Bilan carbone simplifié fournisseur"

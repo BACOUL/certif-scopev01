@@ -92,7 +92,6 @@ const faq = [
 export default function BilanCarboneBanquePMEPage() {
   return (
     <BusinessUseCasePage
-      simplified
       pageUrl={pageUrl}
       breadcrumbName="Bilan carbone banque PME"
       serviceName="Bilan carbone simplifié pour dossier bancaire PME"
