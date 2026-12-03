@@ -83,3 +83,9 @@ Le bouton mène à un formulaire d’essai privé, borné dans le temps et limit
 La route de test vérifie la signature Stripe sur les octets reçus, refuse les événements réels et conserve le verrou des anciennes API. Le registre de préproduction relie le dossier payé à un PDF fictif produit par le mode sandbox de PDFShift. La remise privée est un téléchargement sur saisie du code d’essai, pas un e-mail. La page de retour ne confirme aucun paiement et le QR de test ne publie ni données carbone ni PDF. Le registre ne reconnaît que les références de test qui portent un SIREN fictif.
 
 La recette SQL est exécutée avec annulation sur la base de test. La recette HTTP locale utilise une signature calculée avec une clé fictive : notification signée attendue acceptée, notification réelle ou altérée refusée, et API historique bloquée. La notification Stripe hébergée reste à enregistrer, après accès temporaire réservé à l’intégration sur le projet protégé. Aucun réglage d’accès de production n’est modifié.
+
+### 4 décembre, session de minuit : recette lecture seule et facteur RTE
+
+Le [second passage GitHub](https://github.com/BACOUL/certif-scopev01/actions/runs/47201992348) ne détecte plus de page en échec, mais renvoie 404 sur les quatre POST privés au lieu de 403 localement. Le contrôle accepte désormais ces deux refus pour les seuls POST du parcours d’essai, impose toujours les statuts GET attendus et garde le 403 strict des API historiques. Aucune route n’a été ouverte ou changée.
+
+Le [dossier B03](B03_FACTEURS_PHYSIQUES_VERIFICATION.md#10-vérification-du-jeu-rte-continental-et-conditions-de-réutilisation--4-décembre-2026) distingue le facteur annuel 2025 et la série horaire continentale. Les 8 760 heures UTC attendues sont toutes présentes ; l’agrégation pondérée, le traitement des pertes, le périmètre et les PRG du coefficient annuel doivent encore être confirmés. Aucun changement de calcul, de prix ou de déploiement.

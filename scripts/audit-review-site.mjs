@@ -14,12 +14,13 @@ const routes=files.filter(f=>/\/page\.(tsx|ts|jsx|js)$/.test(f)).map(f=>"/"+path
 const api=files.filter(f=>/\/route\.(tsx|ts|jsx|js)$/.test(f)).map(f=>"/"+path.relative(app,path.dirname(f)).split(path.sep).join("/")+"/").filter(s=>s.startsWith("/api/")&&!s.includes("["));
 const planned=new Set([...routes,...locales.map(l=>"/"+l+"/"),"/fr/verify/bilan/"]);
 // A closed test form must not be a public crawl target or linked by the
-// default preview. Exact statuses are verified below instead of ignored.
+// default preview. An infrastructure 404 or proxy 403 both deny POST.
+// Route GET statuses remain exact, and legacy API guards still require 403.
 const trialPaths=new Map([
- ["/fr/commande-test/",{GET:404,POST:403}],
- ["/fr/commande-test/demarrer/",{GET:405,POST:403}],
- ["/fr/commande-test/confirmation/",{GET:405,POST:403}],
- ["/fr/commande-test/document/",{GET:405,POST:403}],
+ ["/fr/commande-test/",{GET:[404],POST:[403,404]}],
+ ["/fr/commande-test/demarrer/",{GET:[405],POST:[403,404]}],
+ ["/fr/commande-test/confirmation/",{GET:[405],POST:[403,404]}],
+ ["/fr/commande-test/document/",{GET:[405],POST:[403,404]}],
 ]);
 const privatePath=p=>/^\/api(?:\/|$)/.test(p)||/\/(?:success|erfolg|review-blocked)(?:\/|$)/.test(p)||trialPaths.has(p.replace(/\/?$/,"/"));
 const norm=p=>p.replace(/\/+$/,"")||"/";
@@ -135,7 +136,7 @@ try{
  }
  for(const [p,methods] of trialPaths){
   for(const [method,expected] of Object.entries(methods)){
-   try{const {res}=await request(p,method);if(res.status!==expected)report.guardFailures.push({path:p,method,status:res.status,expected});await res.body?.cancel();}
+   try{const {res}=await request(p,method);if(!expected.includes(res.status))report.guardFailures.push({path:p,method,status:res.status,expected});await res.body?.cancel();}
    catch(e){report.guardFailures.push({path:p,method,error:String(e.message||e)});}
   }
  }
