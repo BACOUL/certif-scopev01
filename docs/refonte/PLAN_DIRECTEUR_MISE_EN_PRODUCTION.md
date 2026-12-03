@@ -4,6 +4,13 @@ Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deu
 
 ## Point de reprise actif — 3 décembre 2026
 
+### Dernière vérification — session de 22 h (Paris), 3 décembre
+
+- [Aperçu Vercel isolé](https://certif-scope-revue-2026-k7p7qv4cc-jeason1.vercel.app/fr/generate/) : déploiement prêt au commit `93f1dab8`. Diagnostic, CSV et spécimen disponibles ; commande toujours fermée.
+- Le retour Stripe signé, le registre réservé aux dossiers fictifs, le retrait PDF privé et la recherche du QR de test sont en place côté code. Les contrôles locaux/SQL sont réussis ; un PDF téléchargé après un véritable paiement Stripe de test sur Vercel n’a pas encore été vérifié. Le registre de test ne contient aucune commande. Aucun e-mail client ni paiement réel.
+- L’[audit GitHub précédent](https://github.com/BACOUL/certif-scopev01/actions/runs/47191057412) a confondu le 404 volontaire du formulaire d’essai privé avec une panne. Le contrôle vérifie désormais explicitement que l’essai reste fermé par défaut et n’est pas lié depuis les pages publiques. Les autres contrôles de cette exécution (dont le parcours transactionnel local, le QR et le navigateur) étaient réussis.
+- Blocage de la recette hébergée : la protection de l’aperçu s’applique aussi aux appels Stripe entrants. Accord demandé pour un accès temporaire réservé à la notification Stripe de test, à révoquer après la recette. Ne désactiver aucune protection globale et ne pas toucher à l’ancien site. [Détails de reprise](AUDIT_REPRISE_2026-12-02.md).
+
 **Ne pas repartir de zéro.** L’environnement de production est le projet Vercel `certif-scopev01` sur [www.certif-scope.com](https://www.certif-scope.com), au commit `71e6cd87`, confirmé par l’alias Vercel. La [PR #108](https://github.com/BACOUL/certif-scopev01/pull/108) reste en brouillon. Le [dernier aperçu isolé disponible](https://certif-scope-revue-2026-ndzuvwhc7-jeason1.vercel.app/fr/generate/) correspond à `a3016397` (dernier changement du site dans ce lot). Diagnostic et retour de commande test répondent 200 ; API et ancien retour de paiement répondent 403. Il reste en lecture seule.
 
 | État | Preuve et portée |

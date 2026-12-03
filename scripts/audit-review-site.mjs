@@ -13,7 +13,15 @@ const files=walk(app);
 const routes=files.filter(f=>/\/page\.(tsx|ts|jsx|js)$/.test(f)).map(f=>"/"+path.relative(app,path.dirname(f)).split(path.sep).filter(s=>!s.startsWith("(")).join("/")+"/").map(s=>s.replace(/\/+/g,"/")).filter(s=>!s.includes("["));
 const api=files.filter(f=>/\/route\.(tsx|ts|jsx|js)$/.test(f)).map(f=>"/"+path.relative(app,path.dirname(f)).split(path.sep).join("/")+"/").filter(s=>s.startsWith("/api/")&&!s.includes("["));
 const planned=new Set([...routes,...locales.map(l=>"/"+l+"/"),"/fr/verify/bilan/"]);
-const privatePath=p=>/^\/api(?:\/|$)/.test(p)||/\/(?:success|erfolg|review-blocked)(?:\/|$)/.test(p);
+// A closed test form must not be a public crawl target or linked by the
+// default preview. Exact statuses are verified below instead of ignored.
+const trialPaths=new Map([
+ ["/fr/commande-test/",{GET:404,POST:403}],
+ ["/fr/commande-test/demarrer/",{GET:405,POST:403}],
+ ["/fr/commande-test/confirmation/",{GET:405,POST:403}],
+ ["/fr/commande-test/document/",{GET:405,POST:403}],
+]);
+const privatePath=p=>/^\/api(?:\/|$)/.test(p)||/\/(?:success|erfolg|review-blocked)(?:\/|$)/.test(p)||trialPaths.has(p.replace(/\/?$/,"/"));
 const norm=p=>p.replace(/\/+$/,"")||"/";
 const htmlDecode=s=>s.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'");
 const visible=s=>s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,"");
@@ -23,7 +31,7 @@ for(const f of walk(path.resolve("public")).filter(f=>/sitemap[^/]*\.xml$/.test(
   try{const u=new URL(htmlDecode(m[1]));if(hosts.has(u.host)&&!u.pathname.endsWith(".xml"))planned.add(u.pathname)}catch{}
  }
 }
-const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","-p","35873","-H","127.0.0.1"],{stdio:"ignore",env:{...process.env,VERCEL_ENV:"preview",VERCEL_PROJECT_ID:"prj_uB8VwMP9wnONmHvVbrTPxyqYXD65",STRIPE_SECRET_KEY:"",STRIPE_WEBHOOK_SECRET:"",CLOUDFLARE_API_TOKEN:"",RESEND_API_KEY:"",PDFSHIFT_API_KEY:""}});
+const server=spawn(process.execPath,["node_modules/next/dist/bin/next","start","-p","35873","-H","127.0.0.1"],{stdio:"ignore",env:{...process.env,VERCEL_ENV:"preview",VERCEL_PROJECT_ID:"prj_uB8VwMP9wnONmHvVbrTPxyqYXD65",CS_REVIEW_ORDER_TRIAL:"0",CS_REVIEW_HOSTED_WEBHOOK:"0",STRIPE_SECRET_KEY:"",STRIPE_WEBHOOK_SECRET:"",CLOUDFLARE_API_TOKEN:"",RESEND_API_KEY:"",PDFSHIFT_API_KEY:""}});
 const report={seo:[],seoFindings:[],sourceLegacyLinks:[],routes:[],broken:[],missingAnchors:[],legacyCopy:[],localeMismatch:[],commercialLinks:[],guardFailures:[],externalLinkCount:0,skippedPrivateRoutes:[],scanTruncated:false};
 const pages=new Map(),edges=[];
 async function request(p,method="GET"){
@@ -125,13 +133,19 @@ try{
    catch(e){report.guardFailures.push({path:p,method,error:String(e.message||e)})}
   }
  }
+ for(const [p,methods] of trialPaths){
+  for(const [method,expected] of Object.entries(methods)){
+   try{const {res}=await request(p,method);if(res.status!==expected)report.guardFailures.push({path:p,method,status:res.status,expected});await res.body?.cancel();}
+   catch(e){report.guardFailures.push({path:p,method,error:String(e.message||e)});}
+  }
+ }
  for(const f of walk(path.resolve("src")).filter(f=>/\.(tsx?|jsx?)$/.test(f))){
    if(f.includes("/api/"))continue;
    const source=readFileSync(f,"utf8");
    const hits=source.split("\n").map((line,i)=>({line,i})).filter(x=>/href\s*[:=]|sample\s*:/.test(x.line)&&/\/api\/(?:sample|attestation\/eu-sample|checkout-pack)/.test(x.line));
    if(hits.length)report.sourceLegacyLinks.push({file:path.relative(process.cwd(),f),lines:hits.map(x=>x.i+1)});
  }
- report.summary={seoPages:report.seo.length,seoFindings:report.seoFindings.length,sourceLegacyLinkFiles:report.sourceLegacyLinks.length,pagesAndAssets:report.routes.length,failedRoutes:report.routes.filter(r=>r.status<200||r.status>=400).length,brokenLinks:report.broken.length,missingAnchors:report.missingAnchors.length,legacyCopyPages:report.legacyCopy.filter(r=>r.scope==="review_required").length,localeMismatch:report.localeMismatch.length,commercialLinks:report.commercialLinks.length,protectedRoutes:api.length+4,guardFailures:report.guardFailures.length,externalLinksNotTested:report.externalLinkCount,truncated:report.scanTruncated};
+ report.summary={seoPages:report.seo.length,seoFindings:report.seoFindings.length,sourceLegacyLinkFiles:report.sourceLegacyLinks.length,pagesAndAssets:report.routes.length,failedRoutes:report.routes.filter(r=>r.status<200||r.status>=400).length,brokenLinks:report.broken.length,missingAnchors:report.missingAnchors.length,legacyCopyPages:report.legacyCopy.filter(r=>r.scope==="review_required").length,localeMismatch:report.localeMismatch.length,commercialLinks:report.commercialLinks.length,protectedRoutes:api.length+4+trialPaths.size,guardFailures:report.guardFailures.length,externalLinksNotTested:report.externalLinkCount,truncated:report.scanTruncated};
  for(const k of Object.keys(report))if(Array.isArray(report[k]))report[k].sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
  mkdirSync("artifacts/site-audit",{recursive:true});
  writeFileSync("artifacts/site-audit/report.json",JSON.stringify(report,null,2));
@@ -152,6 +166,7 @@ try{
  assert.equal(report.scanTruncated,false,"audit coverage truncated");
  assert.equal(report.summary.failedRoutes,0,"route errors");
  assert.equal(report.broken.length,0,"broken internal links");
+ assert.equal(report.commercialLinks.filter(link=>trialPaths.has(link.to.replace(/\/?$/,"/"))).length,0,"closed trial linked from public pages");
  assert.equal(report.missingAnchors.length,0,"broken internal anchors");
  assert.equal(report.localeMismatch.length,0,"document language mismatch");
  // Initial discovery audit: other findings must be triaged before release, not hidden.
