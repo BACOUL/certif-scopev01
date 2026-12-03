@@ -70,10 +70,10 @@ const usesEstimatedEnergy=(line:InputLine)=>oilLitres(line)||(FACTORS[line.kind]
 const effectiveQuality=(line:InputLine)=>usesEstimatedEnergy(line)?"estimate":line.quality;
 const percentInvalid=(line:InputLine)=>line.renewablePercent!==""&&(!Number.isFinite(Number(line.renewablePercent))||Number(line.renewablePercent)<0||Number(line.renewablePercent)>100);
 const fieldHelp:Record<Category,string>={
- electricity:"Additionnez les kWh consommés sur vos factures de l’année (pas les euros ni la puissance en kVA).",
- gas:"Repérez le total de kWh sur votre facture de gaz. En France, les factures utilisent généralement les kWh PCS.",
- diesel_b7:"Additionnez les litres de gazole B7 achetés pour les véhicules utilisés par votre entreprise.",
- petrol_e10:"Additionnez les litres de SP95-E10 figurant sur vos tickets ou relevés de carte carburant.",
+ electricity:"Sur votre facture, cherchez « consommation » en kWh. Deux factures de 6 000 kWh ? Saisissez 12 000. Ne prenez ni le montant en €, ni la puissance en kVA.",
+ gas:"Sur votre facture, cherchez « consommation facturée » en kWh. Par exemple, pour 8 500 kWh, saisissez 8 500. Choisissez l’unité de la facture ; le plus souvent, c’est kWh PCS.",
+ diesel_b7:"Relevez les litres sur les tickets ou le relevé annuel de la carte carburant. Exemple : 500 L de gazole B7, saisissez 500, pas le montant en €.",
+ petrol_e10:"Relevez les litres de SP95-E10 sur les tickets ou le relevé de carte. Exemple : 350 L, saisissez 350. Si le carburant ne correspond pas, ne le remplacez pas par du SP95-E10.",
  other_fuels:"Pour le fioul, additionnez les litres réellement consommés (tenez compte du stock si nécessaire). Pour les autres combustibles, relevez les kWh PCI documentés.",
  refrigerants:"Demandez au technicien la masse de gaz perdue correspondant aux fuites réelles.",
  purchased_heat:"Regardez les kWh de chaleur, vapeur ou froid achetés sur votre facture de réseau.",
@@ -223,7 +223,7 @@ export default function SupplierPreviewForm() {
       if (lines.some((line) => line.quantity.trim() === "" ||
         (FACTORS[line.kind].energy === null && !Number.isFinite(energyForLine(line))) ||
         (line.kind === "solar_pv_owned" && (line.generatedKwh.trim() === "" || line.exportedKwh.trim() === "")))) {
-        setError("Renseignez les consommations nécessaires pour chaque énergie, ou choisissez « Je ne sais pas ».");return;
+        setError("Renseignez les consommations nécessaires pour chaque énergie, ou choisissez « Quantité inconnue ».");return;
       }
       if(lines.some(percentInvalid)){setError("La part renouvelable doit être comprise entre 0 et 100 %. Corrigez le champ signalé.");focusProblem();return;}
       if(lines.some(duplicateEvidence)){setError("Une même référence a été saisie plusieurs fois. Regroupez les quantités ou indiquez des relevés distincts.");focusProblem();return;}
@@ -314,15 +314,18 @@ export default function SupplierPreviewForm() {
   }
 
   const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
+  const rteElectricity=result?.lines.filter(line=>line.kind==="electricity"&&line.factor.selection==="annual_rte_candidate")??[];
+  const rteKwh=rteElectricity.reduce((sum,line)=>sum+line.quantity,0);
+  const rteKg=rteElectricity.reduce((sum,line)=>sum+line.kgCO2e,0);
   const sourceControl=(key:Category)=>(
     <label key={key} className={labelClass+" grid items-center gap-2 sm:grid-cols-[1fr_1fr]"}>
       <span>{SOURCE_LABELS[key]}</span>
       <select data-source={key} value={sources[key]} className={fieldClass+" !mt-0"}
         onChange={event=>editSource(key,event.target.value as DraftSourceStatus)}>
         <option value="unreviewed">À préciser</option>
-        <option value="known">Oui, je connais la quantité</option>
-        <option value="not_applicable">Non, je ne suis pas concerné</option>
-        <option value="unknown">Je ne sais pas</option>
+        <option value="known">Je saisis la quantité</option>
+        <option value="not_applicable">Ce poste ne me concerne pas</option>
+        <option value="unknown">Quantité inconnue</option>
       </select>
     </label>
   );
@@ -368,7 +371,7 @@ export default function SupplierPreviewForm() {
                         </select>
                         <span className="mt-1 block text-xs font-normal text-amber-800">
                           Pour le fioul, choisissez litres ou kWh PCI. Les autres combustibles demandent une énergie PCI documentée. Facteurs historiques non approuvés pour la vente.
-                          Si votre combustible n’est pas dans la liste, choisissez « Je ne sais pas » pour cette source ;
+                          Si votre combustible n’est pas dans la liste, choisissez « Quantité inconnue » pour cette source ;
                           ne pas le remplacer par un combustible de cette liste. Pour le bois, ces estimations GIEC concernent seulement le bois pur non traité et la combustion fixe du secteur indiqué. Les mélanges et autres usages restent exclus.
                         </span>
                       </label>
@@ -408,14 +411,6 @@ export default function SupplierPreviewForm() {
                         </p>
                       </>
                     )}
-                    <label className={labelClass}>Source de votre chiffre
-                      <select data-quality className={fieldClass} value={line.quality}
-                        onChange={(event) => editLine(line.id, { quality: event.target.value as Quality, renewablePercent:"" })}>
-                        <option value="declaration">Je connais le chiffre, sans justificatif</option>
-                        <option value="invoice">D’après mes factures ou relevés</option>
-                        <option value="estimate">C’est une estimation</option>
-                      </select>
-                    </label>
                     {oilLitres(line)&&line.quantity!==""&&<p className="text-sm text-[#475569] md:col-span-2">Énergie estimée : {fmt(energyForLine(line))} kWh PCI, d’après la conversion générique ADEME.</p>}
                     {factor.energy === null && (
                       <div className="md:col-span-2 text-sm text-[#475569]">
@@ -428,15 +423,28 @@ export default function SupplierPreviewForm() {
                         </details>
                       </div>
                     )}
-                    {group !== "refrigerants" && group !== "self_generation" && !line.kind.startsWith("wood_") && effectiveQuality(line)==="invoice" && (
-                      <label className={labelClass}>Part d’énergie renouvelable (facultatif, en %)
-                        <input type="number" min="0" max="100" step="any" inputMode="decimal" placeholder="Ex. 30" className={fieldClass}
-                          data-renewable-percent aria-invalid={percentInvalid(line)} value={line.renewablePercent}
-                          onChange={(event) => editLine(line.id, { renewablePercent: event.target.value })} />
-                        <span className="mt-1 block text-xs font-normal text-[#475569]">Indiquez le pourcentage inscrit sur la facture ou le contrat. Exemple : 30 pour 30 %. Sinon, laissez vide.</span>
-                        {percentInvalid(line) && <span role="alert" className="mt-1 block text-sm text-red-800">Saisissez un pourcentage entre 0 et 100.</span>}
-                      </label>
-                    )}
+                    <details data-reading-options className="md:col-span-2" onInvalid={event=>{event.currentTarget.open=true;}}>
+                      <summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Détails du relevé : origine du chiffre et part renouvelable (facultatif)</summary>
+                      <div className="mt-3 grid gap-4 md:grid-cols-2">
+                        <label className={labelClass}>D’où vient votre chiffre ?
+                          <select data-quality className={fieldClass} value={line.quality}
+                            onChange={(event) => editLine(line.id, { quality: event.target.value as Quality, renewablePercent:"" })}>
+                            <option value="declaration">Je connais le chiffre, sans justificatif</option>
+                            <option value="invoice">D’après mes factures ou relevés</option>
+                            <option value="estimate">C’est une estimation</option>
+                          </select>
+                        </label>
+                        {group !== "refrigerants" && group !== "self_generation" && !line.kind.startsWith("wood_") && effectiveQuality(line)==="invoice" && (
+                          <label className={labelClass}>Part d’énergie renouvelable (facultatif, en %)
+                            <input type="number" min="0" max="100" step="any" inputMode="decimal" placeholder="Ex. 30" className={fieldClass}
+                              data-renewable-percent aria-invalid={percentInvalid(line)} value={line.renewablePercent}
+                              onChange={(event) => editLine(line.id, { renewablePercent: event.target.value })} />
+                            <span className="mt-1 block text-xs font-normal text-[#475569]">Indiquez le pourcentage inscrit sur la facture ou le contrat. Exemple : 30 pour 30 %. Sinon, laissez vide.</span>
+                            {percentInvalid(line) && <span role="alert" className="mt-1 block text-sm text-red-800">Saisissez un pourcentage entre 0 et 100.</span>}
+                          </label>
+                        )}
+                      </div>
+                    </details>
                     <details className="md:col-span-2" open={duplicateEvidence(line)?true:undefined}><summary className="cursor-pointer text-sm font-semibold text-[#0B3A63]">Ajouter une référence de facture (facultatif)</summary>
                       <label className={labelClass+" mt-2"}>Référence du justificatif
                         <input aria-invalid={duplicateEvidence(line)} maxLength={180} placeholder="Ex. site A — relevé annuel" className={fieldClass} value={line.evidence}
@@ -471,7 +479,7 @@ export default function SupplierPreviewForm() {
           Calculer gratuitement mon bilan carbone
         </h2>
         <p className="mt-3 leading-relaxed text-[#475569]">
-          Munissez-vous de vos factures d’électricité, de gaz et de carburant de l’année choisie. Nous faisons les calculs pour vous. Sans compte, sans paiement et sans transmission des données saisies à une API.
+          Prenez vos factures ou relevés de l’année choisie. Vous saisissez des kWh ou des litres, pas des montants en euros. Un seul total annuel par énergie suffit. Aucun document à envoyer, aucun compte ni paiement.
         </p>
         <p className="mt-3 text-sm font-medium text-[#0B3A63]">
           Résultat de démonstration : facteurs en validation, aucun justificatif commercial délivré.
@@ -513,7 +521,7 @@ export default function SupplierPreviewForm() {
                 onChange={(event) => editProfile("end", event.target.value)} />
             </label>
           </div></details>
-          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Mon activité se situe en France continentale (hors Corse, outre-mer et étranger).</label>
+          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>Les sites que je déclare sont en France continentale (hors Corse et outre-mer).</label>
           <fieldset className="mt-5 min-w-0 space-y-3">
             <legend className={labelClass}>Quel périmètre souhaitez-vous couvrir ?</legend>
             <label className="flex items-start gap-3 rounded-xl border border-[#0B3A63]/15 p-3 text-sm">
@@ -535,7 +543,11 @@ export default function SupplierPreviewForm() {
         {step===2 && <>
         <fieldset className={panelClass}>
           <legend className="px-2 text-xl font-extrabold text-[#0B3A63]">Sources d’énergie et d’émissions</legend>
-          <p className="mb-4 text-sm leading-relaxed text-[#475569]">Choisissez « Oui » pour les énergies que vous utilisez, puis saisissez leurs quantités annuelles. Un seul bouton permet de confirmer les autres sources. En cas de doute, choisissez « Je ne sais pas » : une donnée inconnue n’est jamais un zéro.</p>
+          <p className="mb-4 text-sm leading-relaxed text-[#475569]" data-form-help>Commencez par l’électricité, puis ajoutez seulement les énergies que vous utilisez. Si vous utilisez une énergie mais n’avez pas le chiffre, choisissez « Quantité inconnue ». Le résultat sera partiel, pas zéro.</p>
+          <details className="mb-4 rounded-xl bg-[#F8FAFC] p-3 text-sm text-[#475569]">
+            <summary className="cursor-pointer font-semibold text-[#0B3A63]">Que compte ce diagnostic, et que laisse-t-il de côté ?</summary>
+            <p className="mt-2">On compte notamment les combustibles de vos locaux, les carburants des véhicules de l’entreprise et l’énergie achetée (scopes 1 et 2). Les achats de biens et services ou les livraisons faites par un transporteur externe relèvent en général du scope 3 : ils ne sont pas inclus.</p>
+          </details>
           <div className="grid gap-2">{COMMON_SOURCES.map(sourceCard)}</div>
           <details className="mt-4 rounded-xl border border-[#0B3A63]/15 p-4" onInvalid={event=>{event.currentTarget.open=true;}}>
             <summary className="cursor-pointer font-semibold text-[#0B3A63]">Autres situations (si concerné)</summary><p className="mt-2 text-sm text-[#475569]">Fuites de climatisation, chaleur achetée, panneaux solaires ou émissions industrielles. Ouvrez uniquement si votre entreprise est concernée.</p>
@@ -543,7 +555,10 @@ export default function SupplierPreviewForm() {
           </details>
           {unreviewed.length>0 && <div id="carbon-remaining-sources" tabIndex={-1} className="mt-4 rounded-xl border-2 border-[#0B3A63]/30 bg-[#F8FAFC] p-4 text-sm">
             <h3 className="font-bold text-[#0B3A63]">Avez-vous d’autres sources d’énergie ou d’émissions ?</h3>
-            <p className="my-2">Sources non renseignées ({unreviewed.length}) : {unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
+            <details className="my-2">
+              <summary className="cursor-pointer font-semibold">Sources non renseignées ({unreviewed.length})</summary>
+              <p className="mt-1">{unreviewed.map(k=>SOURCE_LABELS[k]).join(", ")}.</p>
+            </details>
             <p className="mb-3">Si vous avez renseigné toutes vos sources, confirmez-le ici. Sinon, vous pouvez obtenir une estimation partielle.</p>
             <div className="grid gap-2">
               <button type="button" onClick={()=>{setSources(old=>Object.fromEntries(CATEGORIES.map(k=>[k,old[k]==="unreviewed"?"not_applicable":old[k]])) as SourceMap);setConfirmed(false);setResult(null);setError("");}} className="min-h-12 rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white">Les autres sources ne concernent pas mon entreprise</button>
@@ -647,12 +662,6 @@ export default function SupplierPreviewForm() {
             <p className="mt-3 text-sm text-[#475569]">
               Les résultats portent sur vos réponses. Les facteurs restent en validation ; aucun bilan commercial n’est délivré dans cet aperçu.
             </p>
-            {result.warnings.includes("RTE_2025_METHOD_REVIEW_REQUIRED") && (
-              <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-                Électricité 2025 : estimation selon le bilan annuel RTE (20 g CO₂e/kWh consommé).
-                Cette référence utilise une méthode différente de l’ADEME ; sa qualification pour le bilan payant reste à terminer.
-              </p>
-            )}
             {result.warnings.includes("ELECTRICITY_EXACT_YEAR_UNAVAILABLE_DEMO_ONLY") && (
               <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                 Aucun facteur électrique du millésime demandé n’est validé dans ce prototype.
@@ -667,6 +676,16 @@ export default function SupplierPreviewForm() {
               {result.report.total.value===null&&(result.lines.length>0||result.assessment.processEmissions.length>0)&&<p className="mt-2 text-sm">Sous-total calculé : {fmt(result.report.total.knownSum)} tCO₂e. Ce n’est pas le total de votre entreprise.</p>}
               <p className="mt-2 text-sm">Exercice {result.assessment.year} · Scope 3 non calculé</p>
             </div>
+            {rteElectricity.length>0 && (
+              <div data-rte-electricity-note className="mt-3 rounded-xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-4 text-sm text-[#475569]">
+                <p className="font-semibold text-[#0B3A63]">Comment l’électricité 2025 est-elle calculée ?</p>
+                <p className="mt-1">On multiplie vos kWh par la moyenne française publiée par RTE : 20 g de CO₂e par kWh. <strong>{fmt(rteKwh)} kWh → {fmt(rteKg)} kg de CO₂e</strong> pour l’électricité déclarée.</p>
+                <details className="mt-2">
+                  <summary className="cursor-pointer font-semibold text-[#0B3A63]">Source et limite de cette estimation</summary>
+                  <p className="mt-2">Source : <a className="underline" href="https://analysesetdonnees.rte-france.com/bilan-electrique-2025/emissions" target="_blank" rel="noopener noreferrer">Bilan électrique 2025 de RTE</a>. Cette moyenne annuelle n’est pas calculée comme le facteur ADEME utilisé pour la référence historique. Son usage dans le rapport payant reste à valider.</p>
+                </details>
+              </div>
+            )}
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {([{label:"Émissions directes (scope 1)",help:"Combustibles, véhicules et autres émissions directes",metric:result.report.scope1,unit:"tCO₂e",hasData:result.lines.some(l=>l.factor.scope===1)||result.assessment.processEmissions.length>0},{label:"Énergie achetée (scope 2)",help:"Émissions liées à l’énergie achetée",metric:result.report.scope2,unit:"tCO₂e",hasData:result.lines.some(l=>l.factor.scope===2)},{label:"Énergie consommée",help:"Consommation totale déclarée",metric:result.report.energy,unit:"MWh",hasData:result.lines.some(l=>category(l.kind)!=="refrigerants")||result.assessment.thermalPurchases.length>0}]).map(item=><div key={item.label} className="rounded-xl bg-[#F8FAFC] p-4">
                 <p className="text-sm font-semibold text-[#0B3A63]">{item.label}</p>
