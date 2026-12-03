@@ -63,8 +63,8 @@ const { createHostedReviewServices } = load("review-hosted-services", {
 const options = { query, render: async () => new Uint8Array(), makeQr: async () => "", logo: "", issuedDate: "2026-12-03", sender: async () => "fixture" };
 for (const [name, value, error] of cases) {
   const config = { ...valid, [name]: value };
-  assert.throws(() => readHostedReviewConfig(config), new RegExp("^" + error + "$"));
-  assert.throws(() => createHostedReviewServices(options, config), new RegExp("^" + error + "$"));
+  assert.throws(() => readHostedReviewConfig(config), err => err?.message === error);
+  assert.throws(() => createHostedReviewServices(options, config), err => err?.message === error);
 }
 assert.equal(gateways, 0);
 assert.equal(completions, 0);
