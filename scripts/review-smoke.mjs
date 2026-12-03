@@ -40,11 +40,23 @@ try {
   }
   assert.ok(ready, "Preview server did not respond. " + logs.slice(-1300));
 
+  const visibleMarkup=s=>s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
   const page = await request("/fr/");
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.ok(html.includes("reglementation-2026-title"), "Original homepage regulation section missing");
-  assert.ok(html.includes("Votre bilan carbone simplifié"), "Unified product missing");
+  const markup = visibleMarkup(html);
+  const hero = markup.match(/<section\b[^>]*\bid="hero"[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? "";
+  const product = hero.match(/<div\b[^>]*\bdata-home-offer(?=[\s=>])[^>]*>[\s\S]*?<\/div>/i)?.[0] ?? "";
+  assert.match(product, /Gratuit · Diagnostic et CSV/, "Free diagnostic or CSV missing from offer");
+  assert.match(product, /89 € · Rapport PDF personnalisé/, "One paid report at 89 € must be shown");
+  assert.match(product, /Pas encore en vente sur cet aperçu/, "The preview must not imply that orders are open");
+  const heroLinks = [...hero.matchAll(/<a\b[^>]*>/gi)].map(([tag]) => tag);
+  assert.ok(heroLinks.some(tag => /\bdata-home-diagnostic(?=[\s=>])/.test(tag) &&
+    tag.includes('href="/fr/generate/#simulation-fournisseur"')), "Diagnostic CTA misses the questionnaire");
+  assert.ok(heroLinks.some(tag => /\bdata-home-report-example(?=[\s=>])/.test(tag) &&
+    tag.includes('href="/fr/fiche-carbone-fournisseur/specimen/"')), "Specimen CTA misses the reviewed PDF");
+  assert.ok(!heroLinks.some(tag => /href="\/api\//.test(tag)), "Preview hero links to a closed API");
   assert.ok(!html.includes('data-offer-transition="2026"'), "Dual offer remains");
   assert.ok(html.includes("/fr/fiche-carbone-fournisseur/"), "New supplier sheet path not discoverable");
   assert.ok(html.includes("Que comprend le bilan carbone simplifié"), "Updated FAQ missing");
@@ -61,7 +73,6 @@ try {
 
   // All 24 language homes and 23 localized V2 availability pages.
   const locales=["bg","hr","cs","da","nl","en","et","fi","fr","de","el","hu","ga","it","lv","lt","mt","pl","pt","ro","sk","sl","es","sv"];
-  const visibleMarkup=s=>s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
   for(const locale of locales){
     const res=await request("/"+locale+"/");
     assert.equal(res.status,200,locale+" home");
@@ -204,6 +215,13 @@ try {
     const response = await request(path);
     assert.equal(response.status, 403, path + ": preview must block access");
   }
+  const testReturn = await request("/fr/retour-commande-test/?session_id=cs_test_unverified");
+  assert.equal(testReturn.status, 200);
+  assert.match(testReturn.headers.get("x-robots-tag") ?? "", /noindex/);
+  const returnMarkup = visibleMarkup(await testReturn.text());
+  assert.match(returnMarkup, /Cette page ne confirme pas le paiement/);
+  assert.doesNotMatch(returnMarkup, /cs_test_unverified|href="\/api\//);
+  assert.match(returnMarkup, /href="\/fr\/generate\/#simulation-fournisseur"/);
   const checkout = await request("/api/checkout", {method:"POST", headers:{"content-type":"application/json"}, body:"{}"});
   assert.equal(checkout.status, 403, "API checkout must be denied before Stripe execution");
   const blockedPost = await request("/review-blocked/", {method:"POST", headers:{"content-type":"application/json"}, body:"{}"});

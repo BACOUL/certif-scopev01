@@ -66,7 +66,10 @@ jobs:
           }
 
           assert.ok(!home.includes("<ProductEvolutionFR"), "Dual offer must not appear on homepage");
-          assert.ok(read("src/lib/home-content-fr.ts").includes("Votre bilan carbone simplifié"));
+          const hero = read("src/components/fr/Hero.tsx");
+          for (const marker of ["data-home-diagnostic", "data-home-report-example", "data-home-offer"]) {
+            assert.ok(hero.includes(marker), `missing offer entry point: ${marker}`);
+          }
           console.log("Original site preserved; unified offer, regulatory update and deployment safeguard verified.");
           NODE
       - name: Ensure actual PDF rasterizer is available
