@@ -37,3 +37,9 @@ Le résultat de 0,25 tCO₂e pour 12 500 kWh d’électricité en 2025 doit se l
 ### Retour sur la carte de commande et le CSV, 3 décembre
 
 La commande à 89 € reste fermée sur l’aperçu : retirer le bouton inactif qui pouvait passer pour un lien cassé et conserver le lien vers le PDF fictif. Le test local de commande fictive, distinct de l’aperçu, est inchangé. Dans les lignes B3 du CSV, le formatage décimal supprime les résidus binaires sans toucher au calcul ni aux 25 colonnes existantes. Couvrir un cumul fictif gaz/gazole, les cellules inconnues laissées vides et le téléchargement sur mobile.
+
+### 3 décembre : export source et retour de commande Stripe
+
+- Les totaux B3 étaient déjà normalisés, mais les colonnes chiffrées des lignes récapitulatives et de détail provenaient de l'ancien export. La normalisation s'applique maintenant à ces lignes dans l'export B3 (25 colonnes), sans toucher aux calculs, facteurs, cellules vides ou export historique.
+- Le retour Stripe du sandbox B3 pointait vers la page historique, bloquée en préproduction. Il possède désormais sa propre page en français, sans identifiant de session dans l'URL, et le retour après annulation mène au diagnostic. La page n'atteste aucun paiement et ne lance aucune délivrance. Seule la notification signée commande la délivrance. Parcours historique, packs et production inchangés.
+- Les variables historiques Stripe, PDFShift et Resend existent dans le projet Vercel d'origine. Le projet isolé n'a aucune variable. Deux tarifs de test actifs à 89 € existent dans le compte Stripe sandbox. Cela ne raccorde pas l'aperçu : configurer un accès Stripe de test, son webhook et un registre de commandes séparé ; ensuite valider le flux depuis le navigateur avec des données fictives. Ne pas copier les secrets du projet historique ni diriger un paiement B3 vers le PDF de l'ancienne offre.

@@ -25,6 +25,22 @@ export function b3Comparison(previous:Prior|undefined,key:Metric,current:number|
 }
 
 type Cell = string | number | boolean | null | undefined;
+const exportNumber = (value: number) => String(Number(value.toPrecision(15)));
+
+/** The source CSV has a stable schema. Normalize only its numeric measure
+ * columns, leaving codes, blanks, quoting and the standalone legacy export
+ * unchanged. The splitter keeps quoted semicolons in the same field. */
+function normalizeSimulationMeasures(row: string): string {
+  const cells = row.split(/;(?=(?:[^"]*"[^"]*")*[^"]*$)/);
+  for (const column of [4, 6, 7, 8, 9, 10, 11]) {
+    const cell = cells[column];
+    if (/^(?:\d+\.\d+|\d+(?:\.\d+)?e[+-]?\d+)$/i.test(cell ?? "")) {
+      const n = Number(cell);
+      if (Number.isFinite(n)) cells[column] = exportNumber(n);
+    }
+  }
+  return cells.join(";");
+}
 function csvRow(cells: Cell[]): string {
   return cells.map((cell) => {
     // Keep CSV values numeric and suppress binary floating-point tails in
@@ -32,7 +48,7 @@ function csvRow(cells: Cell[]): string {
     const raw = cell === null || cell === undefined
       ? ""
       : typeof cell === "number" && Number.isFinite(cell)
-        ? String(Number(cell.toPrecision(15)))
+        ? exportNumber(cell)
         : String(cell);
     // Protect spreadsheet consumers from formula evaluation even if a future
     // code change introduces user-supplied text.
@@ -43,12 +59,12 @@ function csvRow(cells: Cell[]): string {
 
 
 /** Append the B3 indicators to the existing simulation CSV without duplicating
- * the calculation or its legacy detail rows. The legacy export contains only
+ * the calculation or changing the legacy export itself. That export contains only
  * fixed codes, numbers and dates, never user-supplied text or embedded newlines. */
 export function simulationCsv(result:Calculation):string {
  const legacy=legacySimulationCsv(result).replace(/^\uFEFF/,"").trimEnd().split("\r\n");
  const header=legacy.shift()!;
- const datedRows=legacy.map(row=>row+";"+csvRow([result.assessment.start,result.assessment.end,null,null,null,null,null,null]));
+ const datedRows=legacy.map(row=>normalizeSimulationMeasures(row)+";"+csvRow([result.assessment.start,result.assessment.end,null,null,null,null,null,null]));
   const current=currentB3Metrics(result);
   const indicatorRows=priorMetrics.map(key=>{
     const value=current[key];

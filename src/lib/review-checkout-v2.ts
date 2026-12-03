@@ -46,8 +46,10 @@ export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string
   mode:"payment",line_items:[{price:price.id,quantity:1}],
   customer_creation:"always",invoice_creation:{enabled:true},
   locale:"fr",client_reference_id:o.id,metadata,
-  success_url:origin+"/fr/success/?session_id={CHECKOUT_SESSION_ID}",
-  cancel_url:origin+"/fr/generate/",
+  // Do not send B3 testers to the historical success page or put a
+  // session ID in the return URL. Only the webhook can confirm payment.
+  success_url:origin+"/fr/retour-commande-test/",
+  cancel_url:origin+"/fr/generate/#simulation-fournisseur",
  },{idempotencyKey:"cs-v2-test-checkout:"+o.id});
  if(session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==v2PriceCents(o.product)||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
  const url=new URL(session.url);

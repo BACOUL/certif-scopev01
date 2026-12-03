@@ -210,6 +210,20 @@ try {
   const mixedRows=parseCsv(simulationCsv(mixedCalculation));
   assert.equal(indicator(mixedRows,"scope1")[20],"1.924");
   assert.ok(mixedRows.every(row=>row.length===25));
+  // Separate regression: the summary and source rows of the earlier
+  // 17-column export are reused by the B3 adapter and must be normalized too.
+  const sourceFixture=structuredClone(mixedFixture);
+  sourceFixture.activities[0].quantity=14000;
+  sourceFixture.activities[1].quantity=16000;
+  sourceFixture.activities[2].quantity=1500;
+  sourceFixture.activities[2].energyKwh=14767.999999999998;
+  const sourceRows=parseCsv(simulationCsv(calculate(sourceFixture)));
+  const dieselRow=sourceRows.find(row=>row[0]==="detail"&&row[2]==="diesel_b7");
+  assert.equal(dieselRow[7],"3.735");
+  assert.equal(dieselRow[8],"14.768");
+  assert.equal(sourceRows[1][7],"6.911");
+  assert.equal(indicator(sourceRows,"scope1")[20],"6.631");
+  assert.ok(sourceRows.every(row=>row.length===25));
   assert.equal(indicator(userRows,"scope1")[24],"non_disponible");
   assert.equal(userRows.some(row=>row[0]==="sous_total"),false);
   assert.ok(partialRows.every(row=>row.length===25));

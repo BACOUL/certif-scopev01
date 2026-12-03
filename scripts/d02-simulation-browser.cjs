@@ -46,6 +46,18 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.equal(new URL(page.url()).hash,root);
   console.log("PASS homepage and supplier guide",width,"diagnostic link, real specimen PDF, fictional QR");
 
+  const checkoutReturn=await page.goto(origin+"/fr/retour-commande-test/?session_id=cs_test_unverified",{waitUntil:"networkidle2"});
+  assert.equal(checkoutReturn.status(),200);
+  assert.match(checkoutReturn.headers()["x-robots-tag"]||"",/noindex/);
+  assert.match(await page.$eval("h1",el=>el.innerText),/Retour de commande test/);
+  assert.match(await page.$eval("body",el=>el.innerText),/Cette page ne confirme pas le paiement/);
+  assert.doesNotMatch(await page.$eval("body",el=>el.innerText),/cs_test_unverified/);
+  assert.deepEqual(api,[]);
+  const backwards=page.waitForNavigation({waitUntil:"domcontentloaded"});
+  await page.click("section a[href='/fr/generate/#simulation-fournisseur']");
+  await backwards;
+  assert.equal(new URL(page.url()).hash,root);
+
   const res=await page.goto(origin+"/fr/generate/",{waitUntil:"networkidle2"});assert.equal(res.status(),200);
   const step=async n=>{await page.waitForFunction((root,n)=>document.querySelector(root+" [aria-current=step]")?.textContent?.trim().startsWith(n+"."),{},root,n);};
   const click=async text=>{const found=await page.evaluate((root,text)=>{const b=[...document.querySelectorAll(root+" button")].find(b=>b.textContent.trim()===text&&b.getClientRects().length);if(!b)return false;b.click();return true;},root,text);assert.ok(found,"Missing button "+text);};
