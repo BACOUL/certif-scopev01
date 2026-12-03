@@ -755,11 +755,13 @@ export default function SupplierPreviewForm() {
                   <p className="text-xs text-[#475569]">{previous.status==="premiere_publication"?"Première publication":previous.status==="comparable"?"Comparabilité déclarée":previous.status==="non_disponible"?"Historique indisponible":"Comparabilité non établie"}</p></div>;
               })}</div>
             </details>}
-            <div className="mt-6 flex flex-wrap gap-3">
-              <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="min-h-12 rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63]">Modifier mes données</button>
-              <button type="button" onClick={() => downloadSimulationCsv(result)}
-                className="min-h-12 rounded-xl border border-[#0B3A63] bg-white px-5 py-3 font-semibold text-[#0B3A63] hover:bg-[#F8FAFC]">
-                Télécharger mes résultats (CSV)
+            <button type="button" onClick={()=>{setConfirmed(false);setResult(null);setStep(2);}} className="mt-4 min-h-12 rounded-xl px-2 py-2 font-semibold text-[#0B3A63] underline">Modifier mes données</button>
+            <div className="mt-3 grid items-start gap-4 md:grid-cols-2" data-diagnostic-offers>
+            <div className="min-w-0 rounded-2xl border border-[#0B3A63]/20 p-5">
+              <h3 className="text-lg font-bold text-[#0B3A63]">Diagnostic et CSV gratuits</h3>
+              <button type="button" data-download-diagnostic-csv onClick={() => downloadSimulationCsv(result)}
+                className="mt-3 min-h-12 w-full rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white hover:bg-[#082C4B]">
+                Télécharger mon CSV gratuit
               </button>
               <p className="mt-2 text-sm leading-relaxed text-[#475569]">
                 Le CSV est généré localement, sans envoi au serveur. Il ne contient
@@ -768,10 +770,10 @@ export default function SupplierPreviewForm() {
                 Il ne constitue pas la fiche PDF commerciale.
               </p>
             </div>
-            <div className="mt-6 rounded-2xl border border-[#0B3A63]/20 p-5">
-              <p className="text-sm font-semibold text-[#0B3A63]">Votre bilan carbone simplifié PDF</p>
-              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-lg font-bold text-[#0B3A63]">Rapport personnalisé · 4 pages</h3><span className="text-2xl font-bold text-[#0B3A63]">89 €</span></div>
+            <div className="min-w-0 rounded-2xl border border-[#0B3A63]/20 p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-lg font-bold text-[#0B3A63]">Rapport personnalisé · 4 pages</h3><span className="text-2xl font-bold text-[#0B3A63]">89 €</span></div>
               <p className="mt-3 text-sm text-[#475569]">Synthèse, énergie, détail des facteurs, comparatifs annuels et QR de vérification. Les données saisies serviront au rapport, sans recommencer le questionnaire.</p>
+              <a href="/fr/fiche-carbone-fournisseur/specimen/" className="mt-3 inline-block font-semibold text-[#0B3A63] underline" target="_blank" rel="noopener noreferrer">Voir un exemple de rapport</a>
               {eligibility?.dataStatus==="launch_candidate" && (
                 <fieldset className="mt-4 min-w-0 space-y-3 rounded-xl border border-[#0B3A63]/15 p-4" data-order-identity>
                   <legend className="px-1 text-sm font-bold text-[#0B3A63]">Identification pour le PDF</legend>
@@ -793,8 +795,9 @@ export default function SupplierPreviewForm() {
                   {checkoutChecking ? "Vérification en cours…" : "Tester la commande (sans paiement)"}
                 </button>
                 <p className="mt-2 text-sm" role="status" data-local-checkout-status>{checkoutNote}</p>
-              </> : <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon bilan — prochainement</button>}
+              </> : <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon rapport à 89 €</button>}
               <p className="mt-2 text-xs text-[#475569]">Version de travail : commande non ouverte, aucun paiement ni crédit consommé.</p>
+            </div>
             </div>
           </div>
         )}

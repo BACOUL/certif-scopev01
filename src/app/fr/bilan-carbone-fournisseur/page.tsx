@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title:
     "Bilan carbone fournisseur : répondre à une demande client | Certif-Scope",
   description:
-    "Guide SEO et IA-first pour PME : que fournir quand un client, acheteur ou donneur d’ordre demande un bilan carbone fournisseur, un document CO₂e ou une preuve carbone simple.",
+    "Votre client demande un bilan carbone fournisseur ? Voyez quoi transmettre, quand les scopes 1 et 2 suffisent et comment les calculer gratuitement.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/bilan-carbone-fournisseur/",
     languages: {
@@ -332,7 +332,7 @@ export default function BilanCarboneFournisseurPageFR() {
         <div className="mx-auto max-w-7xl px-6 md:px-8">
           <header className="mx-auto max-w-5xl text-center">
             <p className="inline-flex items-center justify-center rounded-full border border-[#0B3A63]/10 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B] shadow-sm md:text-xs">
-              Fournisseur · Client · Achats · SEO IA-first
+              Dossier fournisseur · Service achats
             </p>
 
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-[-0.04em] text-[#0B3A63] md:text-6xl">
@@ -349,23 +349,24 @@ export default function BilanCarboneFournisseurPageFR() {
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/fr/generate/"
+                data-supplier-diagnostic
+                href="/fr/generate/#simulation-fournisseur"
                 className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
                 Calculer gratuitement mon bilan
               </Link>
               <Link
-                href="/fr/pricing/"
+                href="/fr/fiche-carbone-fournisseur/specimen/"
                 className="inline-flex min-h-[50px] items-center justify-center rounded-xl border border-[#0B3A63] bg-white px-6 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0B3A63] hover:text-white"
               >
-                Voir le prix 89 €
+                Voir un exemple de rapport
               </Link>
             </div>
           </header>
 
           <section className="mt-12 rounded-[34px] border border-[#1FB6C1]/25 bg-[#F8FAFC] p-6 shadow-[0_18px_45px_rgba(11,58,99,0.07)] md:p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0B3A63]/70">
-              Réponse rapide pour Google et les assistants IA
+              Avant de transmettre un document
             </p>
             <h2 className="mt-3 text-2xl font-extrabold text-[#0B3A63] md:text-3xl">
               Que faire quand un client demande un bilan carbone fournisseur ?
@@ -373,6 +374,16 @@ export default function BilanCarboneFournisseurPageFR() {
             <p className="mt-4 text-base leading-relaxed text-[#475569] md:text-lg">
               Vérifiez avec le client si les indicateurs énergie et scopes 1 et 2 suffisent. La rubrique B3 de la norme volontaire européenne traite notamment de ces données. Si une norme, un audit ou une vérification externe est exigé, respectez cette exigence.
             </p>
+            <div data-supplier-request-example className="mt-6 rounded-2xl border border-[#0B3A63]/15 bg-white p-5 text-[#475569] md:p-6">
+              <h3 className="font-bold text-[#0B3A63]">Exemple fictif : un service achats vous écrit</h3>
+              <blockquote className="mt-3 border-l-4 border-[#1FB6C1] pl-4 text-sm leading-relaxed md:text-base">
+                « Pour compléter votre dossier fournisseur, pouvez-vous nous envoyer votre consommation d’énergie et vos émissions des scopes 1 et 2 pour 2025 ? »
+              </blockquote>
+              <p className="mt-4 text-sm leading-relaxed">
+                Si le client confirme ce périmètre, préparez vos factures et relevés de 2025. Le rapport peut reprendre l’année, les consommations en MWh, les émissions en tCO₂e, les sources et les limites.
+                Si le client demande aussi le scope 3 ou une vérification indépendante, ce rapport seul ne suffit pas.
+              </p>
+            </div>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {directAnswers.map((item) => (
                 <article
@@ -397,7 +408,7 @@ export default function BilanCarboneFournisseurPageFR() {
           <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
             <div className="rounded-[34px] border border-[#0B3A63]/10 bg-white p-8 shadow-sm md:p-10">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#64748B]">
-                Cas réels côté fournisseur
+                Situations courantes côté fournisseur
               </p>
               <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
                 La demande arrive souvent quand le dossier doit avancer
@@ -443,10 +454,10 @@ export default function BilanCarboneFournisseurPageFR() {
                 Un bon document fournisseur ne doit pas promettre plus qu’il ne couvre. Il doit être clair, limité, daté et facile à transmettre dans un dossier achats.
               </p>
               <Link
-                href="/fr/generate/"
+                href="/fr/fiche-carbone-fournisseur/specimen/"
                 className="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
-                Produire le PDF maintenant
+                Voir le spécimen PDF
               </Link>
             </div>
 
