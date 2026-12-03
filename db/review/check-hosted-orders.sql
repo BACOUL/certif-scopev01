@@ -32,6 +32,8 @@ BEGIN
   IF public.cs_review_orders('paid',ARRAY[order_id,session,digest]) <> '[{"changed":true}]' THEN RAISE EXCEPTION 'Payment record failed'; END IF;
   IF public.cs_review_orders('paid_snapshot',ARRAY[order_id])->0->>'body' IS DISTINCT FROM body THEN RAISE EXCEPTION 'Paid snapshot mismatch'; END IF;
   IF public.cs_review_orders('issue',ARRAY[order_id,digest,token,'CS-TEST-HOSTED-RPC','Entreprise fictive','000000000','2025-01-01','2025-12-31','2026-12-03',pdf])->0->>'token' IS DISTINCT FROM token THEN RAISE EXCEPTION 'Issue failed'; END IF;
+  IF public.cs_review_orders('lookup',ARRAY[token])->0->>'reference' IS DISTINCT FROM 'CS-TEST-HOSTED-RPC' THEN RAISE EXCEPTION 'QR lookup failed'; END IF;
+  IF public.cs_review_orders('lookup',ARRAY[repeat('f',48)]) <> '[]' THEN RAISE EXCEPTION 'Unknown QR lookup failed'; END IF;
   IF public.cs_review_orders('report',ARRAY[order_id])->0->>'pdf_base64' IS NULL THEN RAISE EXCEPTION 'PDF read failed'; END IF;
   IF (public.cs_review_orders('claim',ARRAY[order_id,claim])->0->>'attempts')::int IS DISTINCT FROM 1 THEN RAISE EXCEPTION 'Claim failed'; END IF;
   IF public.cs_review_orders('finish',ARRAY[order_id,claim,'sandbox-proof']) <> '[{"changed":true}]' THEN RAISE EXCEPTION 'Finish failed'; END IF;

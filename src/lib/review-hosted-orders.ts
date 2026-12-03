@@ -6,6 +6,7 @@ import { requireReviewOrigin } from "./review-origin";
 // The server transport accepts only the static statements already used by the
 // local orchestration. Neither SQL nor operation names come from a browser.
 const operations = new Map([
+  ["SELECT * FROM cs_v2.lookup_test_report($1)","lookup"],
   ["SELECT id,snapshot_sha256,checkout_session_id FROM cs_v2.pending_checkout WHERE id=$1","pending"],
   ["SELECT cs_v2.prepare_test_order($1,$2,$3) AS changed","prepare"],
   ["SELECT body,sha256 FROM cs_v2.checkout_snapshot WHERE order_id=$1","snapshot"],

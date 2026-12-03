@@ -8,3 +8,11 @@ export function reviewOrderTrialOrigin(env:NodeJS.ProcessEnv=process.env,now=Dat
      !Number.isFinite(until)||until<=now||until-now>12*60*60*1000)return null;
   return "https://"+host;
 }
+
+/** Confirmation remains available for retries even after the trial form closes. */
+export function hostedReviewWebhookOrigin(env:NodeJS.ProcessEnv=process.env):string|null{
+  const host=env.VERCEL_URL;
+  if(env.CS_REVIEW_HOSTED_WEBHOOK!=="1"||env.VERCEL_ENV!=="preview"||
+     !host||!/^certif-scope-revue-2026-[a-z0-9-]+-jeason1\.vercel\.app$/.test(host))return null;
+  return "https://"+host;
+}

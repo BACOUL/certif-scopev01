@@ -12,7 +12,7 @@ const {createReviewSnapshot}=load("carbon/snapshot");
 const {reviewOrderTrialOrigin}=load("review-order-trial-state");
 const host="certif-scope-revue-2026-fixture-jeason1.vercel.app", origin="https://"+host, code="a".repeat(64);
 const env={VERCEL_ENV:"preview",VERCEL_URL:host,CS_REVIEW_ORDER_TRIAL:"1",CS_REVIEW_ORDER_TRIAL_CODE:code,
-  STRIPE_PRICE_ID:"price_fixture", STRIPE_REVIEW_WEBHOOK_SECRET:"whsec_fixture",
+  STRIPE_PRICE_ID:"price_fixture", CS_REVIEW_HOSTED_WEBHOOK:"1", STRIPE_REVIEW_WEBHOOK_SECRET:"whsec_fixture",
   CS_REVIEW_ORDER_TRIAL_UNTIL:new Date(Date.now()+3600000).toISOString()};
 const request=(content="code="+code,o=origin,length=String(content.length))=>new Request(origin+"/fr/commande-test/demarrer/",{
   method:"POST",headers:{origin:o,"content-type":"application/x-www-form-urlencoded","content-length":length},body:content,

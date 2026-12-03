@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isEuLocale } from "@/lib/eu-locales-core";
-import { reviewOrderTrialOrigin } from "@/lib/review-order-trial-state";
+import { hostedReviewWebhookOrigin, reviewOrderTrialOrigin } from "@/lib/review-order-trial-state";
 import { isLocalReviewCheckoutRequest } from "@/lib/local-review-checkout";
 
 /**
@@ -22,8 +22,9 @@ export function proxy(request: NextRequest) {
   const localCheckout = (path === "/api/checkout" || path === "/api/checkout/") && isLocalReviewCheckoutRequest(request);
   // Only this isolated synthetic form can pass; it also validates its own
   // origin, time window and private code before any Stripe or registry call.
-  const trialStart = request.method === "POST" && /^\/fr\/commande-test\/demarrer\/?$/.test(path) && reviewOrderTrialOrigin() !== null;
-  if (!localCheckout && !trialStart && (isApi || isPrivateFlow || !isReadOnlyMethod)) {
+  const trialStart = request.method === "POST" && /^\/fr\/commande-test\/(?:demarrer|document)\/?$/.test(path) && reviewOrderTrialOrigin() !== null;
+  const trialWebhook = request.method === "POST" && /^\/fr\/commande-test\/confirmation\/?$/.test(path) && hostedReviewWebhookOrigin() !== null;
+  if (!localCheckout && !trialStart && !trialWebhook && (isApi || isPrivateFlow || !isReadOnlyMethod)) {
     return new NextResponse("Preview de consultation uniquement : paiement, API et donnees clients desactives.", {
       status: 403,
       headers: {

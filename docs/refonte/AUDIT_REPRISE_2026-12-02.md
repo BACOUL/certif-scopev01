@@ -77,3 +77,9 @@ La passerelle SQL et son adaptateur serveur limitent les opérations au flux de 
 ### 3 décembre : bouton de commande privée en préproduction
 
 Le bouton mène à un formulaire d’essai privé, borné dans le temps et limité au projet Vercel isolé. La commande utilise un dossier fictif préparé côté serveur, pas le CSV ni les réponses du visiteur. Une relance avec le même code conserve l’identifiant de commande ; la redirection refuse toute session Stripe hors mode test. Le bouton reste désactivé sur l’aperçu en cours : il faut encore monter le webhook, configurer ses secrets et effectuer la recette hébergée jusqu’au PDF. Le bouton historique et le verrou des anciennes API restent inchangés.
+
+### 3 décembre : réception Stripe et retrait du PDF d’essai
+
+La route de test vérifie la signature Stripe sur les octets reçus, refuse les événements réels et conserve le verrou des anciennes API. Le registre de préproduction relie le dossier payé à un PDF fictif produit par le mode sandbox de PDFShift. La remise privée est un téléchargement sur saisie du code d’essai, pas un e-mail. La page de retour ne confirme aucun paiement et le QR de test ne publie ni données carbone ni PDF. Le registre ne reconnaît que les références de test qui portent un SIREN fictif.
+
+La recette SQL est exécutée avec annulation sur la base de test. La recette HTTP locale utilise une signature calculée avec une clé fictive : notification signée attendue acceptée, notification réelle ou altérée refusée, et API historique bloquée. La notification Stripe hébergée reste à enregistrer, après accès temporaire réservé à l’intégration sur le projet protégé. Aucun réglage d’accès de production n’est modifié.

@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import PdfCheck from "./PdfCheck";
 import { isReportToken, lookupReport, type ReportStatus } from "@/lib/report-verification-v2";
-import { configuredV2Registry } from "@/lib/report-registry-postgres";
+import { createHostedReviewOrderQuery } from "@/lib/review-hosted-orders";
+import { hostedReviewWebhookOrigin } from "@/lib/review-order-trial-state";
+import { configuredV2Registry, createPostgresReportRegistry } from "@/lib/report-registry-postgres";
 
 const statusLabels: Record<ReportStatus, string> = {valid: "Document valide", replaced: "Document remplacé", revoked: "Document révoqué"};
 const statusColors: Record<ReportStatus, string> = {valid: "text-green-800 bg-green-50", replaced: "text-amber-900 bg-amber-50", revoked: "text-red-800 bg-red-50"};
@@ -29,7 +31,9 @@ export default async function VerifyReportPage({ searchParams }: { searchParams:
   let lookup: Awaited<ReturnType<typeof lookupReport>> | null = null;
   if (typeof id === "string" && isReportToken(id)) {
     try {
-      const registry = configuredV2Registry();
+      const registry = hostedReviewWebhookOrigin()
+        ? createPostgresReportRegistry(createHostedReviewOrderQuery())
+        : configuredV2Registry();
       lookup = registry ? await lookupReport(registry,id) : {state:"unavailable"};
     } catch { lookup = {state:"unavailable"}; }
   }
@@ -69,6 +73,7 @@ export default async function VerifyReportPage({ searchParams }: { searchParams:
         <a className="font-semibold underline text-[#0B3A63]" href="/fr/fiche-carbone-fournisseur/specimen/">Télécharger le spécimen PDF</a>
         {expected ? <PdfCheck expected={expected}/> : <p role="status">Contrôle du fichier indisponible.</p>}
       </> : lookup?.state === "found" ? <>
+        {lookup.record.reference.startsWith("CS-TEST-")&&<p className="font-semibold text-sm text-slate-700">DOCUMENT DE TEST FICTIF — NON VALABLE POUR UN USAGE COMMERCIAL</p>}
         <h2 className={"rounded-lg p-3 text-xl font-bold "+statusColors[lookup.record.status]}>{statusLabels[lookup.record.status]}</h2>
         <dl data-verification-record className="grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
           <div><dt className="font-semibold">Raison sociale</dt><dd>{lookup.record.company}</dd></div>

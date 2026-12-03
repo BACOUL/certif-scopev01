@@ -25,7 +25,7 @@ BEGIN
     WHEN 'pending' THEN 1 WHEN 'prepare' THEN 3 WHEN 'snapshot' THEN 1
     WHEN 'bind' THEN 2 WHEN 'paid' THEN 3 WHEN 'paid_snapshot' THEN 1
     WHEN 'report' THEN 1 WHEN 'issue' THEN 10 WHEN 'claim' THEN 2
-    WHEN 'finish' THEN 3 WHEN 'delivery' THEN 1 ELSE 0 END;
+    WHEN 'finish' THEN 3 WHEN 'delivery' THEN 1 WHEN 'lookup' THEN 1 ELSE 0 END;
   IF argument_count=0 OR parameters IS NULL OR pg_catalog.cardinality(parameters)<>argument_count
     OR pg_catalog.array_ndims(parameters)<>1 OR pg_catalog.array_lower(parameters,1)<>1
     OR pg_catalog.array_position(parameters,NULL) IS NOT NULL
@@ -79,6 +79,9 @@ BEGIN
     WHEN 'finish' THEN
       result := pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('changed',
         cs_v2.finish_test_delivery(parameters[1],parameters[2],parameters[3])));
+    WHEN 'lookup' THEN
+      SELECT pg_catalog.jsonb_agg(r) INTO result FROM cs_v2.lookup_test_report(parameters[1]) r
+        WHERE r.reference LIKE 'CS-TEST-%' AND r.siren='000000000';
     WHEN 'delivery' THEN
       SELECT pg_catalog.jsonb_agg(r) INTO result FROM (
         SELECT state FROM cs_v2.delivery WHERE order_id=parameters[1]

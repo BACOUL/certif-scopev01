@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {connection} from "next/server";
+import {reviewOrderTrialOrigin,hostedReviewWebhookOrigin} from "@/lib/review-order-trial-state";
 
 export const metadata: Metadata = {
   title: "Retour de commande test | Certif-Scope",
@@ -9,7 +11,9 @@ export const metadata: Metadata = {
 // The browser return is not proof of payment. No query parameter is read and
 // no legacy issuance or download is started here. Only the signed sandbox
 // webhook may confirm and fulfill a B3 test order.
-export default function ReviewCheckoutReturn() {
+export default async function ReviewCheckoutReturn() {
+  if(process.env.CS_REVIEW_ORDER_TRIAL==="1")await connection();
+  const canDownload=Boolean(reviewOrderTrialOrigin()&&hostedReviewWebhookOrigin());
   return (
     <section className="mx-auto max-w-3xl px-6 pb-20 pt-10 md:px-8">
       <p className="text-sm font-bold text-[#0B3A63]">Environnement de test</p>
@@ -19,6 +23,11 @@ export default function ReviewCheckoutReturn() {
         uniquement après réception de la confirmation de Stripe.
       </p>
       <p className="mt-4 text-sm text-[#475569]">Ne relancez pas la commande pour vérifier son état.</p>
+      {canDownload&&<form method="post" action="/fr/commande-test/document/" className="mt-6 grid max-w-sm gap-3">
+        <label htmlFor="cs-download-code" className="font-semibold">Code privé d’essai</label>
+        <input type="password" id="cs-download-code" name="code" minLength={64} maxLength={64} autoComplete="off" required className="rounded-xl border p-3" />
+        <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-4 font-semibold text-white">Télécharger le rapport fictif</button>
+      </form>}
       <Link href="/fr/generate/#simulation-fournisseur" className="mt-6 inline-block font-semibold text-[#0B3A63] underline">
         Revenir au diagnostic
       </Link>
