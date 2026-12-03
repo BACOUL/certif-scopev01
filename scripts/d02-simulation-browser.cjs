@@ -166,7 +166,11 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.match(comparison,/2023 : 27 · 2024 : 12/);
   assert.match(comparison,/2023 : 0 · 2024 : 0/);
 
-  if(!localCheckout)assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon rapport à 89 €")) ,root));
+  if(!localCheckout){
+    assert.match(await page.$eval(root+" [data-order-unavailable]",el=>el.innerText),/non disponible à la commande/);
+    assert.equal(await page.$(root+" [data-order-unavailable] button"),null);
+    assert.equal(await page.$(root+" [data-local-checkout]"),null);
+  }
   await page.waitForSelector(root+" [data-order-identity]",{visible:true});
   assert.equal(await page.$eval(root+" [data-order-company]",el=>el.value),width===1280?"Entreprise fictive":"");
   assert.match(await page.$eval(root+" [data-order-identity-status]",el=>el.innerText),/Renseignez le nom/);
@@ -177,7 +181,11 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await fill(root+" [data-order-siren]","9");
   await page.waitForFunction(root=>document.querySelector(root+" [data-order-identity-status]")?.innerText.includes("Informations renseignées au format attendu"),{},root);
   assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),/0,42 tCO₂e/);
-  if(!localCheckout)assert.ok(await page.evaluate(root=>[...document.querySelectorAll(root+" button")].some(b=>b.disabled&&b.textContent.includes("Commander mon rapport à 89 €")),root));
+  if(!localCheckout){
+    assert.match(await page.$eval(root+" [data-order-unavailable]",el=>el.innerText),/non disponible à la commande/);
+    assert.equal(await page.$(root+" [data-order-unavailable] button"),null);
+    assert.equal(await page.$(root+" [data-local-checkout]"),null);
+  }
   if(localCheckout){
    await page.click(root+" [data-local-checkout]");
    await page.waitForFunction(root=>document.querySelector(root+" [data-local-checkout-status]")?.innerText.includes("Commande fictive vérifiée"),{},root);

@@ -33,3 +33,7 @@ Ce contrôle ne remplace pas le parcours hébergé Stripe test. Il reste à racc
 ### Retour de test sur smartphone, 3 décembre
 
 Le résultat de 0,25 tCO₂e pour 12 500 kWh d’électricité en 2025 doit se lire comme une estimation, pas une erreur. La carte de résultat passe en premier ; le calcul RTE (20 g/kWh) est expliqué juste après, avec les détails de source et la réserve commerciale dans un volet. Le questionnaire indique les lignes de facture et les unités à utiliser ; les détails facultatifs d’un relevé et la liste des postes non renseignés se replient. Un volet différencie les consommations directes et l’énergie achetée des anciennes catégories de dépenses externes, dont la plupart ne font pas partie de ce calcul énergie/scopes 1 et 2. Une quantité inconnue reste distincte d’un poste non concerné ou d’un zéro. Aucun changement de facteur, d’éligibilité, de PDF, de paiement ou de production.
+
+### Retour sur la carte de commande et le CSV, 3 décembre
+
+La commande à 89 € reste fermée sur l’aperçu : retirer le bouton inactif qui pouvait passer pour un lien cassé et conserver le lien vers le PDF fictif. Le test local de commande fictive, distinct de l’aperçu, est inchangé. Dans les lignes B3 du CSV, le formatage décimal supprime les résidus binaires sans toucher au calcul ni aux 25 colonnes existantes. Couvrir un cumul fictif gaz/gazole, les cellules inconnues laissées vides et le téléchargement sur mobile.

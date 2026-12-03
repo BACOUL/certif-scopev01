@@ -197,6 +197,19 @@ try {
    assert.equal(indicator(userRows,key)[20],value,key);
    assert.equal(indicator(userRows,key)[21],value===""?"non_disponible":"declare");
   }
+  // Synthetic gas + diesel case: numbers remain numeric, but the B3 export
+  // must not expose arithmetic tails from IEEE-754 sums.
+  const mixedFixture=base();
+  mixedFixture.sources.gas="known";
+  mixedFixture.sources.diesel_b7="known";
+  mixedFixture.activities.push(
+    {id:"fixture-gas",kind:"gas_pcs",quantity:1000,unit:"kWh PCS",quality:"invoice",evidence:"Gaz fictif"},
+    {id:"fixture-diesel",kind:"diesel_b7",quantity:700,unit:"L",energyKwh:6930,quality:"invoice",evidence:"Gazole fictif"});
+  const mixedCalculation=calculate(mixedFixture);
+  near(mixedCalculation.report.scope1.value,1.924);
+  const mixedRows=parseCsv(simulationCsv(mixedCalculation));
+  assert.equal(indicator(mixedRows,"scope1")[20],"1.924");
+  assert.ok(mixedRows.every(row=>row.length===25));
   assert.equal(indicator(userRows,"scope1")[24],"non_disponible");
   assert.equal(userRows.some(row=>row[0]==="sous_total"),false);
   assert.ok(partialRows.every(row=>row.length===25));

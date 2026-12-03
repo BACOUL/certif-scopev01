@@ -814,8 +814,12 @@ export default function SupplierPreviewForm() {
                   {checkoutChecking ? "Vérification en cours…" : "Tester la commande (sans paiement)"}
                 </button>
                 <p className="mt-2 text-sm" role="status" data-local-checkout-status>{checkoutNote}</p>
-              </> : <button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">Commander mon rapport à 89 €</button>}
-              <p className="mt-2 text-xs text-[#475569]">Version de travail : commande non ouverte, aucun paiement ni crédit consommé.</p>
+              </> : (
+                <div data-order-unavailable className="mt-4 border-t border-[#0B3A63]/15 pt-3 text-sm text-[#475569]">
+                  <p className="font-semibold text-[#0B3A63]">Rapport personnalisé non disponible à la commande dans cet aperçu.</p>
+                  <p className="mt-1">Vous pouvez consulter l’exemple de rapport et télécharger votre CSV. Aucun paiement ni crédit n’est utilisé.</p>
+                </div>
+              )}
             </div>
             </div>
           </div>

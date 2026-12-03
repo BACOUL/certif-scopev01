@@ -27,7 +27,13 @@ export function b3Comparison(previous:Prior|undefined,key:Metric,current:number|
 type Cell = string | number | boolean | null | undefined;
 function csvRow(cells: Cell[]): string {
   return cells.map((cell) => {
-    const raw = cell === null || cell === undefined ? "" : String(cell);
+    // Keep CSV values numeric and suppress binary floating-point tails in
+    // display/export only, with up to 15 significant decimal digits.
+    const raw = cell === null || cell === undefined
+      ? ""
+      : typeof cell === "number" && Number.isFinite(cell)
+        ? String(Number(cell.toPrecision(15)))
+        : String(cell);
     // Protect spreadsheet consumers from formula evaluation even if a future
     // code change introduces user-supplied text.
     const safe = /^[\s\u0000-\u001f]*[=+@-]/.test(raw) ? "'" + raw : raw;
