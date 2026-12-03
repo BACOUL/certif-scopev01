@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/restore-public-specimen.cjs",
     "dev": "next dev",
-    "prebuild": "node scripts/restore-public-specimen.cjs",
+    "prebuild": "node scripts/restore-public-specimen.cjs && node scripts/check-stripe-review-config.cjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
