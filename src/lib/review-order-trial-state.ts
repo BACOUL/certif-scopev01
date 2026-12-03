@@ -1,0 +1,10 @@
+/** The trial flag alone is insufficient: never run on the historical project,
+ * on production, or if the short trial window hasn't been configured. */
+export function reviewOrderTrialOrigin(env:NodeJS.ProcessEnv=process.env,now=Date.now()):string|null{
+  const until=Date.parse(env.CS_REVIEW_ORDER_TRIAL_UNTIL??"");
+  const host=env.VERCEL_URL;
+  if(env.CS_REVIEW_ORDER_TRIAL!=="1"||env.VERCEL_ENV!=="preview"||
+     !host||!/^certif-scope-revue-2026-[a-z0-9-]+-jeason1\.vercel\.app$/.test(host)||
+     !Number.isFinite(until)||until<=now||until-now>12*60*60*1000)return null;
+  return "https://"+host;
+}

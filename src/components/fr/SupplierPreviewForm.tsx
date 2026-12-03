@@ -121,7 +121,7 @@ function downloadSimulationCsv(result: Calculation) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function SupplierPreviewForm() {
+export default function SupplierPreviewForm({hostedTrial=false}:{hostedTrial?:boolean}) {
   const [step,setStep]=useState<1|2|3>(1);
   const firstRender=useRef(true);
   const sourceToReview=useRef<Category|null>(null);
@@ -842,7 +842,12 @@ export default function SupplierPreviewForm() {
                   {checkoutChecking ? "Vérification en cours…" : "Tester la commande (sans paiement)"}
                 </button>
                 <p className="mt-2 text-sm" role="status" data-local-checkout-status>{checkoutNote}</p>
-              </> : (
+              </> : hostedTrial ? (
+                <div className="mt-4 border-t border-[#0B3A63]/15 pt-3">
+                  <a href="/fr/commande-test/" data-hosted-trial className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0B3A63] p-3 font-semibold text-white">Essayer la commande du bilan</a>
+                  <p className="mt-2 text-sm text-[#475569]">Essai privé avec une entreprise fictive. Aucun débit réel.</p>
+                </div>
+              ) : (
                 <div data-order-unavailable className="mt-4 border-t border-[#0B3A63]/15 pt-3 text-sm text-[#475569]">
                   <p className="font-semibold text-[#0B3A63]">Rapport personnalisé non disponible à la commande dans cet aperçu.</p>
                   <p className="mt-1">Vous pouvez consulter l’exemple de rapport et télécharger votre CSV. Aucun paiement ni crédit n’est utilisé.</p>

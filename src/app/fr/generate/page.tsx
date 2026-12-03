@@ -1,5 +1,8 @@
 // src/app/fr/generate/page.tsx
 import type { Metadata } from "next";
+import {connection} from "next/server";
+
+import {reviewOrderTrialOrigin} from "@/lib/review-order-trial-state";
 
 import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 
@@ -28,7 +31,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function GenerateFRPage() {
+export default async function GenerateFRPage() {
+  if(process.env.CS_REVIEW_ORDER_TRIAL==="1")await connection();
   return (
     <section id="generate" className="mx-auto max-w-7xl px-6 pb-20 pt-8 md:px-8 md:pt-12">
       <header className="mb-9 max-w-4xl">
@@ -46,7 +50,7 @@ export default function GenerateFRPage() {
       </header>
 
       <div className="max-w-5xl">
-        <SupplierPreviewForm />
+        <SupplierPreviewForm hostedTrial={reviewOrderTrialOrigin()!==null} />
       </div>
 
       <p className="mt-8 text-sm text-[#475569]">Une question sur un document ou un crédit déjà acheté ? <a href="/fr/contact/" className="font-semibold underline">Contactez le support.</a></p>

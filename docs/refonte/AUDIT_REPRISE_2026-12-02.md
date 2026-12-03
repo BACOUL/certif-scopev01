@@ -73,3 +73,7 @@ Le diagnostic indique juste sous le total pourquoi il est partiel. Chaque poste 
 ### 3 décembre : accès aux transactions de commande de test
 
 La passerelle SQL et son adaptateur serveur limitent les opérations au flux de commande et de délivrance d’un document fictif, dans le seul environnement d’aperçu isolé. Le jeton d’accès aux commandes est distinct du jeton de disponibilité. La recette transactionnelle sur le registre dédié vérifie le refus sans jeton, la préparation idempotente, le contrôle du paiement avant lecture, la conservation du PDF et la finalisation sans deuxième livraison. Toutes les écritures de cette recette sont annulées. L’adaptateur est testé sans réseau ; aucune route Vercel ne l’appelle encore. Restent le raccordement des routes de test, la notification Stripe signée et la recette Stripe → PDF dans le navigateur.
+
+### 3 décembre : bouton de commande privée en préproduction
+
+Le bouton mène à un formulaire d’essai privé, borné dans le temps et limité au projet Vercel isolé. La commande utilise un dossier fictif préparé côté serveur, pas le CSV ni les réponses du visiteur. Une relance avec le même code conserve l’identifiant de commande ; la redirection refuse toute session Stripe hors mode test. Le bouton reste désactivé sur l’aperçu en cours : il faut encore monter le webhook, configurer ses secrets et effectuer la recette hébergée jusqu’au PDF. Le bouton historique et le verrou des anciennes API restent inchangés.
