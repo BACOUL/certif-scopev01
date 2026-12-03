@@ -9,7 +9,7 @@ export const V2_METHOD_COPY:Record<InternationalReviewLocale,readonly [string,st
   ],
   "de": [
     "Umfang der Bilanz",
-    "Energie in MWh; Bruttoemissionen der Scopes 1 und 2 (standortbezogen) in tCO₂e. Fehlende Daten gelten nicht als null. Scope 3 ist nicht enthalten.",
+    "Energie in MWh; Bruttoemissionen in tCO₂e für Scope 1 und den standortbezogenen Scope 2. Fehlende Daten gelten nicht als null. Scope 3 ist nicht enthalten.",
     "Rechtsrahmen",
     "B3 (§§ 32–33) der EU-Verordnung 2026/1560 ist für Unternehmen mit bis zu zehn Beschäftigten freiwillig. Ab dem zweiten Berichtsjahr sind Vorjahresvergleiche erforderlich, außer bei erstmals veröffentlichten Kennzahlen (§ 14)."
   ],

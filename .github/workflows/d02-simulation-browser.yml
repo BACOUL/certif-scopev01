@@ -6,6 +6,9 @@ on:
       - 'src/components/fr/SupplierPreviewForm.tsx'
       - 'src/lib/carbon/**'
       - 'scripts/d02-simulation-browser.cjs'
+      - 'src/components/international/V2InternationalReview.tsx'
+      - 'src/lib/v2-international-*.ts'
+      - 'scripts/test-review-language-handoff.cjs'
       - '.github/workflows/d02-simulation-browser.yml'
   push:
     branches:
@@ -14,6 +17,9 @@ on:
       - 'src/components/fr/SupplierPreviewForm.tsx'
       - 'src/lib/carbon/**'
       - 'scripts/d02-simulation-browser.cjs'
+      - 'src/components/international/V2InternationalReview.tsx'
+      - 'src/lib/v2-international-*.ts'
+      - 'scripts/test-review-language-handoff.cjs'
       - '.github/workflows/d02-simulation-browser.yml'
 permissions:
   contents: read
@@ -48,6 +54,7 @@ jobs:
               sleep 1
             done
             node scripts/d02-simulation-browser.cjs
+            node scripts/test-review-language-handoff.cjs
           '
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

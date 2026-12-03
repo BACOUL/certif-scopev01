@@ -5,8 +5,8 @@ export const V2_INTL_REVIEW: Record<InternationalReviewLocale, Copy> = {
   "en": [
     "Simplified carbon assessment",
     "Energy consumption and scope 1 and 2 greenhouse gas emissions, based on the voluntary European B3 indicators. Not an audit, certification or complete emissions inventory.",
-    "The new assessment is being validated for metropolitan France. Localised calculations and orders are not available yet.",
-    "Free French simulation",
+    "The free diagnostic is available in French for sites in mainland France (excluding Corsica and overseas territories). Ordering is not available in this preview.",
+    "Open the free diagnostic in French",
     "Fictional PDF specimen (French, 4 pages)",
     "Existing document verification",
     "Target price: €89 per report; purchases closed."
@@ -14,8 +14,8 @@ export const V2_INTL_REVIEW: Record<InternationalReviewLocale, Copy> = {
   "de": [
     "Vereinfachte CO₂-Bilanz",
     "Energieverbrauch und Treibhausgasemissionen der Scopes 1 und 2, orientiert an den freiwilligen europäischen B3-Indikatoren. Kein Audit, keine Zertifizierung und kein vollständiges Emissionsinventar.",
-    "Die neue Bilanz wird für das französische Mutterland validiert. Lokalisierte Berechnungen und Bestellungen sind noch nicht verfügbar.",
-    "Kostenlose Simulation auf Französisch",
+    "Die kostenlose Simulation ist auf Französisch für Standorte auf dem französischen Festland verfügbar (ohne Korsika und Überseegebiete). Eine Bestellung ist in dieser Vorschau nicht möglich.",
+    "Kostenlose Simulation auf Französisch öffnen",
     "Fiktives PDF-Muster (Französisch, 4 Seiten)",
     "Bestehendes Dokument prüfen",
     "Geplanter Preis: 89 € pro Bericht; Kauf nicht verfügbar."
