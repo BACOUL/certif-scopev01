@@ -69,3 +69,7 @@ Le projet Vercel d’aperçu possède une configuration isolée pour joindre le 
 ### 3 décembre : résultat partiel et retour aux questions sur mobile
 
 Le diagnostic indique juste sous le total pourquoi il est partiel. Chaque poste sans valeur renvoie à sa question, y compris si elle est dans une section repliée, sans effacer les consommations précédentes. Une activité non concernée reste distincte d’une quantité inconnue. Le calcul, les facteurs, l’export et le verrou de commande ne changent pas. Recette navigateur ajoutée à `scripts/d02-simulation-browser.cjs` pour 390 et 1 280 px.
+
+### 3 décembre : accès aux transactions de commande de test
+
+La passerelle SQL et son adaptateur serveur limitent les opérations au flux de commande et de délivrance d’un document fictif, dans le seul environnement d’aperçu isolé. Le jeton d’accès aux commandes est distinct du jeton de disponibilité. La recette transactionnelle sur le registre dédié vérifie le refus sans jeton, la préparation idempotente, le contrôle du paiement avant lecture, la conservation du PDF et la finalisation sans deuxième livraison. Toutes les écritures de cette recette sont annulées. L’adaptateur est testé sans réseau ; aucune route Vercel ne l’appelle encore. Restent le raccordement des routes de test, la notification Stripe signée et la recette Stripe → PDF dans le navigateur.
