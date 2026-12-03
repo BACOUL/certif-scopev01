@@ -1,11 +1,14 @@
 // Full offline checkout->real PDF->PostgreSQL->QR lookup->email fixture.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),ts=require("typescript"),path=require("node:path"),os=require("node:os"),puppeteer=require("puppeteer-core"),Stripe=require("stripe");
 const {execFileSync}=require("node:child_process");
+const {createServer}=require("node:http");
+const {Readable}=require("node:stream");
+const {once}=require("node:events");
 const cache=new Map();
 function load(name){
  name=path.posix.normalize(name);if(cache.has(name))return cache.get(name).exports;
  const box={exports:{}};cache.set(name,box);
- vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith(".")?load(path.posix.join(path.posix.dirname(name),n)):require(n),Buffer,AbortSignal,URL,fetch});
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith(".")?load(path.posix.join(path.posix.dirname(name),n)):require(n),Buffer,AbortSignal,URL,fetch,Response});
  return box.exports;
 }
 // CI-only psql transport, not production adapter. Bind SQL literals with
@@ -22,6 +25,7 @@ const query=async(sql,params)=>{
 };
 const {prepareFictionalReviewOrder}=load("review-order-snapshot");
 const {createFictionalReviewCompletion}=load("review-finish-checkout");
+const {createReviewWebhookHttpHandler}=load("review-webhook-http");
 const {startFictionalReviewCheckout}=load("review-start-checkout");
 const {issuePaidReviewReport}=load("review-fulfillment-v2");
 const {createPostgresReportRegistry}=load("report-registry-postgres");
@@ -30,7 +34,7 @@ const {deliverReviewReport,postgresReviewDeliveryStore}=load("review-delivery-v2
 const {prepareTestPack,beginTestPackCheckout,recordTestPackPayment,redeemFictionalPackCredit}=load("review-packs-v2");
 const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period");
 (async()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"cs-flow-"));let browser;
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"cs-flow-"));let browser, webhookServer;
  try{
   const fixture={locale:"fr",company:"ATELIER HORIZON — Société fictive",identifier:"TEST-ONLY",country:"FR",geography:REVIEW_GEOGRAPHY,year:2023,previous:{state:"provided",values:{energy:27,scope1:0,scope2:0.6,electricityTotal:11,fuelsTotal:16},comparable:{energy:true,scope1:true,scope2:false,electricityTotal:true,fuelsTotal:true}},start:"2023-01-01",end:"2023-12-31",boundary:"Un site administratif",declarant:"Responsable fictif",confirmed:true,exclusions:"",sources:Object.fromEntries(CATEGORIES.map(k=>[k,k==="electricity"||k==="gas"?"known":"not_applicable"])),activities:[{id:"e",kind:"electricity",quantity:12000,unit:"kWh",renewableEnergyKwh:8000,quality:"invoice",evidence:"FACTURE-FICTIVE-E"},{id:"g",kind:"gas_pci",quantity:18000,unit:"kWh PCI",renewableEnergyKwh:0,quality:"invoice",evidence:"FACTURE-FICTIVE-G"}]};
   const use2025=process.env.CS_TEST_2025==="1";
@@ -99,25 +103,67 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
    sends++;mailed={reference,pdf};return "fixture-message-id";
   };
   const complete=createFictionalReviewCompletion({query,sandboxSigningSecret:secret,reviewOrigin:input.reviewOrigin,render:providerRender,makeQr,logo,issuedDate:"2026-11-29",sender});
-  assert.equal((await complete({...signed,signature:null})).accepted,false);
+  const handleWebhook=createReviewWebhookHttpHandler(complete);
+  webhookServer=createServer(async (req,res)=>{
+   try{
+    if(req.url!=="/sandbox-webhook"){res.writeHead(404).end();return;}
+    const method=req.method;
+    const request=new Request("http://127.0.0.1/sandbox-webhook",{
+     method,headers:req.headers,
+     ...(["GET","HEAD"].includes(method)?{}:{body:Readable.toWeb(req),duplex:"half"}),
+    });
+    const result=await handleWebhook(request);
+    // A response before the end of an oversized request must not leave
+    // the fixture's HTTP/1.1 connection eligible for reuse by the next probe.
+    if(result.status===413)res.setHeader("Connection","close");
+    res.writeHead(result.status,Object.fromEntries(result.headers)).end();
+   }catch{res.writeHead(500).end();}
+  });
+  const listening=once(webhookServer,"listening");
+  webhookServer.listen(0,"127.0.0.1");
+  await listening;
+  const endpoint="http://127.0.0.1:"+webhookServer.address().port+"/sandbox-webhook";
+  const send=async({rawBody=payload,signature=signed.signature}={})=>{
+   const response=await fetch(endpoint,{method:"POST",body:rawBody,
+    headers:{"content-type":"application/json",...(signature?{"stripe-signature":signature}:{})}});
+   assert.equal(await response.text(),"");
+   assert.equal(response.headers.get("cache-control"),"no-store");
+   return response.status;
+  };
+  assert.equal((await fetch(endpoint)).status,405);
+  assert.equal(await send({signature:null}),400);
+  assert.equal(await send({rawBody:payload+" "}),400);
+  assert.equal(await send({rawBody:" ".repeat(256*1024+1)}),413);
+  const excessive=new ReadableStream({start(controller){
+   controller.enqueue(new Uint8Array(160*1024));
+   controller.enqueue(new Uint8Array(160*1024));
+   controller.close();
+  }});
+  const streamed=await fetch(endpoint,{method:"POST",body:excessive,duplex:"half",
+   headers:{"content-type":"application/json","stripe-signature":signed.signature}});
+  assert.equal(streamed.status,413,"Chunked bodies must not exceed the same limit");
+  assert.equal(await streamed.text(),"");
+
+  const event=JSON.parse(payload);
+  const beforeBound=structuredClone(event);
+  const unbound="fixture-unbound";
+  beforeBound.data.object.client_reference_id=unbound;
+  beforeBound.data.object.metadata.orderId=unbound;
+  const unboundPayload=JSON.stringify(beforeBound);
+  assert.equal(await send({rawBody:unboundPayload,signature:sdk.webhooks.generateTestHeaderString({payload:unboundPayload,secret})}),503);
   assert.equal(renders,0);
   assert.equal(sends,0);
   if(use2025){
-   await assert.rejects(complete(signed),/FIXTURE_MAIL_UNAVAILABLE/);
-   await assert.rejects(complete(signed),/REVIEW_DELIVERY_PENDING/);
+   assert.equal(await send(),503,"A mail failure must tell Stripe to retry");
+   assert.equal(await send(),503,"A held delivery must not look complete");
    assert.equal(sends,0);assert.equal(renders,1);assert.equal(deliveryAttempts,1);
    const elapsed=await query("UPDATE cs_v2.delivery SET claimed_until=clock_timestamp()-interval '1 second' WHERE order_id=$1 RETURNING state",[order.id]);
    assert.equal(elapsed[0].state,"pending");
   }
-  const finished=await complete(signed);
-  assert.equal(finished.accepted,true);
-  assert.equal(finished.delivery,"sent");
-  const duplicate=await complete(signed);
-  assert.equal(duplicate.reference,finished.reference);
-  assert.equal(duplicate.delivery,"already_sent");
+  assert.equal(await send(),204);
+  assert.equal(await send(),204,"Repeat signed notification is acknowledged without sending again");
   assert.equal(sends,1);
   const committed=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29",input.reviewOrigin);
-  assert.equal(finished.reference,committed.reference);
   assert.equal(mailed.reference,committed.reference);
   assert.deepEqual(mailed.pdf,committed.pdf);
   assert.equal(committed.pdfSha256,pdfSha256(committed.pdf));
@@ -176,6 +222,6 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   }
   console.log("PASS integrated packs: existing Stripe prices, signed fixture, stable credit keys, credit-funded four-page report and one delivery.");
   console.log(use2025?"Fixture: 2025, 12000 kWh, scope 2 0.240 tCO2e":"Fixture: historical electricity and gas");
-  console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. "+(renderPdf===render?"No external provider calls.":"PDFShift sandbox returned the PDF."));
- }finally{if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
+  console.log("PASS full offline V2 flow: actual calculation, signed Stripe fixture over loopback HTTP, real four-page PDF, decoded registry QR, committed exact bytes and one delivery. "+(renderPdf===render?"No external provider calls.":"PDFShift sandbox returned the PDF."));
+ }finally{if(webhookServer){webhookServer.closeAllConnections();await new Promise(resolve=>webhookServer.close(resolve));}if(browser)await browser.close();fs.rmSync(tmp,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

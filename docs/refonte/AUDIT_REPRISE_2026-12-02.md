@@ -47,3 +47,11 @@ La commande à 89 € reste fermée sur l’aperçu : retirer le bouton inactif 
 ### 3 décembre : vérification réelle du tarif depuis Vercel
 
 Le projet d’aperçu isolé contient la clé sensible et l’identifiant du tarif, tous deux réservés à Preview. Le précontrôle de compilation ne s’exécute que sur ce projet, refuse les clés non-test, lit uniquement le tarif Stripe et contrôle le mode, l’état, la devise et le montant (89 € en paiement unique). Il ne journalise que son statut, ne crée aucune session ni paiement et conserve les verrous HTTP. Cas de refus couverts hors ligne par `node scripts/test-stripe-review-config.cjs`. La recette hébergée requiert toujours une notification Stripe signée et un registre de commandes séparé ; aucune bascule de production.
+
+### 3 décembre : réception HTTP de la confirmation Stripe
+
+Le client Stripe de l’aperçu Vercel a lu un tarif actif de test de 89 € lors du déploiement `11c99019`. Aucun paiement n’a été créé ; la commande de préproduction est toujours fermée.
+
+La nouvelle frontière du webhook transmet les octets originaux et la signature au mécanisme de validation. Sur la recette de bout en bout, un POST HTTP local signé retrouve le dossier PostgreSQL, génère le PDF de quatre pages, produit un QR réellement décodé et déclenche une livraison simulée unique. Les deux jeux de données passent, y compris le cas 2025 avec panne d’envoi, réponse 503 (réessayer), récupération et rejeu sans doublon. Une signature absente ou un corps altéré est refusé ; la taille est limitée aussi pour un envoi par morceaux. Typescript vérifié. Aucun message à un client ni appel Stripe réel dans cette recette.
+
+Le module n’est pas encore monté comme route Vercel. Prochaine étape : registre hébergé séparé, exposition du seul endpoint de test et signature du webhook de Stripe, puis recette hébergée de la commande et du PDF. Aucun des projets Supabase observés n’est actif ; ne pas réutiliser les données de l’ancien site ni engager de frais.
