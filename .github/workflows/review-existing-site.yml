@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refonte/conserver-site-existant-20261114
+      - fix/recette-paiement-config-20261203
   pull_request:
     branches:
       - fix/multilingual-fr-en-de-20261001
