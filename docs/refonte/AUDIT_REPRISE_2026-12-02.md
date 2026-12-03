@@ -65,3 +65,7 @@ La [recette SQL transactionnelle](../../db/review/check-hosted-registry.sql) a r
 ### 3 décembre : liaison Vercel–registre de commandes de test
 
 Le projet Vercel d’aperçu possède une configuration isolée pour joindre le registre Supabase gratuit. Le contrôle de compilation appelle une fonction limitée à un booléen de disponibilité : premier appel sans jeton refusé, deuxième appel avec un secret dédié en Preview. Ne renvoie aucune donnée de commande et ne crée aucune écriture. Le registre ne conserve que l’empreinte du jeton. L’accès aux fonctions de commande et le webhook restent à brancher ; pas d’ouverture du paiement dans cet aperçu.
+
+### 3 décembre : résultat partiel et retour aux questions sur mobile
+
+Le diagnostic indique juste sous le total pourquoi il est partiel. Chaque poste sans valeur renvoie à sa question, y compris si elle est dans une section repliée, sans effacer les consommations précédentes. Une activité non concernée reste distincte d’une quantité inconnue. Le calcul, les facteurs, l’export et le verrou de commande ne changent pas. Recette navigateur ajoutée à `scripts/d02-simulation-browser.cjs` pour 390 et 1 280 px.

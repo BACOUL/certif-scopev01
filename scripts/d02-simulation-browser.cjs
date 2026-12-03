@@ -118,7 +118,11 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),/Sous-total calculé.*Ce n’est pas le total/s);
   assert.doesNotMatch(await page.$eval(root,el=>el.innerText),/Répartition des émissions déclarées/);
   assert.equal(await page.$(root+" [data-order-identity]"),null);
-  await click("Modifier mes données");await step(2);
+  assert.match(await page.$eval("[data-diagnostic-partial]",el=>el.innerText),/Pourquoi le résultat est-il partiel/);
+  assert.deepEqual(await page.$$eval("[data-review-source]",buttons=>buttons.map(b=>b.dataset.reviewSource)),["gas"]);
+  await page.click("[data-review-source=gas]");await step(2);
+  await page.waitForFunction(()=>document.activeElement?.getAttribute("data-source")==="gas");
+  assert.equal(await page.$eval(root+" [data-source=gas]",el=>el.value),"unknown");
   assert.equal(await page.$eval(root+" [data-source-card=electricity] [data-quantity]",el=>el.value),"12000");
   assert.equal(await page.$eval(pct,el=>el.value),"30");
   // Two sites without optional invoice identifiers must not trigger the old duplicate-evidence failure.
@@ -258,7 +262,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.equal(await page.evaluate(root=>document.querySelector(root+" [data-diagnostic-total]").getBoundingClientRect().top<document.querySelector(root+" [data-rte-electricity-note]").getBoundingClientRect().top,root),true);
   await page.screenshot({path:out+"/"+width+"-rte-aide.png",fullPage:true});
   assert.doesNotMatch(await page.$eval(root,el=>el.innerText),/référence historique de 2023/);
-  assert.match(await page.$eval(root,el=>el.innerText),/Sous-total des données renseignées — incomplet/);
+  assert.match(await page.$eval(root,el=>el.innerText),/Résultat partiel · données renseignées uniquement/);
   assert.equal(await page.$(root+" [data-order-identity]"),null);
   if(localCheckout){
    assert.equal(await page.$eval(root+" [data-local-checkout]",button=>button.disabled),true);
@@ -266,6 +270,10 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   }
   assert.deepEqual(errors,[]);assert.deepEqual(api,[]);
   await page.screenshot({path:out+"/"+width+"-2025-partial.png",fullPage:true});
+  await page.click("[data-review-source=purchased_heat]");await step(2);
+  await page.waitForFunction(()=>document.activeElement?.getAttribute("data-source")==="purchased_heat");
+  assert.equal(await page.$eval(root+" [data-source=purchased_heat]",el=>el.closest("details")?.open),true);
+  assert.equal(await page.$eval(root+" [data-source-card=electricity] [data-quantity]",el=>el.value),"12500");
   console.log("PASS",width,"three steps, conditional sources, unknown preserved, back navigation, complete/partial results, no API; automated elapsed ms",Date.now()-start,"(not a human duration test)");
   await page.close();
  }

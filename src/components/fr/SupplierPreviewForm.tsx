@@ -124,8 +124,21 @@ function downloadSimulationCsv(result: Calculation) {
 export default function SupplierPreviewForm() {
   const [step,setStep]=useState<1|2|3>(1);
   const firstRender=useRef(true);
+  const sourceToReview=useRef<Category|null>(null);
   useEffect(()=>{
     if(firstRender.current){firstRender.current=false;return;}
+    const key=sourceToReview.current;
+    sourceToReview.current=null;
+    if(step===2&&key){
+      const field=document.querySelector<HTMLSelectElement>(`#simulation-fournisseur select[data-source="${key}"]`);
+      if(field){
+        const section=field.closest("details");
+        if(section)section.open=true;
+        field.focus({preventScroll:true});
+        field.scrollIntoView({block:"center"});
+        return;
+      }
+    }
     document.getElementById("carbon-step-heading")?.focus({preventScroll:true});
     document.getElementById("simulation-fournisseur")?.scrollIntoView({block:"start"});
   },[step]);
@@ -311,6 +324,13 @@ export default function SupplierPreviewForm() {
     } finally {
       setCheckoutChecking(false);
     }
+  }
+
+  function reviewSource(key:Category){
+    sourceToReview.current=key;
+    setConfirmed(false);
+    setResult(null);
+    setStep(2);
   }
 
   const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
@@ -676,6 +696,25 @@ export default function SupplierPreviewForm() {
               {result.report.total.value===null&&(result.lines.length>0||result.assessment.processEmissions.length>0)&&<p className="mt-2 text-sm">Sous-total calculé : {fmt(result.report.total.knownSum)} tCO₂e. Ce n’est pas le total de votre entreprise.</p>}
               <p className="mt-2 text-sm">Exercice {result.assessment.year} · Scope 3 non calculé</p>
             </div>
+            {result.coverage==="partial"&&(
+              <div data-diagnostic-partial className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+                <h3 className="font-bold">Pourquoi le résultat est-il partiel ?</h3>
+                {result.missing.length>0&&<>
+                  <p className="mt-2 text-sm">Les postes ci-dessous ne sont pas inclus dans le calcul. Pour chacun, indiquez une quantité si vous la connaissez, ou sélectionnez « Ce poste ne me concerne pas » s’il ne s’applique pas. Si vous ne connaissez pas la quantité, laissez « Quantité inconnue ».</p>
+                  <ul className="mt-2 divide-y divide-amber-900/15">
+                    {CATEGORIES.filter(key=>result.missing.includes(key)).map(key=>(
+                      <li key={key}>
+                        <button type="button" className="min-h-12 w-full rounded-md text-left text-sm font-semibold underline underline-offset-2 focus-visible:outline focus-visible:outline-2" onClick={()=>reviewSource(key)} data-review-source={key}>
+                          Vérifier : {SOURCE_LABELS[key]}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>}
+                {result.assessment.thermalPurchases.length>0&&<p className="mt-2 text-sm">Votre consommation de chaleur ou de froid est comptée dans l’énergie. Faute de facteur d’émission validé pour le réseau, les émissions correspondantes ne sont pas calculées.</p>}
+                {result.assessment.exclusions&&<p className="mt-2 text-sm">Les activités que vous avez exclues ne sont pas incluses dans les totaux.</p>}
+              </div>
+            )}
             {rteElectricity.length>0 && (
               <div data-rte-electricity-note className="mt-3 rounded-xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-4 text-sm text-[#475569]">
                 <p className="font-semibold text-[#0B3A63]">Comment l’électricité 2025 est-elle calculée ?</p>
@@ -690,7 +729,7 @@ export default function SupplierPreviewForm() {
               {([{label:"Émissions directes (scope 1)",help:"Combustibles, véhicules et autres émissions directes",metric:result.report.scope1,unit:"tCO₂e",hasData:result.lines.some(l=>l.factor.scope===1)||result.assessment.processEmissions.length>0},{label:"Énergie achetée (scope 2)",help:"Émissions liées à l’énergie achetée",metric:result.report.scope2,unit:"tCO₂e",hasData:result.lines.some(l=>l.factor.scope===2)},{label:"Énergie consommée",help:"Consommation totale déclarée",metric:result.report.energy,unit:"MWh",hasData:result.lines.some(l=>category(l.kind)!=="refrigerants")||result.assessment.thermalPurchases.length>0}]).map(item=><div key={item.label} className="rounded-xl bg-[#F8FAFC] p-4">
                 <p className="text-sm font-semibold text-[#0B3A63]">{item.label}</p>
                 <p className="mt-1 text-xl font-bold text-[#0B3A63]">{item.metric.value!==null&&(result.lines.length||result.assessment.processEmissions.length||result.assessment.thermalPurchases.length)?fmt(item.metric.value)+" "+item.unit:item.hasData?fmt(item.metric.knownSum)+" "+item.unit:"Non calculé"}</p>
-                {item.metric.value===null&&item.hasData&&<p className="mt-1 text-xs font-semibold text-amber-900">Sous-total des données renseignées — incomplet</p>}
+                {item.metric.value===null&&item.hasData&&<p className="mt-1 text-xs font-semibold text-amber-900">Résultat partiel · données renseignées uniquement</p>}
                 <p className="mt-1 text-xs text-[#475569]">{item.help}</p>
               </div>)}
             </div>
@@ -728,17 +767,6 @@ export default function SupplierPreviewForm() {
               </div>}
               {result.biogenicCO2T > 0 && <p className="mt-2">CO₂ biogénique séparé (hors total) : {fmt(result.biogenicCO2T)} t.</p>}
             </div>
-            {result.coverage === "partial" && (
-              <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-5">
-                <h3 className="font-bold text-amber-900">Certaines informations manquent</h3>
-                <p className="mt-2 text-sm text-amber-900">
-                  {result.missing.length > 0 && <>Sources inconnues ou non couvertes : {result.missing.map((source) => SOURCE_LABELS[source as Category] || source).join(", ")}. </>}
-                  {result.assessment.thermalPurchases.length>0 && <>Votre consommation de chaleur ou de froid est comptabilisée. Le facteur d’émission du réseau n’est pas encore disponible : le scope 2 et le total des émissions restent incomplets. </>}
-                  {result.assessment.exclusions && <>Des exclusions déclarées empêchent de confirmer les totaux. </>}
-                  Nous ne remplaçons pas les données inconnues par zéro.
-                </p>
-              </div>
-            )}
             {result.lines.length === 0 && result.assessment.processEmissions.length===0 && (
               <p className="mt-4 text-sm font-semibold text-amber-900">
                 Aucune émission calculée. N’interprétez pas les zéros comme une absence d’émissions.
