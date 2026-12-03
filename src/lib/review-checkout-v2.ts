@@ -1,3 +1,4 @@
+import { requireReviewOrigin } from "./review-origin";
 import type Stripe from "stripe";
 import { checkV2Payment, v2PriceCents, type ExpectedV2Order, type V2Product } from "./review-payment-v2";
 
@@ -36,11 +37,7 @@ export async function beginReviewCheckout(store:ReviewCheckoutStore,stripe:Revie
 // from the trusted store; this function is never a browser endpoint.
 export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string;product:V2Product},priceId:string,reviewOrigin:string,bind:(id:string,sessionId:string)=>Promise<void>){
  if(!orderId(o.id))throw Error("INVALID_ORDER_ID");
- const origin=new URL(reviewOrigin);
- // No arbitrary redirects: only local CI or the isolated Vercel review deployment.
- const local=origin.protocol==="http:"&&origin.hostname==="127.0.0.1"&&origin.port==="35874";
- const preview=origin.protocol==="https:"&&/^certif-scope-revue-2026-[a-z0-9-]+-jeason1\.vercel\.app$/.test(origin.hostname)&&!origin.port;
- if((!local&&!preview)||origin.username||origin.password||origin.pathname!=="/"||origin.search||origin.hash)throw Error("INVALID_REVIEW_ORIGIN");
+ const origin=requireReviewOrigin(reviewOrigin);
  if(!/^price_[A-Za-z0-9]+$/.test(priceId))throw Error("INVALID_PRICE_ID");
  const price=await stripe.getPrice(priceId);
  if(price.id!==priceId||!price.active||price.livemode||price.currency!=="eur"||price.unit_amount!==v2PriceCents(o.product)||price.type!=="one_time")throw Error("INVALID_CATALOG_PRICE");
@@ -49,8 +46,8 @@ export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string
   mode:"payment",line_items:[{price:price.id,quantity:1}],
   customer_creation:"always",invoice_creation:{enabled:true},
   locale:"fr",client_reference_id:o.id,metadata,
-  success_url:origin.origin+"/fr/success/?session_id={CHECKOUT_SESSION_ID}",
-  cancel_url:origin.origin+"/fr/generate/",
+  success_url:origin+"/fr/success/?session_id={CHECKOUT_SESSION_ID}",
+  cancel_url:origin+"/fr/generate/",
  },{idempotencyKey:"cs-v2-test-checkout:"+o.id});
  if(session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==v2PriceCents(o.product)||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
  const url=new URL(session.url);

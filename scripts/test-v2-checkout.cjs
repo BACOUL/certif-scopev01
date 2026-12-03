@@ -9,8 +9,14 @@ function load(name){
 const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
 const {postgresReviewCheckoutStore,stripeReviewGateway,createSandboxStripeGateway}=load("review-checkout-adapters");
 const {createSingleReviewWebhook}=load("review-webhook-v2");
+const {requireReviewOrigin}=load("review-origin");
 const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
 (async()=>{
+ const hosted="https://certif-scope-revue-2026-fixture-jeason1.vercel.app";
+ assert.equal(requireReviewOrigin(hosted+"/"),hosted);
+ for(const origin of ["https://www.certif-scope.com","https://certif-scopev01-fixture-jeason1.vercel.app",hosted+"/other",hosted+"?x=1",hosted+"#asset","https://other.example","http://127.0.0.1:3000"]){
+  assert.throws(()=>requireReviewOrigin(origin),/INVALID_REVIEW_ORIGIN/);
+ }
  const order={id:"fixture-order",snapshotSha256:"b".repeat(64),product:"single",environment:"test"};
  const expected={id:order.id,product:"single",environment:"test",checkoutSessionId:"cs_test_fixture"};
  const price={id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"};

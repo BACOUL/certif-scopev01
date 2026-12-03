@@ -1,4 +1,5 @@
 import "server-only";
+import { requireReviewOrigin } from "./review-origin";
 import { loadPaidFictionalReviewOrder } from "./review-order-snapshot";
 import { createReportToken,pdfSha256,matchesReportPdf } from "./report-verification-v2";
 import { renderDeclarationV2 } from "./carbon/declaration-report-v2";
@@ -7,7 +8,8 @@ type Query=(sql:string,params:readonly string[])=>Promise<readonly Record<string
 type Render=(html:string)=>Promise<Uint8Array>;
 type Qr=(url:string)=>Promise<string>;
 // Only internal fictional order processing, never a public endpoint.
-export async function issuePaidReviewReport(query:Query,render:Render,makeQr:Qr,id:string,logo:string,issuedDate:string){
+export async function issuePaidReviewReport(query:Query,render:Render,makeQr:Qr,id:string,logo:string,issuedDate:string,reviewOrigin:string){
+ const origin=requireReviewOrigin(reviewOrigin);
  const paid=await loadPaidFictionalReviewOrder(query,id);
  if(!paid)throw Error("PAYMENT_REQUIRED");
  const a=paid.record.calculation.assessment;
@@ -24,7 +26,7 @@ export async function issuePaidReviewReport(query:Query,render:Render,makeQr:Qr,
  const previous=await read();
  if(previous)return previous;
  const token=createReportToken(),reference="CS-TEST-"+id.slice(0,24).toUpperCase();
- const qrUrl="http://127.0.0.1:35874/fr/verify/bilan/?id="+token;
+ const qrUrl=origin+"/fr/verify/bilan/?id="+token;
  const qrDataUrl=await makeQr(qrUrl);
  const html=renderDeclarationV2(paid.record.calculation,logo,{kind:"test",reference,issuedDate,qrDataUrl});
  const pdf=Buffer.from(await render(html));

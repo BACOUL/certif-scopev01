@@ -16,14 +16,13 @@ const query=async(sql,params)=>{
   const tag="$fixture_"+require("node:crypto").randomBytes(12).toString("hex")+"$";
   assert.ok(!value.includes(tag));return tag+value+tag;
  });
- const statement=/^INSERT\s/i.test(bound)?"WITH t AS ("+bound+") SELECT coalesce(json_agg(t),'[]'::json) FROM t;":"SELECT coalesce(json_agg(t),'[]'::json) FROM ("+bound+") t;";
+ const statement=/^(INSERT|UPDATE)\s/i.test(bound)?"WITH t AS ("+bound+") SELECT coalesce(json_agg(t),'[]'::json) FROM t;":"SELECT coalesce(json_agg(t),'[]'::json) FROM ("+bound+") t;";
  const out=execFileSync("psql",["-X","-qAt","-v","ON_ERROR_STOP=1"],{input:statement+"\n",encoding:"utf8",maxBuffer:40*1024*1024});
  return JSON.parse(out).map(r=>({...r,...(typeof r.pdf==="string"?{pdf:Buffer.from(r.pdf.slice(2),"hex")}:{})}));
 };
 const {prepareFictionalReviewOrder}=load("review-order-snapshot");
-const {createSingleReviewWebhook}=load("review-webhook-v2");
+const {createFictionalReviewCompletion}=load("review-finish-checkout");
 const {startFictionalReviewCheckout}=load("review-start-checkout");
-const {postgresReviewCheckoutStore}=load("review-checkout-adapters");
 const {issuePaidReviewReport}=load("review-fulfillment-v2");
 const {createPostgresReportRegistry}=load("report-registry-postgres");
 const {lookupReport,pdfSha256,createReportToken}=load("report-verification-v2");
@@ -41,11 +40,11 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   }
   await assert.rejects(prepareFictionalReviewOrder(query,JSON.stringify({...fixture,previous:{state:"provided",values:{energy:1,energyRenewable:2},comparable:{}}})));
   const id=createReportToken(),order={id};
-  const store=postgresReviewCheckoutStore(query),sid="cs_test_"+id,meta={product:"certif-scope-v2",orderId:id,sku:"single"};
+  const sid="cs_test_"+id,meta={product:"certif-scope-v2",orderId:id,sku:"single"};
   const session={id:sid,url:"https://checkout.stripe.com/c/pay/"+sid,livemode:false,mode:"payment",status:"open",currency:"eur",amount_total:8900,payment_status:"unpaid",client_reference_id:order.id,metadata:meta};
   const idempotencyKeys=[];
   const gateway={getPrice:async()=>({id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"}),createSession:async(_,opts)=>{idempotencyKeys.push(opts.idempotencyKey);return session;}};
-  const input={rawAssessment:JSON.stringify(fixture),trustedOrderId:id,priceId:"price_fixture",reviewOrigin:"http://127.0.0.1:35874"};
+  const input={rawAssessment:JSON.stringify(fixture),trustedOrderId:id,priceId:"price_fixture",reviewOrigin:use2025?"https://certif-scope-revue-2026-fixture-jeason1.vercel.app":"http://127.0.0.1:35874"};
   const checkout=await startFictionalReviewCheckout(query,gateway,input);
   assert.equal(checkout.sessionId,sid);
   assert.deepEqual(await startFictionalReviewCheckout(query,gateway,input),checkout);
@@ -53,13 +52,10 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   await assert.rejects(startFictionalReviewCheckout(query,gateway,{...input,rawAssessment:JSON.stringify(changed)}),/SNAPSHOT_CONFLICT/);
   assert.deepEqual(idempotencyKeys,["cs-v2-test-checkout:"+id,"cs-v2-test-checkout:"+id]);
   console.log("PASS snapshot → checkout: stable session on retry; changed assessment rejected before Stripe");
-  await assert.rejects(issuePaidReviewReport(query,async()=>{throw Error("must not render")},async()=>"",order.id,"","2026-11-29"),/PAYMENT_REQUIRED/);
+  await assert.rejects(issuePaidReviewReport(query,async()=>{throw Error("must not render")},async()=>"",order.id,"","2026-11-29",input.reviewOrigin),/PAYMENT_REQUIRED/);
   const sdk=new Stripe("sk_test_offline_fixture_not_a_real_key"),secret="whsec_fixture_only";
   const payload=JSON.stringify({id:"evt_fixture",livemode:false,type:"checkout.session.completed",data:{object:{...session,object:"checkout.session",status:"complete",payment_status:"paid"}}});
-  const webhook=createSingleReviewWebhook(secret,store);
   const signed={rawBody:payload,signature:sdk.webhooks.generateTestHeaderString({payload,secret})};
-  assert.equal((await webhook(signed)).accepted,true);
-  assert.equal((await webhook(signed)).accepted,true); // Same payment is durably idempotent.
   const template=fs.readFileSync("src/lib/attestation-pdf-template.ts","utf8"),marker="const RAW_CERTIF_SCOPE_LOGO_BASE64 = "+String.fromCharCode(96);
   const logo=template.slice(template.indexOf(marker)+marker.length).split(String.fromCharCode(96))[0].trim().match(/^([A-Za-z0-9+/=\s]+?)(?:";)?$/)[1].replace(/\s/g,"");
   browser=await puppeteer.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
@@ -94,9 +90,38 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   return renderPdf(html);
  };
  const makeQr=url=>require("qrcode").toDataURL(url,{errorCorrectionLevel:"M",margin:4,width:360});
-  const committed=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29");
+  let sends=0, deliveryAttempts=0, mailed, firstAttempt;
+  const sender=async({reference,pdf,idempotencyKey})=>{
+   deliveryAttempts++;
+   assert.match(idempotencyKey,/^review:cs-v2-delivery:/);
+   if(use2025&&deliveryAttempts===1){firstAttempt={reference,pdf,idempotencyKey};throw Error("FIXTURE_MAIL_UNAVAILABLE");}
+   if(use2025)assert.deepEqual({reference,pdf,idempotencyKey},firstAttempt);
+   sends++;mailed={reference,pdf};return "fixture-message-id";
+  };
+  const complete=createFictionalReviewCompletion({query,sandboxSigningSecret:secret,reviewOrigin:input.reviewOrigin,render:providerRender,makeQr,logo,issuedDate:"2026-11-29",sender});
+  assert.equal((await complete({...signed,signature:null})).accepted,false);
+  assert.equal(renders,0);
+  assert.equal(sends,0);
+  if(use2025){
+   await assert.rejects(complete(signed),/FIXTURE_MAIL_UNAVAILABLE/);
+   await assert.rejects(complete(signed),/REVIEW_DELIVERY_PENDING/);
+   assert.equal(sends,0);assert.equal(renders,1);assert.equal(deliveryAttempts,1);
+   const elapsed=await query("UPDATE cs_v2.delivery SET claimed_until=clock_timestamp()-interval '1 second' WHERE order_id=$1 RETURNING state",[order.id]);
+   assert.equal(elapsed[0].state,"pending");
+  }
+  const finished=await complete(signed);
+  assert.equal(finished.accepted,true);
+  assert.equal(finished.delivery,"sent");
+  const duplicate=await complete(signed);
+  assert.equal(duplicate.reference,finished.reference);
+  assert.equal(duplicate.delivery,"already_sent");
+  assert.equal(sends,1);
+  const committed=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29",input.reviewOrigin);
+  assert.equal(finished.reference,committed.reference);
+  assert.equal(mailed.reference,committed.reference);
+  assert.deepEqual(mailed.pdf,committed.pdf);
   assert.equal(committed.pdfSha256,pdfSha256(committed.pdf));
-  const retry=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29");
+  const retry=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29",input.reviewOrigin);
   assert.equal(renders,1);assert.equal(retry.token,committed.token);assert.deepEqual(retry.pdf,committed.pdf);
   const file=path.join(tmp,"report.pdf");fs.writeFileSync(file,committed.pdf);
   if(use2025){
@@ -121,19 +146,16 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   }
   execFileSync("pdftoppm",["-f","1","-l","1","-r","300","-png","-singlefile",file,path.join(tmp,"page1")]);
   const decoded=execFileSync("zbarimg",["--quiet","--raw",path.join(tmp,"page1.png")],{encoding:"utf8"}).trim();
-  assert.equal(decoded,"http://127.0.0.1:35874/fr/verify/bilan/?id="+committed.token);
+  assert.equal(decoded,input.reviewOrigin+"/fr/verify/bilan/?id="+committed.token);
   const record=await lookupReport(createPostgresReportRegistry(query),new URL(decoded).searchParams.get("id"));
   assert.equal(record.state,"found");assert.equal(record.record.reference,committed.reference);assert.equal(record.record.pdfSha256,committed.pdfSha256);
-  const delivery=postgresReviewDeliveryStore(query);let sends=0;
-  const sender=async({reference,pdf,idempotencyKey})=>{sends++;assert.equal(reference,committed.reference);assert.deepEqual(pdf,committed.pdf);assert.match(idempotencyKey,/^review:cs-v2-delivery:/);return "fixture-message-id"};
-  assert.equal((await deliverReviewReport(delivery,sender,order.id)).state,"sent");
-  assert.equal((await deliverReviewReport(delivery,sender,order.id)).state,"not_claimed");assert.equal(sends,1);
+  const delivery=postgresReviewDeliveryStore(query);
   // Same real PostgreSQL database and SDK event verification for the three packs.
   for(const [sku,amount,count] of [["pack5",34900,5],["pack10",59000,10],["pack50",245000,50]]){
    const pack=await prepareTestPack(query,sku),packSid="cs_test_"+pack.id;
    const packSession={...session,id:packSid,url:"https://checkout.stripe.com/c/pay/"+packSid,amount_total:amount,client_reference_id:pack.id,metadata:{product:"certif-scope-v2",orderId:pack.id,sku}};
    const packGateway={getPrice:async()=>({id:"price_packfixture",active:true,livemode:false,currency:"eur",unit_amount:amount,type:"one_time"}),createSession:async params=>{assert.equal(params.line_items[0].price,"price_packfixture");assert.equal(params.metadata.sku,sku);return packSession}};
-   assert.equal((await beginTestPackCheckout(query,packGateway,pack.id,"price_packfixture","http://127.0.0.1:35874")).sessionId,packSid);
+   assert.equal((await beginTestPackCheckout(query,packGateway,pack.id,"price_packfixture",input.reviewOrigin)).sessionId,packSid);
    assert.equal((await recordTestPackPayment(query,"checkout.session.completed",packSession,"a".repeat(64))).accepted,false);
    const packPayload=JSON.stringify({id:"evt_pack_fixture",type:"checkout.session.completed",data:{object:{...packSession,status:"complete",payment_status:"paid"}}});
    const packEvent=sdk.webhooks.constructEvent(packPayload,sdk.webhooks.generateTestHeaderString({payload:packPayload,secret}),secret);
@@ -145,7 +167,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
     const voucherOrder=await prepareFictionalReviewOrder(query,JSON.stringify(fixture));
     assert.equal((await redeemFictionalPackCredit(query,activation.keys[0],voucherOrder.id,voucherOrder.snapshotSha256)).changed,true);
     assert.equal((await redeemFictionalPackCredit(query,activation.keys[0],voucherOrder.id,voucherOrder.snapshotSha256)).changed,false);
-    const voucherReport=await issuePaidReviewReport(query,providerRender,makeQr,voucherOrder.id,logo,"2026-11-29");
+    const voucherReport=await issuePaidReviewReport(query,providerRender,makeQr,voucherOrder.id,logo,"2026-11-29",input.reviewOrigin);
     assert.equal(voucherReport.pdfSha256,pdfSha256(voucherReport.pdf));assert.notEqual(voucherReport.token,committed.token);
     let voucherSends=0;
     assert.equal((await deliverReviewReport(delivery,async({pdf})=>{voucherSends++;assert.deepEqual(pdf,voucherReport.pdf);return "voucher-fixture-message-id"},voucherOrder.id)).state,"sent");
