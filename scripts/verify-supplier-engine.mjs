@@ -210,6 +210,13 @@ try {
   const priorRows=parseCsv(simulationCsv(renewal));
   // Cross-check the unchanged, approved PDF renderer directly against the CSV.
   const html=renderDeclarationV2(renewal,"AAAA",{kind:"review",reference:"REVIEW-FIXTURE",issuedDate:"2026-12-02"});
+  assert.ok(html.includes("Registre des facteurs : RTE et sources associées"));
+  assert.ok(html.includes("RTE, Bilan électrique 2025"));
+  assert.ok(html.includes("non comparable par défaut au mix lissé ADEME"));
+  assert.ok(!html.includes("Registre des facteurs : ADEME Base Carbone"));
+  const archived=renderDeclarationV2(calculate({...userExample,year:2024,start:"2024-01-01",end:"2024-12-31"}),"AAAA",{kind:"review",reference:"REVIEW-FIXTURE",issuedDate:"2026-12-02"});
+  assert.ok(archived.includes("Registre des facteurs : ADEME Base Carbone"));
+  assert.ok(!archived.includes("RTE, Bilan électrique 2025"));
   assert.ok(html.includes("<td>Scope 1 (tCO₂e)</td><td>0,000</td><td>0,000</td>"));
   assert.ok(html.includes("<td>Scope 2 (tCO₂e)</td><td>0,240</td><td>0,400*</td>"));
   assert.ok(html.includes("<td>Total énergie (MWh)</td><td>N/D / N/D / 12,000</td><td>N/D / N/D / 14,000</td>"));

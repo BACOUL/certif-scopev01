@@ -79,6 +79,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
       const report=await page.$eval("body",el=>el.innerText);
       assert.match(report,/0,240/);
       assert.match(report,/12,000/);
+      assert.match(await page.$eval(".page-3",el=>el.innerText),/RTE, Bilan électrique 2025/);
      }
      assert.doesNotMatch(comparison,/Historique non fourni/);
      assert.equal(await page.$$eval("section.page",els=>els.every(e=>e.innerText.includes("DONNÉES FICTIVES")&&e.innerText.includes("NON VALABLE"))),true);
@@ -98,6 +99,13 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   const retry=await issuePaidReviewReport(query,providerRender,makeQr,order.id,logo,"2026-11-29");
   assert.equal(renders,1);assert.equal(retry.token,committed.token);assert.deepEqual(retry.pdf,committed.pdf);
   const file=path.join(tmp,"report.pdf");fs.writeFileSync(file,committed.pdf);
+  if(use2025){
+   const pages=execFileSync("pdftotext",["-layout",file,"-"],{encoding:"utf8"}).split("\f").filter(page=>page.trim());
+   assert.equal(pages.length,4);
+   assert.match(pages[2],/RTE, Bilan électrique 2025/);
+   assert.match(pages[2],/non comparable par défaut/);
+   assert.doesNotMatch(pages[2],/Registre des facteurs : ADEME Base Carbone/);
+  }
   if(renderPdf!==render){
    const pages=execFileSync("pdftotext",["-layout",file,"-"],{encoding:"utf8"}).split("\f").filter(page=>page.trim());
    assert.equal(pages.length,4);

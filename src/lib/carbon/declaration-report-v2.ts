@@ -82,6 +82,11 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  const totalRow=["Total","—","—",N(r.total.value,4)];
  const uncertain:Record<string,string>={"43273":"10 %","37132":"5 %","37133":"5 %"};
  const factors=displayed.map(l=>[name(l.kind),l.factor.id+" / "+l.factor.year,l.factor.boundary,uncertain[l.factor.id]??"Non renseignée"]);
+ const usesRte=displayed.some(l=>l.factor.selection==="annual_rte_candidate");
+ const factorHeading=usesRte?"Registre des facteurs : RTE et sources associées":"Registre des facteurs : ADEME Base Carbone";
+ const methodReferences=usesRte
+  ?"UE 2026/1560, annexe I, B3 ; GHG Protocol. Électricité 2025 : RTE, Bilan électrique 2025, « Émissions », intensité directe de consommation. Référence annuelle de revue, non comparable par défaut au mix lissé ADEME."
+  :"UE 2026/1560, annexe I, B3 (§§ 32–33) ; GHG Protocol Corporate Standard (2004) et Scope 2 Guidance ; data.ademe.fr/datasets/base-carboner. Références de méthode, sans revendication de conformité intégrale.";
  const factorY=dense?311+29+rh*(rows.length+1)+56:514;
  const detailsY=factorY+29+rh*factors.length+10;
  const referenceCase=demo&&c.lines.length===2&&c.lines.some(l=>l.factor.id==="43273")&&c.lines.some(l=>l.factor.id==="37132");
@@ -92,11 +97,11 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  paragraph(dense?289:306,20,"Données d’activité et calculs","subheading")+
  table(dense?311:328,["Activité / unité","Quantité","Facteur¹","tCO₂e"],[...rows,totalRow],[192,91,100,CW-383],rh,true)+
  paragraph(dense?311+29+rh*(rows.length+1)+5:452,dense?32:35,"¹ kgCO₂e par unité d’activité. Qualité déclarée : "+quality+(displayed.length<c.lines.length?" ; relevés regroupés par facteur":"")+" ; aucun justificatif contrôlé. PCI : pouvoir calorifique inférieur.","small muted")+
- paragraph(factorY-23,20,"Registre des facteurs : ADEME Base Carbone","subheading")+
+ paragraph(factorY-23,20,factorHeading,"subheading")+
  table(factorY,["Activité","ID / millésime","Frontière","Incertitude²"],factors,[130,119,166,CW-415],rh)+
  paragraph(detailsY,dense?42:51,details,"small")+
  paragraph(dense?detailsY+42:667,dense?26:35,"² Incertitudes des lignes sources, non une marge d’erreur globale. CO₂ biogénique séparé : "+N(c.biogenicCO2T)+" tCO₂. Méthode "+c.methodology+".","tiny muted")+
- heading(dense?detailsY+69:712,6,"Références méthodologiques")+paragraph(dense?detailsY+92:737,43,"UE 2026/1560, annexe I, B3 (§§ 32–33) ; GHG Protocol Corporate Standard (2004) et Scope 2 Guidance ; data.ademe.fr/datasets/base-carboner. Références de méthode, sans revendication de conformité intégrale.","small");
+ heading(dense?detailsY+69:712,6,"Références méthodologiques")+paragraph(dense?detailsY+92:737,43,methodReferences,"small");
  const current:Record<Metric,number|null>={
   energy:r.energy.value,scope1:r.scope1.value,scope2:r.scope2.value,
   electricityRenewable:s.electricity.complete?s.electricity.renewableMwh:null,electricityNonRenewable:s.electricity.complete?s.electricity.nonRenewableMwh:null,electricityTotal:s.electricity.totalComplete?s.electricity.totalMwh:null,
