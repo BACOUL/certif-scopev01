@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refonte/conserver-site-existant-20261114
+      - fix/recette-paiement-config-20261203
   pull_request:
     branches:
       - fix/multilingual-fr-en-de-20261001
@@ -35,6 +36,8 @@ jobs:
         run: node scripts/verify-v2-payment.cjs
       - name: Verify V2 checkout flow with signed Stripe fixtures
         run: node scripts/test-v2-checkout.cjs
+      - name: Verify isolated hosted sandbox configuration and composition
+        run: node scripts/test-hosted-review-config.cjs
       - name: Verify actual calculation snapshot for the sandbox order
         run: node scripts/test-v2-order-snapshot.cjs
       - name: Verify delivery adapter and identical retry payload offline
