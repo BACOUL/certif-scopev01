@@ -56,13 +56,17 @@ export function createReviewTrialOperation(action:(input:{orderId:string;origin:
   };
 }
 
-export function createReviewTrialHandler(start:(input:Parameters<typeof startFictionalReviewCheckout>[2])=>Promise<{url:string}>,env:NodeJS.ProcessEnv=process.env){
+export function createReviewTrialHandler(start:(input:Parameters<typeof startFictionalReviewCheckout>[2])=>ReturnType<typeof startFictionalReviewCheckout>,env:NodeJS.ProcessEnv=process.env){
   return createReviewTrialOperation(async({orderId,origin})=>{
       const priceId=env.STRIPE_PRICE_ID;
       if(!priceId)throw Error("TEST_PRICE_REQUIRED");
       const order=await start({rawAssessment:reviewTrialFixture(),trustedOrderId:orderId,priceId,reviewOrigin:origin});
       const url=new URL(order.url);
-      if(url.origin!=="https://checkout.stripe.com"||url.username||url.password||!url.pathname.startsWith("/c/pay/cs_test_"))throw Error("INVALID_TEST_DESTINATION");
+      // Stripe's hosted sandbox currently returns /g/pay; /c/pay remains valid.
+      // Match the exact session already bound to this order, not just a prefix.
+      if(url.origin!=="https://checkout.stripe.com"||url.username||url.password||
+         !/^cs_test_[A-Za-z0-9_]+$/.test(order.sessionId)||
+         !["/c/pay/","/g/pay/"].some(prefix=>url.pathname===prefix+order.sessionId))throw Error("INVALID_TEST_DESTINATION");
       return new Response(null,{status:303,headers:{Location:url.href,"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
   },env);
 }

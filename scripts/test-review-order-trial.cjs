@@ -19,7 +19,7 @@ const request=(content="code="+code,o=origin,length=String(content.length))=>new
 });
 (async()=>{
   let called=0,previousId;
-  const session="https://checkout.stripe.com/c/pay/cs_test_fixture#fixture";
+  const sessionId="cs_test_fixture", session="https://checkout.stripe.com/c/pay/"+sessionId+"#fixture";
   const start=async input=>{
     called++;
     assert.equal(input.rawAssessment,reviewTrialFixture());
@@ -28,7 +28,7 @@ const request=(content="code="+code,o=origin,length=String(content.length))=>new
     assert.match(input.trustedOrderId,/^[a-f0-9]{48}$/);
     if(previousId)assert.equal(input.trustedOrderId,previousId);
     previousId=input.trustedOrderId;
-    return {url:session};
+    return {url:session,sessionId};
   };
   assert.equal(reviewOrderTrialOrigin({...env,VERCEL_ENV:"production"}),null);
   assert.equal(reviewOrderTrialOrigin({...env,VERCEL_URL:"certif-scopev01-fake-jeason1.vercel.app"}),null);
@@ -49,6 +49,18 @@ const request=(content="code="+code,o=origin,length=String(content.length))=>new
     assert.equal(response.headers.get("location"),session);
   }
   assert.equal(called,2);
-  assert.equal((await createReviewTrialHandler(async()=>({url:"https://checkout.stripe.com/c/pay/cs_live_fixture"}),env)(request())).status,503);
+  const hosted="https://checkout.stripe.com/g/pay/"+sessionId+"#stripe-fragment";
+  const hostedResponse=await createReviewTrialHandler(async()=>({url:hosted,sessionId}),env)(request());
+  assert.equal(hostedResponse.status,303);
+  assert.equal(hostedResponse.headers.get("location"),hosted);
+  for(const [url,id] of [
+    ["https://checkout.stripe.com/c/pay/cs_live_fixture","cs_live_fixture"],
+    ["https://checkout.stripe.com/g/pay/cs_live_fixture","cs_live_fixture"],
+    ["https://checkout.stripe.com/g/pay/cs_test_other",sessionId],
+    [hosted,undefined],
+    ["https://checkout.stripe.com/g/pay/"+sessionId+"/extra",sessionId],
+    ["https://checkout.stripe.com.example.org/g/pay/"+sessionId,sessionId],
+    ["https://x@checkout.stripe.com/g/pay/"+sessionId,sessionId],
+  ])assert.equal((await createReviewTrialHandler(async()=>({url,sessionId:id}),env)(request())).status,503,url);
   console.log("PASS private trial: eligible synthetic fixture, no live redirect, repeat order, preview/time/code/origin/body checks");
 })().catch(error=>{console.error(error);process.exitCode=1;});

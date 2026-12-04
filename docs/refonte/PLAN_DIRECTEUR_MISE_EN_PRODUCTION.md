@@ -2,7 +2,15 @@
 Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deuxième vente organique de l'attestation à 89 €.
 
 
-## Point de reprise actif — 3 décembre 2026
+## Point de reprise actif — 4 décembre 2026
+
+### Recette hébergée Stripe — 4 décembre
+
+- Autorisation reçue pour un accès temporaire réservé à Stripe de test. L'aperçu isolé Vercel sur `2b56b1d9` a été compilé et le formulaire fictif testé. Sans session Vercel, aucune ouverture du formulaire ; 400 pour une notification non signée après authentification et 409 pour le PDF avant paiement.
+- Régression reproduite : la commande de test est liée au registre isolé et Stripe confirme une session ouverte, impayée, de 89 EUR en mode test. Le serveur renvoyait pourtant 503 : Stripe fournit désormais dans ce cas `/g/pay/`, tandis que la garde de redirection n'acceptait que `/c/pay/`. Correction sur la branche : les deux chemins sont admis exclusivement sur l'origine HTTPS officielle et pour l'identifiant exact de la session de test qui vient d'être liée. Les destinations étrangères, réelles ou incohérentes restent refusées.
+- La confirmation directe de Stripe n'est pas encore validée : la création de l'accès automatisé est refusée par le rôle Vercel du connecteur ; un lien de partage temporaire donne une session navigateur, mais le POST reçoit une redirection (non adaptée au webhook). Ne pas désactiver la protection du projet ; reprendre via un compte Vercel habilité, exclusivement pour ce projet d'aperçu, et révoquer après validation. Aucun paiement, PDF hébergé délivré, e-mail ou changement sur l'ancien site.
+
+## Historique du point de reprise — 3 décembre 2026
 
 ### Dernière vérification — session de 22 h (Paris), 3 décembre
 
