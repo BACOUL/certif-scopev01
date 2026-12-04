@@ -9,7 +9,7 @@ const deUrl = "https://www.certif-scope.com/de/kostenloser-co2-rechner-bank/";
 export const metadata: Metadata = {
   title: "Bilan carbone gratuit pour banque : est-ce suffisant ? | Certif-Scope",
   description:
-    "Une banque demande un bilan carbone, une information ESG ou un document CO2e ? Comprendre quand un outil gratuit suffit et quand produire une attestation CO2e indicative.",
+    "Une banque demande un bilan carbone ou une information ESG ? Découvrez la simulation gratuite énergie et scopes 1 et 2 et les limites du rapport simplifié.",
   alternates: {
     canonical: pageUrl,
     languages: {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Bilan carbone gratuit pour banque : que fournir ?",
     description:
-      "Guide PME pour répondre à une demande bancaire : outil gratuit, document CO2e, attestation indicative, limites et phrase prête à envoyer.",
+      "Guide PME : simulation gratuite, périmètre du bilan simplifié, limites et message pour confirmer les attentes de la banque.",
     url: pageUrl,
     siteName: "Certif-Scope",
     type: "website",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 export default function FreeCarbonBankFR() {
   const bankExpectations = [
     "une preuve de démarche environnementale ou RSE ;",
-    "un indicateur CO2e annuel compréhensible ;",
+    "des indicateurs énergie et émissions adaptés au périmètre demandé ;",
     "un document daté à joindre au dossier ;",
     "une méthode et des limites clairement expliquées ;",
     "un support archivable par le conseiller ou le service risque.",
@@ -44,8 +44,8 @@ export default function FreeCarbonBankFR() {
       text: "Adapté pour obtenir un premier ordre de grandeur ou montrer que l’entreprise engage une démarche.",
     },
     {
-      title: "Joindre une attestation CO2e indicative",
-      text: "Adapté lorsque la banque demande une pièce documentaire claire, datée, standardisée et transmissible.",
+      title: "Préparer un rapport de bilan carbone simplifié",
+      text: "Confirmez que la banque accepte les indicateurs énergie et scopes 1 et 2, la méthode et le format. Le rapport prévu reste soumis à validation.",
     },
     {
       title: "Lancer un audit carbone complet",
@@ -55,20 +55,20 @@ export default function FreeCarbonBankFR() {
 
   const emailLines = [
     "Bonjour,",
-    "Vous trouverez ci-joint une attestation CO2e indicative établie pour notre entreprise.",
-    "Ce document présente une estimation agrégée, l’année couverte, la méthode utilisée et ses limites.",
-    "Il ne s’agit pas d’un audit carbone complet ni d’un reporting réglementaire, mais d’un support documentaire destiné à répondre à votre demande ESG / environnementale.",
+    "Acceptez-vous un bilan simplifié présentant notre consommation énergétique et nos émissions des scopes 1 et 2 ?",
+    "Le rapport préciserait l’exercice, le périmètre, la méthode, les facteurs d’émission et les limites.",
+    "Merci de nous indiquer si vous exigez un inventaire plus complet, une méthode particulière ou une vérification externe avant que nous engagions la démarche.",
     "Cordialement,",
   ];
 
   const faq = [
     {
       q: "Une banque peut-elle accepter un bilan carbone gratuit ?",
-      a: "Oui, si elle demande seulement une démarche ou une première information. Si elle veut une pièce claire pour compléter un dossier, un PDF CO2e cadré peut être plus adapté qu’un simple résultat de calculateur.",
+      a: "Cela dépend du périmètre et du format demandés. Confirmez si la banque accepte une estimation et les indicateurs énergie et scopes 1 et 2.",
     },
     {
       q: "Certif-Scope remplace-t-il un audit demandé par la banque ?",
-      a: "Non. Si la banque demande un audit, une norme précise, une vérification externe ou un inventaire GES complet, il faut respecter cette exigence. Certif-Scope sert uniquement pour une réponse documentaire indicative.",
+      a: "Non. Respectez toute exigence d’audit, de méthode, de périmètre ou de vérification externe. Le bilan simplifié Certif-Scope exclut le scope 3 et ne constitue pas un inventaire exhaustif.",
     },
     {
       q: "Pourquoi la banque demande-t-elle une information carbone ?",
@@ -76,7 +76,7 @@ export default function FreeCarbonBankFR() {
     },
     {
       q: "Que doit contenir le document transmis ?",
-      a: "Au minimum : nom de l’entreprise, année couverte, résultat CO2e agrégé, méthode, limites, date d’émission et format archivable.",
+      a: "Pour un bilan simplifié : identification de l’entreprise, exercice, périmètre, énergie en MWh, émissions des scopes 1 et 2 en tCO₂e, méthode, facteurs et limites.",
     },
   ];
 
@@ -110,12 +110,12 @@ export default function FreeCarbonBankFR() {
       {
         "@type": "HowToStep",
         name: "Choisir le niveau de réponse",
-        text: "Un outil gratuit peut aider à estimer. Une attestation CO2e indicative est utile si un document transmissible est attendu.",
+        text: "Simuler gratuitement les indicateurs énergie et scopes 1 et 2 si la banque accepte ce périmètre.",
       },
       {
         "@type": "HowToStep",
         name: "Envoyer le document avec ses limites",
-        text: "Préciser que le document est indicatif, non audit, non inventaire GES complet et non reporting réglementaire.",
+        text: "Préciser le périmètre, le caractère déclaratif non audité et l’exclusion du scope 3 ; ne pas présenter une simulation comme un justificatif.",
       },
     ],
   };
@@ -157,7 +157,7 @@ export default function FreeCarbonBankFR() {
               href="/fr/generate/"
               className="inline-flex items-center justify-center rounded-xl bg-[#0B3A63] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all hover:-translate-y-0.5 hover:bg-[#0B3A63]"
             >
-              Générer une attestation CO2e →
+              Calculer gratuitement mon bilan →
             </Link>
             <Link
               href="/fr/outils-gratuits-bilan-carbone/"
@@ -174,11 +174,11 @@ export default function FreeCarbonBankFR() {
               Réponse rapide
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#475569]">
-              Un outil gratuit peut suffire si la banque veut simplement vérifier
-              que l’entreprise engage une démarche. Si elle demande un document à
-              joindre au dossier, une attestation CO2e indicative, datée et
-              vérifiable est souvent plus propre. Elle doit toutefois rester
-              présentée comme indicative, non auditée et non réglementaire.
+              La simulation gratuite permet d’estimer l’énergie et les émissions
+              des scopes 1 et 2. Demandez à la banque si ces indicateurs suffisent
+              et si un rapport est nécessaire. Le rapport prévu à 89 € reste
+              soumis à validation avant ouverture des achats. Une simulation
+              ne constitue pas un justificatif émis.
             </p>
           </section>
 
@@ -219,7 +219,7 @@ export default function FreeCarbonBankFR() {
 
           <section className="rounded-[28px] border border-[#1FB6C1]/20 bg-[#F8FAFC] p-6 md:p-8">
             <h2 className="text-2xl font-bold text-[#0B3A63]">
-              Phrase prête à envoyer au banquier
+              Message pour confirmer les attentes de la banque
             </h2>
             <div className="mt-5 rounded-[20px] border border-[#0B3A63]/10 bg-white p-5 text-sm leading-relaxed text-[#475569] shadow-sm">
               {emailLines.map((line) => (
@@ -236,21 +236,21 @@ export default function FreeCarbonBankFR() {
             </h2>
             <div className="mt-6 rounded-[24px] border border-[#0B3A63]/10 bg-white p-6 shadow-sm">
               <p className="text-base leading-relaxed text-[#475569]">
-                Certif-Scope est adapté lorsque la demande bancaire reste
-                documentaire : un indicateur CO2e, un PDF, une démarche RSE ou une
-                pièce à joindre au dossier. Le document ne doit pas être présenté
-                comme un audit complet, une certification carbone ou une garantie
-                réglementaire.
+                Certif-Scope propose une simulation gratuite, sans compte ni paiement.
+                Le rapport prévu porte sur l’énergie et les émissions des scopes 1 et 2.
+                Vérifiez que la banque accepte ce périmètre. Aucun audit,
+                aucune garantie d’acceptation, de financement ou de conformité
+                réglementaire globale ne sont fournis.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/fr/pricing/"
                   className="inline-flex items-center justify-center rounded-xl border border-[#0B3A63] px-5 py-3 text-sm font-semibold text-[#0B3A63] transition-all hover:bg-[#0B3A63] hover:text-white"
                 >
-                  Prix : 89 €
+                  Tarif prévu du rapport : 89 €
                 </Link>
                 <Link
-                  href="/fr/methodology/"
+                  href="/fr/product/methodology/"
                   className="inline-flex items-center justify-center rounded-xl border border-[#0B3A63]/20 px-5 py-3 text-sm font-semibold text-[#0B3A63] transition-all hover:bg-[#F8FAFC]"
                 >
                   Lire la méthode

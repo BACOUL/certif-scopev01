@@ -155,12 +155,12 @@ export default function VerifyDemoPageDE() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
-                  href="/api/sample"
+                  href="/fr/verify/bilan/?id=CS-SPECIMEN-2023-0001"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#1FB6C1] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1FB6C1]/90 focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
                 >
-                  Kostenloses Beispiel herunterladen
+                  Neue Prüfung ansehen (fiktiv, Französisch)
                 </Link>
                 <Link
                   href="/de/pruefen/"
@@ -308,12 +308,12 @@ export default function VerifyDemoPageDE() {
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <Link
-                  href="/api/sample"
+                  href="/fr/verify/bilan/?id=CS-SPECIMEN-2023-0001"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
                 >
-                  Kostenloses Beispiel herunterladen
+                  Neue Prüfung ansehen (fiktiv, Französisch)
                 </Link>
                 <Link
                   href="/de/pruefen/"

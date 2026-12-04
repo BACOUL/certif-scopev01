@@ -7,7 +7,8 @@ import {
   Contact,
   Verify,
 } from "@/components/international/Pages";
-import AssessmentForm from "@/components/international/AssessmentForm";
+import V2InternationalReview from "@/components/international/V2InternationalReview";
+import { V2_INTL_REVIEW } from "@/lib/v2-international-review";
 import Policy, {
   policyTitle,
   type PolicyKey,
@@ -38,6 +39,10 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const key = routeKeys[(await params).slug.join("/")];
   if (!key) notFound();
+  if (["generate","product","pricing","methodology","compliance"].includes(key)) {
+    const [title, description, availability] = V2_INTL_REVIEW.en;
+    return pageMetadata("en", key, title, description+" "+availability);
+  }
   const titles: Partial<Record<PageKey, string>> = {
     product: c.productTitle,
     pricing: c.pricingTitle,
@@ -58,7 +63,7 @@ export default async function Page({ params, searchParams }: Props) {
   const route = (await params).slug.join("/");
   const key = routeKeys[route];
   if (!key) notFound();
-  if (key === "generate") return <AssessmentForm locale="en" />;
+  if (["generate","product","pricing","methodology","compliance"].includes(key)) return <V2InternationalReview locale="en" />;
   if (key === "product") return <Product locale="en" />;
   if (key === "pricing") return <Pricing locale="en" />;
   if (key === "methodology") return <Methodology locale="en" />;

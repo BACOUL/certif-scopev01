@@ -19,6 +19,27 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === "production",
   },
 
+  // REVIEW_ONLY_LOCK: this draft branch is a display-only copy of the old site.
+  // All API endpoints, including GET-based Stripe pack checkout, must be unreachable.
+  // Remove only as part of a separately approved and tested production release.
+  async rewrites() {
+    // All hosted builds keep the full rewrite lock. The explicitly enabled
+    // loopback development run still enforces the request guard in proxy.ts.
+    const localCheckout = process.env.NODE_ENV === "development"
+      && process.env.NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT === "1"
+      && !process.env.VERCEL && !process.env.VERCEL_ENV;
+    return {
+      beforeFiles: [
+        { source: localCheckout ? "/api/:path((?!checkout/?$).*)" : "/api/:path*", destination: "/review-blocked" },
+        { source: "/success", destination: "/review-blocked" },
+        { source: "/:locale/success", destination: "/review-blocked" },
+        { source: "/:locale/erfolg", destination: "/review-blocked" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
+
   async headers() {
     return [
       {
@@ -27,6 +48,8 @@ const nextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
+          // REVIEW_ONLY_LOCK: never index this unpublished candidate.
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
       },
     ];
@@ -62,6 +85,9 @@ const nextConfig = {
       { source: "/cookies", destination: "/fr/cookies/", permanent: true },
       { source: "/data-processing", destination: "/fr/data-processing/", permanent: true },
       { source: "/about", destination: "/fr/", permanent: true },
+      // Certif-Scope has no account sign-in or registration flow.
+      { source: "/signin", destination: "/fr/generate/", permanent: false },
+      { source: "/signup", destination: "/fr/generate/", permanent: false },
     ];
   },
 };

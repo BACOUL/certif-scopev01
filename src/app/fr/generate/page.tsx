@@ -1,12 +1,15 @@
 // src/app/fr/generate/page.tsx
 import type { Metadata } from "next";
+import {connection} from "next/server";
 
-import AssessmentForm from "./AssessmentForm";
+import {reviewOrderTrialOrigin} from "@/lib/review-order-trial-state";
+
+import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 
 export const metadata: Metadata = {
-  title: "Générer une attestation CO₂e PME | Certif-Scope",
+  title: "Simulation gratuite — bilan carbone simplifié | Certif-Scope",
   description:
-    "Générez une attestation CO₂e indicative pour PME, basée sur les dépenses, sans audit complet ni stockage des données financières détaillées.",
+    "Simulez les consommations d’énergie et émissions des scopes 1 et 2. Simulation gratuite du bilan carbone simplifié, sans compte ni paiement.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/generate/",
     languages: {
@@ -17,9 +20,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Générer une attestation CO₂e PME | Certif-Scope",
+    title: "Simulation gratuite — bilan carbone simplifié | Certif-Scope",
     description:
-      "Formulaire simple pour générer une attestation CO₂e indicative, vérifiable et adaptée aux demandes fournisseurs, banques, assurances ou appels d’offres.",
+      "Estimation gratuite de l’énergie et des émissions des scopes 1 et 2.",
     url: "https://www.certif-scope.com/fr/generate/",
     siteName: "Certif-Scope",
     type: "website",
@@ -28,50 +31,29 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function GenerateFRPage() {
+export default async function GenerateFRPage() {
+  if(process.env.CS_REVIEW_ORDER_TRIAL==="1")await connection();
   return (
-    <section
-      id="generate"
-      data-section="generate"
-      className="max-w-7xl mx-auto px-6 pt-8 pb-16 md:pt-12 md:pb-24"
-    >
-      <header className="mb-6">
-        <p className="uppercase text-xs tracking-wider text-[#64748B] mb-3">
-          Attestation CO₂e indicative — Génération PME
+    <section id="generate" className="mx-auto max-w-7xl px-6 pb-20 pt-8 md:px-8 md:pt-12">
+      <header className="mb-9 max-w-4xl">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0B3A63]/70">
+          Certif-Scope · énergie et scopes 1 et 2
         </p>
-
-        <h1 className="text-2xl md:text-3xl font-extrabold text-[#0B3A63] mb-4">
-          Générer une attestation CO₂e indicative pour votre PME
+        <h1 className="mt-3 text-3xl font-extrabold text-[#0B3A63] md:text-4xl">
+          Votre bilan carbone simplifié
         </h1>
-
-        <p className="text-lg text-gray-700 leading-relaxed max-w-3xl">
-          Remplissez un formulaire simple pour produire une attestation CO₂e
-          indicative basée sur les dépenses. Le document est conçu pour répondre
-          à une demande fournisseur, bancaire, assurantielle ou d’appel d’offres,
-          sans lancer un audit carbone complet.
+        <p className="mt-4 text-lg leading-relaxed text-[#475569]">
+          Calculez gratuitement vos consommations énergétiques et vos émissions de scopes 1 et 2. Le calcul ci-dessous est
+          indicatif : les facteurs et la méthodologie restent à valider avant
+          toute commercialisation.
         </p>
-
-        <div className="mt-6 grid gap-3 text-sm text-[#475569] md:grid-cols-3">
-          <div className="rounded-2xl border border-[#0B3A63]/10 bg-[#F8FAFC] p-4">
-            <strong className="block text-[#0B3A63]">Sans audit complet</strong>
-            <span>Document indicatif de screening, non CSRD/ESRS.</span>
-          </div>
-          <div className="rounded-2xl border border-[#0B3A63]/10 bg-[#F8FAFC] p-4">
-            <strong className="block text-[#0B3A63]">Données limitées</strong>
-            <span>Aucune donnée financière détaillée n’est conservée.</span>
-          </div>
-          <div className="rounded-2xl border border-[#0B3A63]/10 bg-[#F8FAFC] p-4">
-            <strong className="block text-[#0B3A63]">PDF vérifiable</strong>
-            <span>Attestation standardisée, datée et vérifiable.</span>
-          </div>
-        </div>
-
-        <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
-      <div className="max-w-4xl">
-        <AssessmentForm />
+      <div className="max-w-5xl">
+        <SupplierPreviewForm hostedTrial={reviewOrderTrialOrigin()!==null} />
       </div>
+
+      <p className="mt-8 text-sm text-[#475569]">Une question sur un document ou un crédit déjà acheté ? <a href="/fr/contact/" className="font-semibold underline">Contactez le support.</a></p>
     </section>
   );
 }

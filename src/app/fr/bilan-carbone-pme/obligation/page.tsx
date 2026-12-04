@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 const quickAnswers = [
   {
     title: "Obligation générale",
-    text: "Pour la majorité des PME, il ne s’agit pas d’une obligation générale automatique de produire un bilan carbone complet.",
+    text: "Vérifiez les obligations propres à votre entreprise. Le cadre européen B3 relève d’une norme volontaire de durabilité.",
   },
   {
     title: "Demande fréquente",
@@ -37,7 +37,7 @@ const quickAnswers = [
   },
   {
     title: "Réponse possible",
-    text: "Si le dossier ne demande pas d’audit complet, un document CO₂e indicatif peut souvent servir de première réponse cadrée.",
+    text: "Un bilan simplifié peut convenir si le destinataire accepte les indicateurs énergie et scopes 1 et 2.",
   },
 ];
 
@@ -56,7 +56,7 @@ const decisionRows = [
   },
   {
     demand: "Un client demande “votre bilan carbone” sans précision",
-    answer: "Il faut qualifier la demande. Une attestation CO₂e indicative peut souvent répondre à un besoin documentaire.",
+    answer: "Clarifiez la demande et vérifiez si les indicateurs énergie et scopes 1 et 2 suffisent.",
   },
   {
     demand: "Un appel d’offres impose une norme, un périmètre ou une vérification",
@@ -64,18 +64,18 @@ const decisionRows = [
   },
   {
     demand: "Le dossier demande seulement une information carbone ou CO₂e",
-    answer: "Un PDF daté, archivable, avec résultat, méthode et limites peut être une réponse proportionnée.",
+    answer: "Un PDF daté avec énergie, émissions des scopes 1 et 2, méthode et limites peut convenir si ce périmètre est accepté.",
   },
 ];
 
 const expectedItems = [
-  "Résultat CO₂e agrégé",
+  "Énergie en MWh et émissions séparées des scopes 1 et 2 en tCO₂e",
   "Année couverte par l’estimation",
-  "Méthode utilisée et formule générale",
+  "Périmètre, méthode et facteurs d’émission",
   "Limites visibles du document",
   "Date d’émission",
   "PDF archivable et transmissible",
-  "Identifiant ou vérification documentaire",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Mention : indicatif, non audit, non réglementaire",
 ];
 
@@ -119,7 +119,7 @@ const relatedPages = [
 const faq = [
   {
     q: "Le bilan carbone est-il obligatoire pour toutes les PME ?",
-    a: "Pour la majorité des PME, il n’existe pas d’obligation générale automatique de produire un bilan carbone complet simplement parce qu’elles sont des PME. Il faut toutefois vérifier le cadre applicable à chaque entreprise et chaque dossier.",
+    a: "Il n’existe pas d’obligation générale de bilan carbone complet du seul fait d’être une PME. Vérifiez le cadre applicable à votre entreprise et les exigences du dossier. La rubrique B3 s’inscrit dans une norme volontaire de durabilité.",
   },
   {
     q: "Pourquoi une PME reçoit-elle quand même une demande de bilan carbone ?",
@@ -127,15 +127,15 @@ const faq = [
   },
   {
     q: "Une demande client signifie-t-elle qu’il faut un audit complet ?",
-    a: "Pas forcément. Si la demande ne précise pas de norme, de périmètre détaillé, de justificatifs techniques ou de vérification externe, une attestation CO₂e indicative peut souvent servir de première réponse.",
+    a: "Pas nécessairement. Vérifiez si le destinataire accepte les indicateurs énergie et scopes 1 et 2. Si une norme, un inventaire exhaustif ou une vérification externe sont imposés, respectez cette exigence.",
   },
   {
     q: "Que fournir si on me demande un bilan carbone et que je n’en ai pas ?",
-    a: "Il faut d’abord qualifier le niveau attendu. Si le besoin est documentaire, un PDF CO₂e indicatif avec résultat agrégé, année, méthode déclarée, limites et vérification peut être adapté.",
+    a: "Clarifiez le périmètre attendu. Vous pouvez simuler gratuitement vos consommations et émissions des scopes 1 et 2, puis vérifier si ce format convient à votre destinataire.",
   },
   {
     q: "Certif-Scope remplace-t-il un bilan carbone réglementaire ?",
-    a: "Non. Certif-Scope produit une attestation CO₂e indicative, non auditée, non réglementaire et non assimilable à un inventaire GES complet ou à un reporting CSRD/ESRS.",
+    a: "Non. Le bilan simplifié repose sur des données déclaratives non auditées, exclut le scope 3 et ne constitue ni un BEGES réglementaire, ni un rapport VSME complet.",
   },
 ];
 
@@ -186,23 +186,16 @@ export default function BilanCarbonePMEObligationPageFR() {
   const jsonLdService = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Attestation CO₂e indicative pour PME",
+    name: "Bilan carbone simplifié pour PME",
     provider: {
       "@type": "Organization",
       name: "Certif-Scope",
       url: "https://www.certif-scope.com/fr/",
     },
     areaServed: "FR",
-    serviceType: "Attestation CO₂e indicative spend-based",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description:
-      "Service de génération d’un document CO₂e indicatif pour répondre aux demandes clients, fournisseurs, banques, assurances et appels d’offres.",
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/pricing/",
-    },
+      "Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2.",
   };
 
   const jsonLdFAQ = {
@@ -257,11 +250,12 @@ export default function BilanCarbonePMEObligationPageFR() {
             </h1>
 
             <p className="mx-auto mt-6 max-w-4xl text-base leading-relaxed text-[#475569] md:text-xl">
-              Pour la majorité des PME, le bilan carbone complet n’est pas une
-              obligation générale automatique. Mais une demande peut arriver par
-              un client, un appel d’offres, une banque, un assureur ou un donneur
-              d’ordre.
+              La rubrique B3 de la norme volontaire européenne de durabilité prévoit
+              des indicateurs d’énergie et d’émissions des scopes 1 et 2. Il faut distinguer
+              ce cadre volontaire des obligations propres à chaque entreprise et des demandes
+              commerciales ou contractuelles.
             </p>
+            <p className="mt-4 text-sm text-[#475569]"><Link href="/fr/product/compliance/" className="font-semibold underline">Comprendre le cadre européen B3</Link>.</p>
 
             <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-[#64748B] md:text-base">
               Le bon réflexe n’est donc pas seulement de demander si c’est
@@ -353,7 +347,7 @@ export default function BilanCarbonePMEObligationPageFR() {
                 href="/fr/generate/"
                 className="mt-8 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
-                Générer le PDF maintenant
+                Calculer gratuitement mon bilan
               </Link>
             </div>
 
@@ -484,16 +478,16 @@ export default function BilanCarbonePMEObligationPageFR() {
               Pas besoin de surdimensionner si le dossier demande seulement un document
             </h2>
             <p className="mx-auto mt-5 max-w-3xl text-base leading-relaxed text-[#475569] md:text-lg">
-              Certif-Scope sert aux cas où la PME doit fournir une attestation CO₂e
-              indicative, claire et vérifiable, sans prétendre produire un audit ou un
-              inventaire réglementaire.
+              Certif-Scope vise un bilan simplifié limité à l’énergie et aux scopes 1 et 2.
+              Il ne constitue ni un audit ni un inventaire exhaustif. La simulation est gratuite ;
+              le rapport prévu à 89 € reste soumis à validation avant ouverture des commandes.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 href="/fr/generate/"
                 className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
-                Générer mon attestation
+                Calculer gratuitement mon bilan
               </Link>
               <Link
                 href="/fr/pricing/"
@@ -567,9 +561,9 @@ export default function BilanCarbonePMEObligationPageFR() {
           </div>
 
           <p className="mx-auto mt-8 max-w-4xl text-center text-xs leading-relaxed text-[#64748B] md:text-sm">
-            Certif-Scope produit une attestation CO₂e indicative basée sur les dépenses.
-            Le document ne constitue pas un audit carbone, un inventaire GES complet,
-            une vérification externe, ni un reporting CSRD/ESRS.
+            Estimation déclarative limitée aux scopes 1 et 2, non auditée.
+            Scope 3 et rapport de durabilité complet exclus ; les facteurs
+            et la délivrance commerciale restent à valider.
           </p>
         </div>
       </section>

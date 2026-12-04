@@ -1,0 +1,167 @@
+name: Preserve and update original Certif-Scope
+
+on:
+  push:
+    branches:
+      - refonte/conserver-site-existant-20261114
+  pull_request:
+    branches:
+      - fix/multilingual-fr-en-de-20261001
+
+permissions:
+  contents: read
+
+jobs:
+  review-original-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Use Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify supplier carbon calculator ported from PR 107
+        run: node scripts/verify-supplier-engine.mjs
+      - name: Reconcile historical credit fixtures without touching KV
+        run: node scripts/test-legacy-credit-review.cjs
+      - name: Test V2 QR verification contract
+        run: node scripts/verify-report-registry.cjs
+      - name: Verify V2 payment rules with signed offline Stripe fixtures
+        run: node scripts/verify-v2-payment.cjs
+      - name: Verify V2 checkout flow with signed Stripe fixtures
+        run: node scripts/test-v2-checkout.cjs
+      - name: Verify actual calculation snapshot for the sandbox order
+        run: node scripts/test-v2-order-snapshot.cjs
+      - name: Verify delivery adapter and identical retry payload offline
+        run: node scripts/test-v2-delivery.cjs
+      - name: Verify unchanged historical payment and credit handlers
+        run: node scripts/verify-legacy-preservation.cjs
+      - name: Check preservation and honest regulatory copy
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync,existsSync} from "node:fs";
+          const read=p=>readFileSync(p,"utf8");
+          const home=read("src/components/international/Homepage.tsx");
+          for(const component of ["<Hero copy={copy} />","<UseCaseDecisionTable copy={copy} />","<Features copy={copy} />","<HowItWorks copy={copy} />","<Pricing copy={copy} />","<FAQ copy={copy} />","<FinalCTA copy={copy} />"]){
+            assert.ok(home.includes(component),`missing original module: ${component}`);
+          }
+          assert.ok(home.includes('locale === "fr" && <RegulatoryUpdate2026 />'));
+          const update=read("src/components/fr/RegulatoryUpdate2026.tsx");
+          for(const term of ["2026/1560","2026/470","scope 1","scope 2","1er janvier 2027"]){
+            assert.ok(update.includes(term),`missing regulatory explanation ${term}`);
+          }
+          for(const p of ["src/app/fr/page.tsx","src/app/fr/generate/page.tsx","src/app/fr/pricing/page.tsx","src/app/fr/product/page.tsx"]){
+            assert.ok(existsSync(p),`original route deleted: ${p}`);
+          }
+          assert.equal(JSON.parse(read("vercel.json")).git.deploymentEnabled,false);
+          const previewGuard=read("src/proxy.ts");
+          for(const fragment of ['REVIEW_ONLY_LOCK','request.method === "GET"','path.startsWith("/api/")','success|erfolg','status: 403','noindex, nofollow']){
+            assert.ok(previewGuard.includes(fragment),`preview read-only guard missing: ${fragment}`);
+          }
+
+          assert.ok(!home.includes("<ProductEvolutionFR"), "Dual offer must not appear on homepage");
+          const hero = read("src/components/fr/Hero.tsx");
+          for (const marker of ["data-home-diagnostic", "data-home-report-example", "data-home-offer"]) {
+            assert.ok(hero.includes(marker), `missing offer entry point: ${marker}`);
+          }
+          console.log("Original site preserved; unified offer, regulatory update and deployment safeguard verified.");
+          NODE
+      - name: Ensure actual PDF rasterizer is available
+        run: |
+          command -v pdftoppm || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils)
+          node scripts/restore-public-specimen.cjs
+          mkdir -p /tmp/specimen-raster-check
+          pdftoppm -r 120 -png public/specimens/bilan-carbone-fr.pdf /tmp/specimen-raster-check/page
+          for n in 1 2 3 4; do cmp public/specimens/bilan-carbone-fr-page-$n.png /tmp/specimen-raster-check/page-$n.png; done
+      - name: Compile original site with regulatory changes
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
+
+      - name: Archive the exact public PDF and page previews
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certif-scope-specimen-public-fr
+          path: public/specimens/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: HTTP smoke test read-only site (no secrets, no checkout)
+        run: node scripts/review-smoke.mjs
+
+      - name: Decode QR from the actual rendered four-page test PDF
+        env:
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: |
+          command -v zbarimg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends zbar-tools)
+          node scripts/test-v2-qr-render.cjs
+
+      - name: Verify PDF integrity in real mobile and desktop browsers
+        env:
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: node scripts/test-v2-verify-browser.cjs
+
+      - name: Comprehensive read-only site audit
+        run: node scripts/audit-review-site.mjs
+
+      - name: Archive site-wide audit findings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certif-scope-full-site-audit
+          path: artifacts/site-audit/report.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  registry-transaction-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_fixture_only
+          POSTGRES_DB: cs_review
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cs_review"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_fixture_only
+      PGDATABASE: cs_review
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends postgresql-client)
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-registry.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-checkout.sql
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-delivery.sql
+      - run: python3 scripts/test-v2-registry-postgres.py
+      - run: python3 scripts/test-v2-delivery-postgres.py
+      - run: psql -X -v ON_ERROR_STOP=1 -f db/review/v2-packs.sql
+      - run: python3 scripts/test-v2-packs-postgres.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends poppler-utils zbar-tools
+      - name: Complete fictional checkout to real PDF and registry delivery
+        env:
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: |
+          node scripts/test-v2-full-flow.cjs
+          CS_TEST_2025=1 node scripts/test-v2-full-flow.cjs

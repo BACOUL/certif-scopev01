@@ -5,9 +5,9 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title:
-    "Attestation CO₂e PME à 89€ : PDF vérifiable | Certif-Scope",
+    "Attestation CO₂e PME : bilan carbone simplifié et simulation gratuite | Certif-Scope",
   description:
-    "Générez une attestation CO₂e indicative pour PME à 89€, sans abonnement. PDF vérifiable pour client, fournisseur, banque, assurance ou appel d’offres. Non audit, non CSRD.",
+    "Vous recherchez une attestation CO₂e PME ? Simulez gratuitement votre énergie et vos émissions des scopes 1 et 2. Rapport prévu à 89 €, sans abonnement.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/attestation-co2-pme/",
     languages: {
@@ -15,9 +15,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Attestation CO₂e PME à 89€ : PDF vérifiable",
+    title: "Attestation CO₂e PME : bilan carbone simplifié et simulation gratuite",
     description:
-      "Un document CO₂e indicatif, clair et vérifiable pour répondre rapidement à une demande client, fournisseur, banque, assurance ou appel d’offres.",
+      "Indicateurs énergie et scopes 1 et 2 pour les demandes carbone des PME qui acceptent ce périmètre.",
     url: "https://www.certif-scope.com/fr/attestation-co2-pme/",
     siteName: "Certif-Scope",
     type: "website",
@@ -28,16 +28,16 @@ export const metadata: Metadata = {
 
 const directBenefits = [
   {
-    title: "Prix fixe 89€",
-    text: "Un prix simple, sans abonnement, pour générer une attestation CO₂e indicative utilisable dans un dossier professionnel.",
+    title: "Simulation gratuite",
+    text: "Calculez sans compte ni paiement. Le rapport prévu à 89 €, sans abonnement, reste soumis à validation avant ouverture des achats.",
   },
   {
-    title: "PDF vérifiable",
-    text: "Un document clair, daté, archivable et conçu pour être transmis à un client, une banque, un assureur ou un acheteur.",
+    title: "Rapport PDF",
+    text: "Le rapport prévu présente l’énergie, les scopes 1 et 2, la méthode et les limites. Sa vérification reste à finaliser.",
   },
   {
     title: "Sans audit complet",
-    text: "Pour les demandes documentaires simples, lorsque le dossier ne demande pas une vérification externe ou un inventaire GES complet.",
+    text: "Pour les demandes dont le destinataire accepte les indicateurs énergie et scopes 1 et 2, sans audit externe ni inventaire exhaustif exigé.",
   },
 ];
 
@@ -51,20 +51,20 @@ const useCases = [
 ];
 
 const includedItems = [
-  "Attestation PDF CO₂e indicative",
-  "Résultat carbone agrégé en tCO₂e",
+  "Rapport PDF de bilan carbone simplifié (contenu prévu)",
+  "Énergie en MWh et émissions des scopes 1 et 2 en tCO₂e",
   "Année ou période couverte",
-  "Méthode spend-based déclarée",
+  "Périmètre, consommations physiques et facteurs d’émission",
   "Limites méthodologiques visibles",
   "Date d’émission",
-  "Identifiant ou logique de vérification",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Mention non audit / non inventaire GES complet",
 ];
 
 const decisionRows = [
   {
     demand: "Le tiers demande une attestation CO₂e simple",
-    answer: "Certif-Scope est adapté si la demande est documentaire et sans norme complète imposée.",
+    answer: "Confirmez si le destinataire accepte les indicateurs énergie et scopes 1 et 2.",
   },
   {
     demand: "Le dossier demande un bilan carbone complet ou vérifié",
@@ -72,7 +72,7 @@ const decisionRows = [
   },
   {
     demand: "Vous devez répondre vite à un client ou un appel d’offres",
-    answer: "Une attestation indicative peut aider à éviter un dossier vide ou une réponse trop floue.",
+    answer: "Préparez vos consommations et utilisez la simulation gratuite pour estimer les indicateurs demandés.",
   },
   {
     demand: "Vous voulez piloter votre stratégie climat en profondeur",
@@ -83,8 +83,8 @@ const decisionRows = [
 const comparisons = [
   {
     label: "Certif-Scope",
-    scope: "Attestation CO₂e indicative",
-    bestFor: "Demande client, fournisseur, banque, assurance ou appel d’offres simple.",
+    scope: "Bilan carbone simplifié — énergie et scopes 1 et 2",
+    bestFor: "Demandes documentaires dont le destinataire accepte les scopes 1 et 2.",
     limit: "Ne remplace pas un audit ni un inventaire GES complet.",
   },
   {
@@ -97,7 +97,7 @@ const comparisons = [
     label: "Audit / vérification externe",
     scope: "Contrôle ou assurance tiers",
     bestFor: "Dossier imposant une norme, une vérification ou une assurance indépendante.",
-    limit: "Non nécessaire si le besoin est seulement une attestation indicative simple.",
+    limit: "À réaliser lorsque le destinataire ou le cadre réglementaire l’exige.",
   },
 ];
 
@@ -108,18 +108,18 @@ const processSteps = [
   },
   {
     title: "Choisissez le bon niveau",
-    text: "Si le besoin est documentaire et sans norme imposée, une attestation CO₂e indicative peut être suffisante.",
+    text: "Vérifiez que les indicateurs énergie et scopes 1 et 2 suffisent ; respectez toute exigence particulière.",
   },
   {
-    title: "Générez le PDF",
-    text: "Produisez un document clair, daté, avec résultat, méthode, limites et informations de vérification.",
+    title: "Simulez gratuitement",
+    text: "Saisissez vos consommations physiques et consultez vos résultats. Le rapport payant reste soumis à validation.",
   },
 ];
 
 const mistakes = [
   {
-    title: "Présenter l’attestation comme un audit",
-    text: "Le document doit rester clairement présenté comme indicatif, non réglementaire, non audit et non inventaire GES complet.",
+    title: "Présenter le bilan simplifié comme un audit",
+    text: "Le bilan simplifié est déclaratif et non audité. Il exclut le scope 3 et ne constitue pas un inventaire réglementaire exhaustif.",
   },
   {
     title: "Envoyer un fichier sans méthode",
@@ -137,18 +137,18 @@ const mistakes = [
 
 const relatedPages = [
   {
-    title: "Générer l’attestation",
-    text: "Accéder directement au générateur Certif-Scope.",
+    title: "Calculer gratuitement mon bilan",
+    text: "Accéder à la simulation énergie et scopes 1 et 2.",
     href: "/fr/generate/",
   },
   {
     title: "Prix Certif-Scope",
-    text: "Voir l’offre à 89€, sans abonnement.",
+    text: "Consulter le tarif prévu de 89 €, sans abonnement.",
     href: "/fr/pricing/",
   },
   {
     title: "Exemple de document CO₂e",
-    text: "Voir ce que contient une attestation indicative.",
+    text: "Voir le contenu prévu du rapport de bilan carbone simplifié.",
     href: "/fr/bilan-carbone-pme/exemple/",
   },
 ];
@@ -156,23 +156,23 @@ const relatedPages = [
 const faq = [
   {
     q: "Qu’est-ce qu’une attestation CO₂e PME ?",
-    a: "C’est un document qui présente une estimation CO₂e indicative pour une PME, avec résultat agrégé, méthode déclarée, année couverte, date d’émission, limites et logique de vérification documentaire.",
+    a: "Le terme peut désigner une réponse documentaire carbone. Certif-Scope propose une simulation de bilan simplifié énergie et scopes 1 et 2. Les documents historiques conservent leur méthode et leur parcours de vérification.",
   },
   {
-    q: "Combien coûte l’attestation Certif-Scope ?",
-    a: "L’attestation Certif-Scope coûte 89€, sans abonnement. Ce prix correspond à un document CO₂e indicatif, pas à un audit carbone complet ni à une mission de conseil.",
+    q: "Combien coûte le bilan carbone simplifié Certif-Scope ?",
+    a: "La simulation est gratuite. Le tarif prévu du rapport est de 89 €, sans abonnement ; les commandes restent fermées dans cette prévisualisation.",
   },
   {
     q: "Dans quels cas utiliser une attestation CO₂e ?",
-    a: "Elle peut être utilisée pour répondre à une demande client, fournisseur, banque, assurance, appel d’offres ou plateforme achats lorsque le besoin est documentaire et sans norme complète imposée.",
+    a: "Le bilan simplifié peut convenir si le client, le fournisseur, la banque, l’assureur ou l’acheteur accepte ses indicateurs énergie et scopes 1 et 2.",
   },
   {
     q: "L’attestation remplace-t-elle un bilan carbone complet ?",
-    a: "Non. Certif-Scope produit une attestation CO₂e indicative, non auditée, non réglementaire et non assimilable à un inventaire GES complet ou à un reporting CSRD/ESRS.",
+    a: "Non. Le bilan simplifié est déclaratif et non audité, exclut le scope 3 et ne constitue ni un BEGES réglementaire ni un rapport VSME complet.",
   },
   {
     q: "Le document est-il vérifiable ?",
-    a: "Le document est conçu pour être archivable et vérifiable selon la logique Certif-Scope. Il doit permettre au tiers de contrôler l’intégrité documentaire et de comprendre le périmètre de l’attestation.",
+    a: "Les documents historiques restent vérifiables. La vérification du nouveau rapport reste à finaliser et ne constituera pas une validation externe des données.",
   },
 ];
 
@@ -182,10 +182,10 @@ export default function AttestationCo2PmePageFR() {
   const jsonLdWebPage = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Attestation CO₂e PME à 89€ : PDF vérifiable",
+    name: "Attestation CO₂e PME : bilan carbone simplifié et simulation gratuite",
     url: pageUrl,
     description:
-      "Page commerciale pour générer une attestation CO₂e indicative à 89€ destinée aux PME devant répondre à une demande client, fournisseur, banque, assurance ou appel d’offres.",
+      "Guide sur les demandes d’attestation CO₂e PME et la simulation énergie et scopes 1 et 2.",
     isPartOf: {
       "@type": "WebSite",
       name: "Certif-Scope",
@@ -216,23 +216,16 @@ export default function AttestationCo2PmePageFR() {
   const jsonLdService = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Attestation CO₂e PME",
+    name: "Bilan carbone simplifié pour PME",
     provider: {
       "@type": "Organization",
       name: "Certif-Scope",
       url: "https://www.certif-scope.com/fr/",
     },
     areaServed: "FR",
-    serviceType: "Attestation CO₂e indicative spend-based",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description:
-      "Génération d’une attestation CO₂e indicative pour PME, au format PDF, avec méthode déclarée, limites visibles et logique de vérification documentaire.",
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/pricing/",
-    },
+      "Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2.",
   };
 
   const jsonLdFAQ = {
@@ -275,23 +268,23 @@ export default function AttestationCo2PmePageFR() {
         <div className="mx-auto max-w-7xl px-6 md:px-8">
           <header className="mx-auto max-w-5xl text-center">
             <p className="inline-flex items-center justify-center rounded-full border border-[#0B3A63]/10 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B] shadow-sm md:text-xs">
-              Attestation CO₂e · PME · PDF vérifiable · 89€
+              PME · Énergie · Scopes 1 et 2 · Simulation gratuite
             </p>
 
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-[-0.04em] text-[#0B3A63] md:text-6xl">
-              Attestation CO₂e PME à 89€ pour répondre à une demande carbone
+              Attestation CO₂e PME : votre bilan carbone simplifié
             </h1>
 
             <p className="mx-auto mt-6 max-w-4xl text-base leading-relaxed text-[#475569] md:text-xl">
-              Générez un document CO₂e indicatif, clair et transmissible lorsqu’un
-              client, un fournisseur, une banque, un assureur ou un appel d’offres
-              vous demande une information carbone simple.
+              Estimez gratuitement votre consommation d’énergie et vos émissions
+              des scopes 1 et 2 pour répondre à une demande carbone adaptée
+              au périmètre de votre entreprise.
             </p>
 
             <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-[#64748B] md:text-base">
-              Certif-Scope ne remplace pas un audit carbone complet. Il sert aux
-              demandes documentaires simples, quand le tiers attend un PDF lisible,
-              daté, archivable et vérifiable.
+              Le rapport prévu à 89 € reste soumis à validation avant ouverture des achats.
+              Confirmez que votre destinataire accepte les indicateurs énergie et scopes 1 et 2.
+              Le scope 3 et les audits externes sont exclus.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -299,7 +292,7 @@ export default function AttestationCo2PmePageFR() {
                 href="/fr/generate/"
                 className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#0B3A63] px-7 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
-                Générer mon attestation
+                Calculer gratuitement mon bilan
               </Link>
               <Link
                 href="/fr/pricing/"
@@ -336,12 +329,12 @@ export default function AttestationCo2PmePageFR() {
                 Cas d’usage
               </p>
               <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
-                Quand utiliser une attestation CO₂e PME ?
+                Dans quels cas le bilan simplifié peut-il convenir ?
               </h2>
               <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-                L’attestation est utile quand le besoin est administratif ou
-                commercial : le tiers veut une pièce carbone lisible, pas forcément
-                une mission carbone complète.
+                Le bilan simplifié peut répondre à une demande administrative ou commerciale
+                lorsque le destinataire accepte les indicateurs énergie et scopes 1 et 2.
+                Vérifiez les exigences propres à chaque dossier.
               </p>
             </div>
 
@@ -368,11 +361,11 @@ export default function AttestationCo2PmePageFR() {
                 Contenu du PDF
               </p>
               <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
-                Ce que contient l’attestation
+                Contenu prévu du rapport de bilan carbone simplifié
               </h2>
               <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-                Le document est conçu pour être compris rapidement : résultat,
-                méthode, période, limites et vérification documentaire.
+                Le rapport prévu présente l’énergie, les émissions des scopes 1 et 2,
+                l’exercice, les facteurs, la méthode et les limites du calcul.
               </p>
               <Link
                 href="/fr/bilan-carbone-pme/exemple/"
@@ -404,7 +397,7 @@ export default function AttestationCo2PmePageFR() {
               Bon niveau de réponse
             </p>
             <h2 className="mt-4 text-3xl font-extrabold leading-tight md:text-4xl">
-              Quand l’attestation suffit, et quand elle ne suffit pas
+              Quand le bilan simplifié peut convenir, et quand il ne suffit pas
             </h2>
             <p className="mt-5 text-base leading-relaxed text-white/82 md:text-lg">
               La valeur du document vient de son cadrage. Il doit répondre à une
@@ -470,11 +463,11 @@ export default function AttestationCo2PmePageFR() {
               Comparaison
             </p>
             <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
-              Attestation CO₂e, bilan carbone complet ou audit : ne pas confondre
+              Bilan simplifié, inventaire complet ou audit : ne pas confondre
             </h2>
             <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-              Certif-Scope cible un besoin précis : produire un document indicatif
-              clair pour une demande professionnelle simple.
+              Certif-Scope vise les indicateurs énergie et scopes 1 et 2 du cadre
+              volontaire européen, sans inventaire exhaustif ni audit.
             </p>
           </div>
 
@@ -585,7 +578,7 @@ export default function AttestationCo2PmePageFR() {
                 Erreurs à éviter
               </p>
               <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63]">
-                Les erreurs à éviter avec une attestation CO₂e
+                Les erreurs à éviter avec un bilan simplifié
               </h2>
               <p className="mt-5 text-base leading-relaxed text-[#475569]">
                 La page doit vendre clairement, mais le document doit rester prudent
@@ -618,14 +611,14 @@ export default function AttestationCo2PmePageFR() {
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-                  Prix fixe · PDF vérifiable · sans abonnement
+                  Simulation gratuite · scopes 1 et 2 · sans abonnement
                 </p>
                 <h2 className="mt-4 text-3xl font-extrabold leading-tight md:text-4xl">
-                  Prêt à générer votre attestation CO₂e ?
+                  Prêt à calculer votre bilan carbone simplifié ?
                 </h2>
                 <p className="mt-5 max-w-3xl text-base leading-relaxed text-white/85 md:text-lg">
-                  Produisez une attestation CO₂e indicative à 89€, avec méthode
-                  déclarée, limites visibles et format PDF transmissible.
+                  Estimez gratuitement vos consommations et vos émissions des scopes 1 et 2.
+                  Le rapport prévu à 89 € reste soumis à validation avant ouverture des commandes.
                 </p>
               </div>
 
@@ -634,7 +627,7 @@ export default function AttestationCo2PmePageFR() {
                   href="/fr/generate/"
                   className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/90"
                 >
-                  Générer mon attestation
+                  Calculer gratuitement mon bilan
                 </Link>
                 <Link
                   href="/fr/pricing/"
@@ -647,9 +640,9 @@ export default function AttestationCo2PmePageFR() {
           </div>
 
           <p className="mx-auto mt-8 max-w-4xl text-center text-xs leading-relaxed text-[#64748B] md:text-sm">
-            Certif-Scope produit une attestation CO₂e indicative basée sur les
-            dépenses. Le document ne constitue pas un audit carbone, un inventaire
-            GES complet, une vérification externe, ni un reporting CSRD/ESRS.
+            Estimation déclarative limitée aux scopes 1 et 2, non auditée.
+            Scope 3 et rapport de durabilité complet exclus ; les facteurs
+            et la délivrance commerciale restent à valider.
           </p>
         </div>
       </section>
