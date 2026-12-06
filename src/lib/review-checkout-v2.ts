@@ -53,7 +53,10 @@ export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string
  },{idempotencyKey:"cs-v2-test-checkout:"+o.id});
  if(session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==v2PriceCents(o.product)||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
  const url=new URL(session.url);
- if(url.protocol!=="https:"||url.hostname!=="checkout.stripe.com"||url.username||url.password||url.port)throw Error("INVALID_CHECKOUT_URL");
+ // Validate the exact provider session before binding it to an order. Both
+ // Stripe sandbox checkout paths are supported; no unrelated path or session.
+ if(url.origin!=="https://checkout.stripe.com"||url.username||url.password||
+    !["/c/pay/","/g/pay/"].some(prefix=>url.pathname===prefix+session.id))throw Error("INVALID_CHECKOUT_URL");
  await bind(o.id,session.id);
  return {sessionId:session.id,url:session.url};
 }
