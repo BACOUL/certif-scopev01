@@ -721,7 +721,7 @@ export default function SupplierPreviewForm({hostedTrial=false}:{hostedTrial?:bo
                 <p className="mt-1">On multiplie vos kWh par la moyenne française publiée par RTE : 20 g de CO₂e par kWh. <strong>{fmt(rteKwh)} kWh → {fmt(rteKg)} kg de CO₂e</strong> pour l’électricité déclarée.</p>
                 <details className="mt-2">
                   <summary className="cursor-pointer font-semibold text-[#0B3A63]">Source et limite de cette estimation</summary>
-                  <p className="mt-2">Source : <a className="underline" href="https://analysesetdonnees.rte-france.com/bilan-electrique-2025/emissions" target="_blank" rel="noopener noreferrer">Bilan électrique 2025 de RTE</a>. Cette moyenne annuelle n’est pas calculée comme le facteur ADEME utilisé pour la référence historique. Son usage dans le rapport payant reste à valider.</p>
+                  <p className="mt-2">Source : <a className="underline" href="https://analysesetdonnees.rte-france.com/bilan-electrique-2025/emissions" target="_blank" rel="noopener noreferrer">Bilan électrique 2025 de RTE</a>. Cette moyenne annuelle de consommation tient compte des échanges d’électricité avec les autres pays. Le bilan RTE couvre la France métropolitaine, Corse incluse ; l’adéquation exacte de cet indicateur au périmètre continental du diagnostic reste à confirmer. Sa méthode diffère des facteurs ADEME historiques : une variation des émissions ne prouve pas une économie d’énergie. Son usage dans le rapport payant reste à valider.</p>
                 </details>
               </div>
             )}
