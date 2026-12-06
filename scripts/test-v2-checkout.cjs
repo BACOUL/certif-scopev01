@@ -43,6 +43,25 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  assert.equal(creates,0);
  assert.equal((await start()).sessionId,expected.checkoutSessionId);
  await start();assert.equal(keys[0],keys[1]);assert.equal(bindings,2);
+ // A valid Stripe origin is not enough: reject mismatched sessions or paths
+ // before changing the store, including on the shared pack checkout path.
+ const withUrl=url=>({...gateway,createSession:async()=>({...session,url})});
+ for(const url of [
+  "https://checkout.stripe.com/c/pay/cs_test_other",
+  "https://checkout.stripe.com/g/pay/cs_test_other",
+  "https://checkout.stripe.com/c/pay/cs_live_fixture",
+  "https://checkout.stripe.com/g/pay/cs_test_fixture/extra",
+  "https://checkout.stripe.com/other/cs_test_fixture",
+  "https://checkout.stripe.com.example.org/c/pay/cs_test_fixture",
+  "https://user@checkout.stripe.com/c/pay/cs_test_fixture",
+  "http://checkout.stripe.com/c/pay/cs_test_fixture",
+ ]) {
+  await assert.rejects(beginReviewCheckout(store,withUrl(url),order.id,price.id,"http://127.0.0.1:35874"),/INVALID_CHECKOUT_URL/,url);
+  assert.equal(bindings,2,"invalid URL must not bind an order");
+ }
+ const newHostedUrl="https://checkout.stripe.com/g/pay/cs_test_fixture#fixture";
+ assert.equal((await beginReviewCheckout(store,withUrl(newHostedUrl),order.id,price.id,"http://127.0.0.1:35874")).url,newHostedUrl);
+ assert.equal(bindings,3);
  assert.equal((await recordReviewPayment(store,"checkout.session.completed",session)).accepted,false);
  const confirmed={...session,object:"checkout.session",status:"complete",payment_status:"paid"};
  const envelope={id:"evt_fixture",livemode:false,type:"checkout.session.completed",data:{object:confirmed}};
