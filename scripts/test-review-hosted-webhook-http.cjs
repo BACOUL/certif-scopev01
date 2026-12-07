@@ -26,7 +26,12 @@ const signed=(livemode,type)=>{
   assert.equal((await post(event[0]+" ",event[1],legacyHook)).status,400);
   assert.equal((await post(...signed(true,"checkout.session.completed"),legacyHook)).status,400);
   for(const path of ["/api/checkout/","/api/stripe/webhook/","/api/checkout-pack/","/api/redeem-key/","/api/attestation/issue/"]){
-    assert.equal((await fetch(url.origin+path,{redirect:"manual"})).status,403,path+" GET must remain blocked");
+    const response=await fetch(url.origin+path,{redirect:"manual"});
+    // The two POST-only routes may reject GET at the proxy (403) or at
+    // Next's method dispatcher (405). Never accept redirects or success.
+    const expected=/^\/api\/(?:checkout|stripe\/webhook)\/$/.test(path)?[403,405]:[403];
+    assert.ok(expected.includes(response.status),path+" GET must remain blocked; got "+response.status);
+    await response.body?.cancel();
   }
   const denied=await fetch(url.origin+"/api/checkout/",{method:"POST",body:"code="+ "b".repeat(64),headers:{"Content-Type":"application/x-www-form-urlencoded","Origin":url.origin},redirect:"manual"});
   assert.equal(denied.status,403,"unauthorized checkout must not reach Stripe");

@@ -15,7 +15,8 @@ const api=files.filter(f=>/\/route\.(tsx|ts|jsx|js)$/.test(f)).map(f=>"/"+path.r
 const planned=new Set([...routes,...locales.map(l=>"/"+l+"/"),"/fr/verify/bilan/"]);
 // A closed test form must not be a public crawl target or linked by the
 // default preview. An infrastructure 404 or proxy 403 both deny POST.
-// Route GET statuses remain exact, and legacy API guards still require 403.
+// Route GET statuses remain exact except the two POST-only historical API
+// dispatchers, where a 405 from Next is as much a denial as a proxy 403.
 const trialPaths=new Map([
  ["/fr/commande-test/",{GET:[404],POST:[403,404]}],
  ["/fr/commande-test/demarrer/",{GET:[405],POST:[403,404]}],
@@ -130,7 +131,12 @@ try{
  }
  for(const p of [...api,"/fr/success/","/en/success/","/de/erfolg/","/review-blocked/"]){
   for(const method of ["GET","POST"]){
-   try{const {res}=await request(p,method);if(res.status!==403)report.guardFailures.push({path:p,method,status:res.status});await res.body?.cancel();}
+   try{
+    const {res}=await request(p,method);
+    const expected=method==="GET"&&/^\/api\/(?:checkout|stripe\/webhook)\/?$/.test(p)?[403,405]:[403];
+    if(!expected.includes(res.status))report.guardFailures.push({path:p,method,status:res.status,expected});
+    await res.body?.cancel();
+   }
    catch(e){report.guardFailures.push({path:p,method,error:String(e.message||e)})}
   }
  }
