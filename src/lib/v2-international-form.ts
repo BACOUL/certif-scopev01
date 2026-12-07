@@ -1161,6 +1161,22 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
   "Vous pouvez consulter l’exemple de rapport et télécharger votre CSV. Aucun paiement ni crédit n’est utilisé.": {
     "en": "You can view the sample report and download your CSV. No payment or credit is used.",
     "de": "Sie können den Musterbericht ansehen und Ihre CSV herunterladen. Keine Zahlung oder Guthabennutzung."
+  },
+  "Prévisualiser mon bilan (4 pages)": {
+    "en": "Preview my report (4 pages)",
+    "de": "Meine Bilanz ansehen (4 Seiten)"
+  },
+  "Aperçu de vos propres chiffres, non valable, sans QR actif ni paiement. Imprimez la nouvelle page pour enregistrer le PDF.": {
+    "en": "Preview of your own figures, not valid, no active QR or payment. Print the new page to save a PDF.",
+    "de": "Vorschau Ihrer eigenen Zahlen, ungültig, ohne aktiven QR-Code oder Zahlung. Neue Seite drucken, um ein PDF zu speichern."
+  },
+  "Complétez les consommations et les émissions des sources couvertes pour prévisualiser le rapport.": {
+    "en": "Complete consumption and emissions for covered sources to preview the report.",
+    "de": "Verbrauch und Emissionen der erfassten Quellen ergänzen, um den Bericht anzusehen."
+  },
+  "Impossible d’ouvrir l’aperçu. Vérifiez les données saisies.": {
+    "en": "Cannot open preview. Check entered data.",
+    "de": "Vorschau kann nicht geöffnet werden. Eingaben prüfen."
   }
 };
 export function diagnosticText(locale:DiagnosticLocale,value:string):string{

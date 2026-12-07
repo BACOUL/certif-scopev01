@@ -274,6 +274,51 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await page.waitForFunction(()=>document.activeElement?.getAttribute("data-source")==="purchased_heat");
   assert.equal(await page.$eval(root+" [data-source=purchased_heat]",el=>el.closest("details")?.open),true);
   assert.equal(await page.$eval(root+" [data-source-card=electricity] [data-quantity]",el=>el.value),"12500");
+  // Reproduce the 2025 customer CSV without identity or prior-year data.
+  await page.reload({waitUntil:"networkidle2"});await step(1);
+  await page.select(root+" form select","2025");
+  await page.click(root+" form input[type=checkbox]");
+  await click("Continuer vers mes consommations");await step(2);
+  for(const [key,qty] of [["electricity","12000"],["gas","8500"],["diesel_b7","500"]]){
+   await page.select(root+" [data-source="+key+"]","known");
+   await fill(root+" [data-source-card="+key+"] [data-quantity]",qty);
+  }
+  await click("Les autres sources ne concernent pas mon entreprise");
+  await page.click(root+" [data-confirm-assessment]");await click("Calculer ma simulation gratuite");await step(3);
+  assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),/3,0235 tCO₂e/);
+  assert.equal(await page.$eval(root+" [data-preview-personal-report]",el=>el.disabled),false);
+  await page.evaluate(()=>{
+   const original=HTMLAnchorElement.prototype.click;
+   HTMLAnchorElement.prototype.click=function(){
+    if(this.href.startsWith("blob:")&&this.target==="_blank"){
+     fetch(this.href).then(r=>r.text()).then(html=>{window.__reportDraftHtml=html;});
+     return;
+    }
+    return original.call(this);
+   };
+  });
+  await page.click(root+" [data-preview-personal-report]");
+  await page.waitForFunction(()=>typeof window.__reportDraftHtml==="string");
+  const draft=await page.evaluate(()=>{
+   const doc=new DOMParser().parseFromString(window.__reportDraftHtml,"text/html");
+   const pages=[...doc.querySelectorAll("section.page")];
+   return {count:pages.length,marked:pages.every(p=>p.textContent.includes("PROJET DE REVUE • NON VALABLE")),body:doc.body.textContent,activeQr:!!doc.querySelector("img.qr"),html:window.__reportDraftHtml};
+  });
+  assert.equal(draft.count,4);
+  assert.equal(draft.marked,true);
+  assert.equal(draft.activeQr,false);
+  assert.match(draft.body,/3,0235/);
+  assert.match(draft.body,/24,573/);
+  const draftPage=await browser.newPage();
+  try{
+   await draftPage.setRequestInterception(true);
+   draftPage.on("request",r=>r.url().startsWith("data:")||r.url()==="about:blank"?r.continue():r.abort());
+   await draftPage.setContent(draft.html,{waitUntil:"load"});
+   const pdf=Buffer.from(await draftPage.pdf({preferCSSPageSize:true,printBackground:true}));
+   assert.equal((pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,4);
+  }finally{await draftPage.close();}
+  assert.deepEqual(errors,[]);assert.deepEqual(api,[]);
+  console.log("PASS customer CSV 2025: actual diagnostic, active local report button, four non-valid printable pages, no payment or API");
   console.log("PASS",width,"three steps, conditional sources, unknown preserved, back navigation, complete/partial results, no API; automated elapsed ms",Date.now()-start,"(not a human duration test)");
   await page.close();
  }
