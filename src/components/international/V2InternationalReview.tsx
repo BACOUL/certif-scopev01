@@ -25,7 +25,7 @@ export default function V2InternationalReview({ locale, diagnostic=false }: { lo
           <p id="cas-adaptes" role="status" className="mt-6 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 text-slate-700">{availability}</p>
           {handoff && <p id="diagnostic-handoff" className="mt-4 text-sm leading-relaxed text-slate-700">{handoff}</p>}
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={simulationHref} hrefLang={local ? locale : "fr"} aria-describedby={handoff ? "diagnostic-handoff" : undefined} className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</Link>
+            {diagnostic && local ? <a href={simulationHref} hrefLang={locale} aria-describedby="diagnostic-handoff" className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</a> : <Link href={simulationHref} hrefLang={local ? locale : "fr"} aria-describedby={handoff ? "diagnostic-handoff" : undefined} className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</Link>}
             <a href={V2_SPECIMEN_PATH} hrefLang="fr" className="rounded-xl border border-[#0B3A63]/20 bg-white px-5 py-3 font-semibold text-[#0B3A63]">{specimen}</a>
           </div>
           <p id="pricing" className="mt-6 scroll-mt-24 font-semibold text-[#0B3A63]">{price}</p>

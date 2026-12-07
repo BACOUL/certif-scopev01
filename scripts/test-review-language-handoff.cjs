@@ -55,6 +55,7 @@ const targets = {
         await page.click(review + ' a[href="' + handoff + '"][hreflang="'+locale+'"][aria-describedby="diagnostic-handoff"]');
         const root="#simulation-fournisseur";
         await page.waitForSelector(root+" form",{visible:true});
+        await page.waitForFunction(path=>location.pathname+location.hash===path,{},handoff);
         assert.ok(page.url().endsWith(handoff));
         assert.deepEqual(await layout(), { lang: locale, overflows: false });
         assert.equal(await page.$eval(root,el=>el.lang),locale);
