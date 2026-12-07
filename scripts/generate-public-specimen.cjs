@@ -157,7 +157,7 @@ async function main() {
         }));
         assert.equal(violations.length,0,locale+" "+scenario.state+" "+JSON.stringify(violations));
         const localPdf=Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
-        assert.equal((localPdf.toString("latin1").match(/\\/Type\\s*\\/Page\\b/g)||[]).length,4);
+    assert.equal((localPdf.toString("latin1").match(/\/Type\s*\/Page\b/g)||[]).length,4);
       }
       console.log("PASS translated "+locale+" report: same totals, first disclosure, missing history and renewal, four pages and no clipping.");
     }
