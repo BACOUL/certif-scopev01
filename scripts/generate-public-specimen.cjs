@@ -134,6 +134,33 @@ async function main() {
     assert.equal(grouped.tables[0][0][3],"0,4728");
     assert.match(grouped.text,/relevés regroupés par facteur/);assert.equal(grouped.violations.length,0,JSON.stringify(grouped.violations));
     console.log("PASS V2 aggregation: nine readings preserved as two source/factor rows; identical energy and emissions.");
+    // Same calculation/layout, translated labels and locale-specific numbers.
+    // These are fictional PDF reviews; the FR public specimen remains canonical.
+    for(const locale of ["en","de"]){
+      const local=calculate({...result.assessment,locale,company:"ATELIER HORIZON",boundary:locale==="en"?"Administrative site":"Verwaltungsstandort",declarant:"Fixture"});
+      assert.equal(local.report.total.value,result.report.total.value);
+      assert.equal(local.report.energy.value,result.report.energy.value);
+      const marker=locale==="en"?"SPECIMEN • FICTIONAL DATA • NOT VALID":"MUSTER • FIKTIVE DATEN • UNGÜLTIG";
+      for(const scenario of [{state:"first"},{state:"unavailable"},renewal.previous]){
+        const localHtml=renderDeclarationV2(local,logo,{...renewal,previous:scenario});
+        assert.ok(localHtml.includes('<html lang="'+locale+'">'));
+        assert.ok(localHtml.includes(marker));
+        assert.ok(localHtml.includes(locale==="en"?"SIMPLIFIED CARBON REPORT":"VEREINFACHTE CO₂-BILANZ"));
+        await page.setContent(localHtml,{waitUntil:"load"});
+        await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
+        const violations=await page.evaluate(()=>[...document.querySelectorAll("section.page")].flatMap(s=>{
+          const b=s.getBoundingClientRect(), footer=s.querySelector("footer").getBoundingClientRect();
+          return [...s.querySelectorAll("[data-region], td, th, .company, .id-value, .limit")].filter(e=>{
+            const r=e.getBoundingClientRect();
+            return r.bottom>footer.top+1||r.left<b.left-1||r.right>b.right+1||e.scrollWidth>e.clientWidth+3||e.scrollHeight>e.clientHeight+3;
+          }).map(e=>e.textContent.slice(0,100));
+        }));
+        assert.equal(violations.length,0,locale+" "+scenario.state+" "+JSON.stringify(violations));
+        const localPdf=Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
+        assert.equal((localPdf.toString("latin1").match(/\\/Type\\s*\\/Page\\b/g)||[]).length,4);
+      }
+      console.log("PASS translated "+locale+" report: same totals, first disclosure, missing history and renewal, four pages and no clipping.");
+    }
     // Restore the exact first-disclosure public specimen before publishing assets.
     await page.setContent(html,{waitUntil:"load"});
     await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
