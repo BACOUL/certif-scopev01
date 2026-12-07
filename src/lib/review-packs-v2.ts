@@ -58,7 +58,7 @@ export async function beginTestPackCheckout(query:Query,stripe:ReviewStripe,id:s
  return createTestCheckoutSession(stripe,{id:p.id,product:p.sku},priceId,reviewOrigin,async(orderId,sessionId)=>{
    const rows=await query("SELECT cs_v2.bind_test_pack($1,$2) AS changed",[orderId,sessionId]);
    if(rows.length!==1||typeof rows[0].changed!=="boolean")throw Error("PACK_BIND_FAILED");
- });
+ },p.sessionId);
 }
 // Call exclusively after verifying the raw Stripe webhook signature.
 export async function recordTestPackPayment(query:Query,eventType:string,session:Parameters<typeof checkV2Payment>[1],secret:string){

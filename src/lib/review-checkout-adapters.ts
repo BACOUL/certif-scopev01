@@ -40,6 +40,7 @@ export function postgresReviewCheckoutStore(query:CheckoutQuery):ReviewCheckoutS
 export function stripeReviewGateway(stripe:Stripe):ReviewStripe{
  return {
   getPrice:id=>stripe.prices.retrieve(id),
+  getSession:id=>stripe.checkout.sessions.retrieve(id),
   createSession:(params,options)=>stripe.checkout.sessions.create(params,options),
  };
 }

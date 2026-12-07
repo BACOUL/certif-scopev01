@@ -47,14 +47,16 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   const sid="cs_test_"+id,meta={product:"certif-scope-v2",orderId:id,sku:"single"};
   const session={id:sid,url:"https://checkout.stripe.com/c/pay/"+sid,livemode:false,mode:"payment",status:"open",currency:"eur",amount_total:8900,payment_status:"unpaid",client_reference_id:order.id,metadata:meta};
   const idempotencyKeys=[];
-  const gateway={getPrice:async()=>({id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"}),createSession:async(_,opts)=>{idempotencyKeys.push(opts.idempotencyKey);return session;}};
+  let sessionReads=0;
+   const gateway={getPrice:async()=>({id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"}),getSession:async sid=>{assert.equal(sid,session.id);sessionReads++;return session;},createSession:async(_,opts)=>{idempotencyKeys.push(opts.idempotencyKey);return session;}};
   const input={rawAssessment:JSON.stringify(fixture),trustedOrderId:id,priceId:"price_fixture",reviewOrigin:use2025?"https://certif-scope-revue-2026-fixture-jeason1.vercel.app":"http://127.0.0.1:35874"};
   const checkout=await startFictionalReviewCheckout(query,gateway,input);
   assert.equal(checkout.sessionId,sid);
   assert.deepEqual(await startFictionalReviewCheckout(query,gateway,input),checkout);
   const changed=structuredClone(fixture);changed.activities[0].quantity++;
   await assert.rejects(startFictionalReviewCheckout(query,gateway,{...input,rawAssessment:JSON.stringify(changed)}),/SNAPSHOT_CONFLICT/);
-  assert.deepEqual(idempotencyKeys,["cs-v2-test-checkout:"+id,"cs-v2-test-checkout:"+id]);
+  assert.deepEqual(idempotencyKeys,["cs-v2-test-checkout:"+id]);
+   assert.equal(sessionReads,1);
   console.log("PASS snapshot → checkout: stable session on retry; changed assessment rejected before Stripe");
   await assert.rejects(issuePaidReviewReport(query,async()=>{throw Error("must not render")},async()=>"",order.id,"","2026-11-29",input.reviewOrigin),/PAYMENT_REQUIRED/);
   const sdk=new Stripe("sk_test_offline_fixture_not_a_real_key"),secret="whsec_fixture_only";
@@ -200,8 +202,11 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   for(const [sku,amount,count] of [["pack5",34900,5],["pack10",59000,10],["pack50",245000,50]]){
    const pack=await prepareTestPack(query,sku),packSid="cs_test_"+pack.id;
    const packSession={...session,id:packSid,url:"https://checkout.stripe.com/c/pay/"+packSid,amount_total:amount,client_reference_id:pack.id,metadata:{product:"certif-scope-v2",orderId:pack.id,sku}};
-   const packGateway={getPrice:async()=>({id:"price_packfixture",active:true,livemode:false,currency:"eur",unit_amount:amount,type:"one_time"}),createSession:async params=>{assert.equal(params.line_items[0].price,"price_packfixture");assert.equal(params.metadata.sku,sku);return packSession}};
+   let packCreates=0;
+    const packGateway={getPrice:async()=>({id:"price_packfixture",active:true,livemode:false,currency:"eur",unit_amount:amount,type:"one_time"}),getSession:async id=>{assert.equal(id,packSid);return packSession;},createSession:async params=>{packCreates++;assert.equal(params.line_items[0].price,"price_packfixture");assert.equal(params.metadata.sku,sku);return packSession}};
    assert.equal((await beginTestPackCheckout(query,packGateway,pack.id,"price_packfixture",input.reviewOrigin)).sessionId,packSid);
+    assert.equal((await beginTestPackCheckout(query,packGateway,pack.id,"price_packfixture",input.reviewOrigin)).sessionId,packSid);
+    assert.equal(packCreates,1);
    assert.equal((await recordTestPackPayment(query,"checkout.session.completed",packSession,"a".repeat(64))).accepted,false);
    const packPayload=JSON.stringify({id:"evt_pack_fixture",type:"checkout.session.completed",data:{object:{...packSession,status:"complete",payment_status:"paid"}}});
    const packEvent=sdk.webhooks.constructEvent(packPayload,sdk.webhooks.generateTestHeaderString({payload:packPayload,secret}),secret);

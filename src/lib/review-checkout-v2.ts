@@ -19,6 +19,7 @@ export interface ReviewCheckoutStore {
 }
 export interface ReviewStripe {
  getPrice(id:string):Promise<CatalogPrice>;
+ getSession(id:string):Promise<Session>;
  createSession(params:Stripe.Checkout.SessionCreateParams,options:{idempotencyKey:string}):Promise<Session>;
 }
 const orderId=(id:unknown):id is string=>typeof id==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(id);
@@ -31,18 +32,23 @@ function validateOrder(o:ReviewCheckoutOrder|null,id:string):ReviewCheckoutOrder
 export async function beginReviewCheckout(store:ReviewCheckoutStore,stripe:ReviewStripe,id:string,priceId:string,reviewOrigin:string){
  if(!orderId(id))throw Error("INVALID_ORDER_ID");
  const o=validateOrder(await store.findPending(id),id);
- return createTestCheckoutSession(stripe,o,priceId,reviewOrigin,(id,sessionId)=>store.bindSession(id,sessionId));
+ const existing=await store.findExpected(id);
+ if(existing&&(existing.id!==id||existing.product!==o.product||existing.environment!=="test"))throw Error("INVALID_REVIEW_ORDER");
+ return createTestCheckoutSession(stripe,o,priceId,reviewOrigin,(id,sessionId)=>store.bindSession(id,sessionId),existing?.checkoutSessionId??null);
 }
 // Shared by single and pack checkouts. The order and binder must originate
 // from the trusted store; this function is never a browser endpoint.
-export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string;product:V2Product},priceId:string,reviewOrigin:string,bind:(id:string,sessionId:string)=>Promise<void>){
+export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string;product:V2Product},priceId:string,reviewOrigin:string,bind:(id:string,sessionId:string)=>Promise<void>,existingSessionId:string|null=null){
  if(!orderId(o.id))throw Error("INVALID_ORDER_ID");
  const origin=requireReviewOrigin(reviewOrigin);
  if(!/^price_[A-Za-z0-9]+$/.test(priceId))throw Error("INVALID_PRICE_ID");
  const price=await stripe.getPrice(priceId);
  if(price.id!==priceId||!price.active||price.livemode||price.currency!=="eur"||price.unit_amount!==v2PriceCents(o.product)||price.type!=="one_time")throw Error("INVALID_CATALOG_PRICE");
  const metadata={product:"certif-scope-v2",orderId:o.id,sku:o.product};
- const session=await stripe.createSession({
+ // Stripe may remove idempotency keys after 24 hours. Never create a new
+ // session for an order that is already bound, even if its session expired.
+ if(existingSessionId!==null&&!/^cs_test_[A-Za-z0-9_]+$/.test(existingSessionId))throw Error("INVALID_CHECKOUT_SESSION");
+ const session=existingSessionId!==null?await stripe.getSession(existingSessionId):await stripe.createSession({
   mode:"payment",line_items:[{price:price.id,quantity:1}],
   customer_creation:"always",invoice_creation:{enabled:true},
   locale:"fr",client_reference_id:o.id,metadata,
@@ -51,13 +57,14 @@ export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string
   success_url:origin+"/fr/retour-commande-test/",
   cancel_url:origin+"/fr/generate/#simulation-fournisseur",
  },{idempotencyKey:"cs-v2-test-checkout:"+o.id});
- if(session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==v2PriceCents(o.product)||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
+ if((existingSessionId!==null&&session.id!==existingSessionId)||session.livemode||!/^cs_test_[A-Za-z0-9_]+$/.test(session.id)||session.mode!=="payment"||session.currency!=="eur"||session.amount_total!==v2PriceCents(o.product)||session.client_reference_id!==o.id||session.metadata?.orderId!==o.id||session.metadata?.product!==metadata.product||session.metadata?.sku!==o.product||!session.url)throw Error("INVALID_CHECKOUT_SESSION");
+ if(session.status!=="open"||session.payment_status!=="unpaid")throw Error("CHECKOUT_NOT_OPEN");
  const url=new URL(session.url);
  // Validate the exact provider session before binding it to an order. Both
  // Stripe sandbox checkout paths are supported; no unrelated path or session.
  if(url.origin!=="https://checkout.stripe.com"||url.username||url.password||
     !["/c/pay/","/g/pay/"].some(prefix=>url.pathname===prefix+session.id))throw Error("INVALID_CHECKOUT_URL");
- await bind(o.id,session.id);
+ if(existingSessionId===null)await bind(o.id,session.id);
  return {sessionId:session.id,url:session.url};
 }
 // Invoke only after Stripe SDK constructEvent has verified the raw signed body.

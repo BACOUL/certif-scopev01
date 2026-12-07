@@ -20,11 +20,11 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  const order={id:"fixture-order",snapshotSha256:"b".repeat(64),product:"single",environment:"test"};
  const expected={id:order.id,product:"single",environment:"test",checkoutSessionId:"cs_test_fixture"};
  const price={id:"price_fixture",active:true,livemode:false,currency:"eur",unit_amount:8900,type:"one_time"};
- let bindings=0,paid=0,creates=0,keys=[];
+ let bindings=0,paid=0,creates=0,retrieves=0,keys=[];
  const store={findPending:async(id)=>id===order.id?order:null,bindSession:async(id,s)=>{assert.equal(id,order.id);assert.equal(s,expected.checkoutSessionId);bindings++},findExpected:async()=>bindings?expected:null,recordPaid:async(id,s,d)=>{assert.equal(id,order.id);assert.equal(s,expected.checkoutSessionId);assert.equal(d,order.snapshotSha256);paid++}};
  const metadata={product:"certif-scope-v2",orderId:order.id,sku:"single"};
  const session={id:expected.checkoutSessionId,url:"https://checkout.stripe.com/c/pay/cs_test_fixture",livemode:false,mode:"payment",status:"open",currency:"eur",amount_total:8900,payment_status:"unpaid",client_reference_id:order.id,metadata};
- const gateway={getPrice:async()=>price,createSession:async(params,options)=>{
+ const gateway={getPrice:async()=>price,getSession:async id=>{assert.equal(id,session.id);retrieves++;return session;},createSession:async(params,options)=>{
   creates++;keys.push(options.idempotencyKey);
   assert.equal(params.line_items[0].price,price.id);assert.equal(params.line_items[0].quantity,1);
   assert.equal(params.invoice_creation.enabled,true);assert.equal(params.mode,"payment");
@@ -42,10 +42,18 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  }
  assert.equal(creates,0);
  assert.equal((await start()).sessionId,expected.checkoutSessionId);
- await start();assert.equal(keys[0],keys[1]);assert.equal(bindings,2);
+ await start();assert.equal(keys.length,1);assert.equal(retrieves,1);assert.equal(bindings,1);
+ // Reuse a bound session by retrieval only: expired/paid orders must never
+ // create a second session, even when Stripe forgets the idempotency key.
+ for(const patch of [{status:"expired",url:null},{status:"complete",payment_status:"paid"},{payment_status:"paid"},{id:"cs_test_other"}]){
+  const noCreate={...gateway,getSession:async()=>({...session,...patch}),createSession:async()=>assert.fail("bound order must not create another checkout")};
+  await assert.rejects(beginReviewCheckout(store,noCreate,order.id,price.id,"http://127.0.0.1:35874"),/CHECKOUT_NOT_OPEN|INVALID_CHECKOUT_SESSION/);
+ }
+ assert.equal(creates,1);assert.equal(bindings,1);
  // A valid Stripe origin is not enough: reject mismatched sessions or paths
  // before changing the store, including on the shared pack checkout path.
  const withUrl=url=>({...gateway,createSession:async()=>({...session,url})});
+ const unboundStore={...store,findExpected:async()=>null};
  for(const url of [
   "https://checkout.stripe.com/c/pay/cs_test_other",
   "https://checkout.stripe.com/g/pay/cs_test_other",
@@ -56,12 +64,12 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
   "https://user@checkout.stripe.com/c/pay/cs_test_fixture",
   "http://checkout.stripe.com/c/pay/cs_test_fixture",
  ]) {
-  await assert.rejects(beginReviewCheckout(store,withUrl(url),order.id,price.id,"http://127.0.0.1:35874"),/INVALID_CHECKOUT_URL/,url);
-  assert.equal(bindings,2,"invalid URL must not bind an order");
+  await assert.rejects(beginReviewCheckout(unboundStore,withUrl(url),order.id,price.id,"http://127.0.0.1:35874"),/INVALID_CHECKOUT_URL/,url);
+  assert.equal(bindings,1,"invalid URL must not bind an order");
  }
  const newHostedUrl="https://checkout.stripe.com/g/pay/cs_test_fixture#fixture";
- assert.equal((await beginReviewCheckout(store,withUrl(newHostedUrl),order.id,price.id,"http://127.0.0.1:35874")).url,newHostedUrl);
- assert.equal(bindings,3);
+ assert.equal((await beginReviewCheckout(unboundStore,withUrl(newHostedUrl),order.id,price.id,"http://127.0.0.1:35874")).url,newHostedUrl);
+ assert.equal(bindings,2);
  assert.equal((await recordReviewPayment(store,"checkout.session.completed",session)).accepted,false);
  const confirmed={...session,object:"checkout.session",status:"complete",payment_status:"paid"};
  const envelope={id:"evt_fixture",livemode:false,type:"checkout.session.completed",data:{object:confirmed}};
@@ -84,7 +92,7 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
   throw Error("UNEXPECTED_SQL");
  });
  let sdkFactories=0;
- const providerMock={prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession}}};
+ const providerMock={prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession,retrieve:gateway.getSession}}};
  const factory=()=>{sdkFactories++;return providerMock;};
  for(const value of [undefined,"sk_live_fixture","rk_live_fixture","pk_test_fixture","sk_test_fixture "]) {
   assert.throws(()=>createSandboxStripeGateway(value,factory),/STRIPE_SANDBOX_CREDENTIAL_REQUIRED/);
@@ -93,7 +101,7 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  const checkedGateway=createSandboxStripeGateway("rk_test_fixture",factory);
  assert.equal(sdkFactories,1);
  assert.equal((await checkedGateway.getPrice(price.id)).id,price.id);
- const sdkGateway=stripeReviewGateway({prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession}}});
+ const sdkGateway=stripeReviewGateway({prices:{retrieve:gateway.getPrice},checkout:{sessions:{create:gateway.createSession,retrieve:gateway.getSession}}});
  await beginReviewCheckout(sqlStore,sdkGateway,order.id,price.id,"http://127.0.0.1:35874");
  const signed=createSingleReviewWebhook(secret,sqlStore);
  const signedFixture=patch=>{
