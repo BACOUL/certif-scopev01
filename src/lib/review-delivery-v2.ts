@@ -1,5 +1,6 @@
 import { createReportToken, matchesReportPdf } from "./report-verification-v2";
 import { v2DeliveryKey } from "./review-payment-v2";
+import { hostedReviewWebhookOrigin } from "./review-order-trial-state";
 
 type Claim={reference:string;pdf:Uint8Array;pdfSha256:string;attempts:number};
 type Query=(sql:string,params:readonly string[])=>Promise<readonly Record<string,unknown>[]>;
@@ -41,17 +42,30 @@ export async function deliverReviewReport(store:ReviewDeliveryStore,sender:Revie
 // address cannot be passed to it. Caller must inject a review key and transport.
 // The existing production Resend webhook is deliberately unchanged.
 export function reviewResendSender(apiKey:string,transport:typeof fetch):ReviewSender{
- if(!apiKey.startsWith("re_"))throw Error("REVIEW_EMAIL_CONFIG_INVALID");
+ if(!/^re_[A-Za-z0-9_-]+$/.test(apiKey))throw Error("REVIEW_EMAIL_CONFIG_INVALID");
  return async({reference,pdf,idempotencyKey})=>{
   if(!/^CS-TEST-[A-Z0-9-]{1,40}$/.test(reference)||!idempotencyKey.startsWith("review:cs-v2-delivery:"))throw Error("REVIEW_EMAIL_INVALID");
   const response=await transport("https://api.resend.com/emails",{
     method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},
     body:JSON.stringify({from:"Certif-Scope <onboarding@resend.dev>",to:["delivered@resend.dev"],subject:"TEST — Bilan carbone Certif-Scope "+reference,text:"Document fictif de recette. Non valable. Aucun achat réel.",attachments:[{filename:reference+".pdf",content:Buffer.from(pdf).toString("base64") }]}),
-    signal:AbortSignal.timeout(15000)
+    redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)
   });
   if(!response.ok)throw Error("REVIEW_EMAIL_PROVIDER_FAILURE");
   const result=await response.json();
   if(typeof result?.id!=="string"||!result.id.trim()||result.id.length>200)throw Error("PROVIDER_ACK_INVALID");
   return result.id;
  };
+}
+
+/** Hosted sandbox only. Select the existing email transport explicitly with a
+ * dedicated test key. The default retains private download, not email delivery.
+ * Use a fresh trial code/order when switching modes; keep the deployment and
+ * its delivery configuration fixed for all retries of that order. */
+export function hostedReviewSender(env:NodeJS.ProcessEnv,transport:typeof fetch):ReviewSender{
+ if(!hostedReviewWebhookOrigin(env))throw Error("REVIEW_EMAIL_CONFIG_INVALID");
+ const mode=env.CS_REVIEW_DELIVERY_MODE??"download";
+ if(mode==="download")return async({idempotencyKey})=>"sandbox-download:"+idempotencyKey;
+ if(mode!=="resend"||!env.CS_REVIEW_RESEND_API_KEY)throw Error("REVIEW_EMAIL_CONFIG_INVALID");
+ // Never implicitly fall back to the historical production Resend key.
+ return reviewResendSender(env.CS_REVIEW_RESEND_API_KEY,transport);
 }

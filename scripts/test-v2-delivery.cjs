@@ -6,7 +6,7 @@ function load(name){
  vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n.startsWith("./")?load(n.slice(2)):require(n),Buffer,AbortSignal});
  return box.exports;
 }
-const {deliverReviewReport,postgresReviewDeliveryStore,reviewResendSender}=load("review-delivery-v2");
+const {deliverReviewReport,postgresReviewDeliveryStore,reviewResendSender,hostedReviewSender}=load("review-delivery-v2");
 const {pdfSha256}=load("report-verification-v2");
 (async()=>{
  const pdf=Buffer.from("%PDF-1.4\nfictional test bytes"),reference="CS-TEST-DELIVERY";
@@ -29,6 +29,7 @@ const {pdfSha256}=load("report-verification-v2");
  const sender=reviewResendSender("re_fixture",async(url,init)=>{
   assert.equal(url,"https://api.resend.com/emails");
   assert.equal(init.method,"POST");
+  assert.equal(init.redirect,"error");assert.equal(init.cache,"no-store");
   assert.equal(init.headers["Idempotency-Key"],"review:cs-v2-delivery:order-fixture");
   const body=JSON.parse(init.body);
   assert.deepEqual(body.to,["delivered@resend.dev"]);
@@ -47,5 +48,16 @@ const {pdfSha256}=load("report-verification-v2");
  const bad={claim:async()=>({reference,pdf,pdfSha256:"a".repeat(64),attempts:1}),finish:async()=>{throw Error("must not acknowledge")}};
  await assert.rejects(deliverReviewReport(bad,async()=>{throw Error("must not send")},"order-fixture"),/DELIVERY_INTEGRITY_FAILURE/);
  await assert.rejects(reviewResendSender("re_fixture",async()=>({ok:false}))({reference,pdf,idempotencyKey:"review:cs-v2-delivery:order-fixture"}),/REVIEW_EMAIL_PROVIDER_FAILURE/);
+ const env={VERCEL_ENV:"preview",VERCEL_URL:"certif-scope-revue-2026-fixture-jeason1.vercel.app",CS_REVIEW_HOSTED_WEBHOOK:"1"};
+ const input={reference,pdf,idempotencyKey:"review:cs-v2-delivery:order-fixture"};
+ const noNetwork=async()=>assert.fail("no external request allowed");
+ assert.equal(await hostedReviewSender(env,noNetwork)(input),"sandbox-download:"+input.idempotencyKey);
+ for(const invalid of [{...env,VERCEL_ENV:"production"},{...env,VERCEL_URL:"certif-scopev01-fixture-jeason1.vercel.app"},{...env,CS_REVIEW_HOSTED_WEBHOOK:"0"},{...env,CS_REVIEW_DELIVERY_MODE:"resend",RESEND_API_KEY:"re_live_fixture"},{...env,CS_REVIEW_DELIVERY_MODE:"resend",CS_REVIEW_RESEND_API_KEY:"re_"},{...env,CS_REVIEW_DELIVERY_MODE:"other"}])assert.throws(()=>hostedReviewSender(invalid,noNetwork),/REVIEW_EMAIL_CONFIG_INVALID/);
+ const emailSender=hostedReviewSender({...env,CS_REVIEW_DELIVERY_MODE:"resend",CS_REVIEW_RESEND_API_KEY:"re_fixture"},async(url,init)=>{
+  assert.equal(url,"https://api.resend.com/emails");assert.equal(init.headers.Authorization,"Bearer re_fixture");assert.equal(init.redirect,"error");
+  const body=JSON.parse(init.body);assert.deepEqual(body.to,["delivered@resend.dev"]);assert.equal(body.attachments[0].content,pdf.toString("base64"));
+  return {ok:true,json:async()=>({id:"test-sink-id"})};
+ });
+ assert.equal(await emailSender(input),"test-sink-id");
  console.log("PASS V2 offline delivery adapter: committed PDF hash, exact attachment, stable Resend idempotency key/payload after lost acknowledgement, fixed test sink and failure handling. No external email.");
 })().catch(e=>{console.error(e);process.exitCode=1});
