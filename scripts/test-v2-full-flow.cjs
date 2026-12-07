@@ -99,6 +99,9 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
      assert.doesNotMatch(comparison,/Historique non fourni/);
      assert.equal(await page.$eval("section.page",(els,marker)=>els.every(e=>e.innerText.includes(marker)),markerText),true);
      return Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
+    }catch(error){
+     console.error("Offline report renderer assertion failed ("+locale+"):",error);
+     throw error;
     }finally{await page.close()}
   };
  // Explicit opt-in; regular CI uses only its local browser and no provider.
