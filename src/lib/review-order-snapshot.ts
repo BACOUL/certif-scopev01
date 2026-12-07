@@ -10,7 +10,7 @@ export async function prepareFictionalReviewOrder(query:Query,rawAssessment:stri
  if(trustedOrderId!==undefined&&!idFormat.test(trustedOrderId))throw Error("INVALID_ORDER_ID");
  const snapshot=createReviewSnapshot(rawAssessment);
  const parsed=readReviewSnapshot(snapshot.body,snapshot.sha256);
- if(parsed.record.calculation.assessment.identifier!=="TEST-ONLY"||parsed.record.calculation.assessment.locale!=="fr")throw Error("FICTIONAL_FIXTURE_REQUIRED");
+ if(parsed.record.calculation.assessment.identifier!=="TEST-ONLY"||!["fr","en","de"].includes(parsed.record.calculation.assessment.locale))throw Error("FICTIONAL_FIXTURE_REQUIRED");
  if(parsed.record.eligibility.dataStatus!=="launch_candidate")throw Error("INELIGIBLE_FIXTURE");
  replayReviewArithmetic(snapshot.body,snapshot.sha256);
  const id=trustedOrderId??createReportToken();
@@ -40,7 +40,7 @@ export async function loadPaidFictionalReviewOrder(query:Query,id:string){
  const r=rows[0];
  if(rows.length!==1||typeof r.body!=="string"||typeof r.sha256!=="string")throw Error("SNAPSHOT_INVALID");
  const parsed=readReviewSnapshot(r.body,r.sha256);
- if(parsed.record.calculation.assessment.identifier!=="TEST-ONLY"||parsed.record.calculation.assessment.locale!=="fr"||parsed.record.eligibility.dataStatus!=="launch_candidate")throw Error("FICTIONAL_FIXTURE_REQUIRED");
+ if(parsed.record.calculation.assessment.identifier!=="TEST-ONLY"||!["fr","en","de"].includes(parsed.record.calculation.assessment.locale)||parsed.record.eligibility.dataStatus!=="launch_candidate")throw Error("FICTIONAL_FIXTURE_REQUIRED");
  replayReviewArithmetic(r.body,r.sha256);
  return {record:parsed.record,snapshotSha256:r.sha256};
 }

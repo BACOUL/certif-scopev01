@@ -192,3 +192,5 @@ jobs:
         run: |
           node scripts/test-v2-full-flow.cjs
           CS_TEST_2025=1 node scripts/test-v2-full-flow.cjs
+          CS_TEST_LOCALE=en node scripts/test-v2-full-flow.cjs
+          CS_TEST_LOCALE=de node scripts/test-v2-full-flow.cjs

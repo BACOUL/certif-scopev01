@@ -13,7 +13,7 @@ export async function issuePaidReviewReport(query:Query,render:Render,makeQr:Qr,
  const paid=await loadPaidFictionalReviewOrder(query,id);
  if(!paid)throw Error("PAYMENT_REQUIRED");
  const a=paid.record.calculation.assessment;
- if(a.identifier!=="TEST-ONLY"||a.locale!=="fr")throw Error("FICTIONAL_FIXTURE_REQUIRED");
+ if(a.identifier!=="TEST-ONLY"||!["fr","en","de"].includes(a.locale))throw Error("FICTIONAL_FIXTURE_REQUIRED");
  if(!/^\d{4}-\d{2}-\d{2}$/.test(issuedDate)||new Date(issuedDate).toISOString().slice(0,10)!==issuedDate||issuedDate<a.end)throw Error("INVALID_ISSUE_DATE");
  // If an earlier delivery already committed, reuse those exact bytes.
  const read=async()=>{

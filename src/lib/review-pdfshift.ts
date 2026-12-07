@@ -6,7 +6,12 @@ const MAX_PDF_BYTES = 20 * 1024 * 1024;
 // This is deliberately separate from historical issuance and always sends a
 // watermarked test document, anonymously and without using production credits.
 export async function renderReviewPdfWithPdfShift(html: string, fetcher: typeof fetch = fetch): Promise<Uint8Array> {
-  if (!html.includes("DONNÉES FICTIVES") || !html.includes("NON VALABLE")) {
+  const markers = [
+    ['<html lang="fr">', "SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE"],
+    ['<html lang="en">', "SPECIMEN • FICTIONAL DATA • NOT VALID"],
+    ['<html lang="de">', "MUSTER • FIKTIVE DATEN • UNGÜLTIG"],
+  ] as const;
+  if (!markers.some(([lang, marker]) => html.includes(lang) && html.split(marker).length === 5)) {
     throw new Error("FICTIONAL_PDF_REQUIRED");
   }
   if (!html.includes("</head>")) throw new Error("FICTIONAL_PDF_REQUIRED");
