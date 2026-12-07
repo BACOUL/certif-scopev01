@@ -88,6 +88,12 @@ export async function POST(req: Request) {
     return start(req);
   }
   if(!isLocalReviewCheckoutRequest(req))return NextResponse.json({error:"ISSUANCE_DISABLED"},{status:403,headers:{"Cache-Control":"no-store"}});
+  return legacyPOST(req);
+}
+
+// Historical implementation remains private. The candidate invokes it only
+// in the authorized loopback calculation-only mode, never for a real sale.
+async function legacyPOST(req: Request) {
   const localCheckout = localReviewCheckoutEnabled();
   if (localCheckout && !isLocalReviewCheckoutRequest(req)) {
     return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 403});

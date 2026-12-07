@@ -28,7 +28,15 @@ function load(name){
  name=path.posix.normalize(name);
  if(cache.has(name))return cache.get(name).exports;
  const box={exports:{}};cache.set(name,box);
- vm.runInNewContext(ts.transpileModule(fs.readFileSync(name.startsWith("../app/")?"src/"+name.slice(3)+".ts":"src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>requireFixture(n,name),Buffer,AbortSignal,TextDecoder,Uint8Array,process:{env:fixtureEnv},console,fetch:async()=>{networkCalls++;throw Error("NETWORK_NOT_ALLOWED")}});
+ let source=fs.readFileSync(name.startsWith("../app/")?"src/"+name.slice(3)+".ts":"src/lib/"+name+".ts","utf8");
+ // Inspect the preserved private handler only inside this offline VM. The
+ // production module never exports this test entry point, and the public
+ // candidate guard is exercised separately below.
+ if(["../app/api/checkout/route","../app/api/stripe/webhook/route"].includes(name)){
+   assert.match(source,/async function legacyPOST\(req: Request\)/);
+   source+="\nexport { legacyPOST as fixtureLegacyPOST };\n";
+ }
+ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>requireFixture(n,name),Buffer,AbortSignal,TextDecoder,Uint8Array,process:{env:fixtureEnv},console,fetch:async()=>{networkCalls++;throw Error("NETWORK_NOT_ALLOWED")}});
  return box.exports;
 }
 const {prepareFictionalReviewOrder,loadPaidFictionalReviewOrder}=load("review-order-snapshot");
@@ -36,12 +44,28 @@ const {CATEGORIES}=load("carbon/factors");
 const {REVIEW_GEOGRAPHY}=load("carbon/period");
 (async()=>{
  const fixture={locale:"fr",company:"ATELIER HORIZON — Société fictive",identifier:"TEST-ONLY",country:"FR",geography:REVIEW_GEOGRAPHY,year:2023,start:"2023-01-01",end:"2023-12-31",boundary:"Un site administratif",declarant:"Responsable fictif",confirmed:true,exclusions:"",sources:Object.fromEntries(CATEGORIES.map(k=>[k,k==="electricity"||k==="gas"?"known":"not_applicable"])),activities:[{id:"e",kind:"electricity",quantity:12000,unit:"kWh",renewableEnergyKwh:8000,quality:"invoice",evidence:"FACTURE-FICTIVE-E"},{id:"g",kind:"gas_pci",quantity:18000,unit:"kWh PCI",renewableEnergyKwh:0,quality:"invoice",evidence:"FACTURE-FICTIVE-G"}]};
- // Call the actual existing route handler directly, bypassing only the
- // preview proxy for this offline unit test. No network or Stripe SDK call.
- const {POST}=load("../app/api/checkout/route");
+ // Test both the actual fail-closed public entry and the preserved legacy
+ // contract through the isolated VM-only private export.
+ const {POST:publicCheckout,fixtureLegacyPOST:POST}=load("../app/api/checkout/route");
  const request=body=>new Request("http://127.0.0.1/api/checkout",{method:"POST",body:JSON.stringify(body)});
  const assessment={...fixture,identifier:"123456789"};
  const b3={productVersion:"b3-v2",assessment};
+ assert.equal((await publicCheckout(request(b3))).status,403);
+ assert.equal((await publicCheckout(request({companyName:"Fictive"}))).status,403);
+ assert.equal(legacySessionCalls,0);
+ // A correctly authorized development-only request must still return a
+ // calculated result without opening Stripe.
+ fixtureEnv.NODE_ENV="development";
+ fixtureEnv.NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT="1";
+ const localBody={productVersion:"b3-v2",assessment:{...fixture,company:"Entreprise fictive de recette",identifier:"000000000",declarant:"Déclarant fictif"}};
+ const localRequest=new Request("http://127.0.0.1:3100/api/checkout",{method:"POST",headers:{host:"127.0.0.1:3100",origin:"http://127.0.0.1:3100","content-type":"application/json"},body:JSON.stringify(localBody)});
+ const local=await publicCheckout(localRequest);
+ assert.equal(local.status,200,JSON.stringify(local.body));
+ assert.equal(local.body.mode,"local_review");
+ assert.equal(local.body.amountCents,8900);
+ assert.equal(local.body.energyMwh,30);
+ assert.equal(legacySessionCalls,0);
+ delete fixtureEnv.NODE_ENV;delete fixtureEnv.NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT;
  const check=async(body,status,error)=>{
    const response=await POST(request(body));
    assert.equal(response.status,status,JSON.stringify(response.body));
@@ -67,10 +91,12 @@ const {REVIEW_GEOGRAPHY}=load("carbon/period");
  const redeem=load("../app/api/redeem-key/route").POST;
  assert.equal((await redeem(request({...b3,accessKey:"fictional"}))).status,503);
  assert.equal((await redeem(request({...b3,productVersion:"unknown"}))).status,400);
- const webhook=load("../app/api/stripe/webhook/route").POST;
+ const {POST:publicWebhook,fixtureLegacyPOST:webhook}=load("../app/api/stripe/webhook/route");
  const eventBody=JSON.stringify({id:"evt_fixture",type:"checkout.session.completed",data:{object:{id:"cs_test_fixture",metadata:{product:"certif-scope-v2"}}}});
  const signature=stripeOffline.webhooks.generateTestHeaderString({payload:eventBody,secret:fixtureEnv.STRIPE_WEBHOOK_SECRET});
  const hookRequest=sig=>new Request("http://127.0.0.1/api/stripe/webhook",{method:"POST",body:eventBody,headers:{"stripe-signature":sig}});
+ assert.equal((await publicWebhook(hookRequest("invalid"))).status,403);
+ assert.equal((await publicWebhook(hookRequest(signature))).status,403);
  assert.equal((await webhook(hookRequest("invalid"))).status,400);
  assert.equal((await webhook(hookRequest(signature))).status,503);
  assert.equal(networkCalls,0);assert.equal(mailCalls,0);
