@@ -97,7 +97,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
       assert.match(await page.$eval(".page-3",el=>el.innerText),/RTE, Bilan électrique 2025/);
      }
      assert.doesNotMatch(comparison,/Historique non fourni/);
-     assert.equal(await page.$eval("section.page",(els,marker)=>els.every(e=>e.innerText.includes(marker)),markerText),true);
+     assert.equal(await page.evaluate(marker=>Array.from(document.querySelectorAll("section.page")).every(e=>e.innerText.includes(marker)),markerText),true);
      return Buffer.from(await page.pdf({preferCSSPageSize:true,printBackground:true}));
     }catch(error){
      console.error("Offline report renderer assertion failed ("+locale+"):",error);
