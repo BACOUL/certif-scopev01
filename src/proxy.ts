@@ -19,26 +19,16 @@ export function proxy(request: NextRequest) {
   const isPrivateFlow = /\/(?:success|erfolg)(?:\/|$)/i.test(path);
   const isReadOnlyMethod = request.method === "GET" || request.method === "HEAD";
 
-  // Reuse the historical API addresses for the sandbox integration. Rewrite
-  // only exact POST routes in the isolated project; all other historical API
-  // traffic remains blocked. Never trust a browser-supplied target.
+  // Admit only the exact sandbox POST requests. The historical API handlers
+  // independently dispatch to the isolated service or fail closed.
   const legacyTarget=hostedReviewLegacyTarget(path,request.method,request.headers.get("content-type"));
-  if(legacyTarget){
-    const target=request.nextUrl.clone();
-    target.pathname=legacyTarget;
-    target.search="";
-    const response=NextResponse.rewrite(target);
-    response.headers.set("Cache-Control","no-store");
-    response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");
-    return response;
-  }
 
   const localCheckout = (path === "/api/checkout" || path === "/api/checkout/") && isLocalReviewCheckoutRequest(request);
   // Only this isolated synthetic form can pass; it also validates its own
   // origin, time window and private code before any Stripe or registry call.
   const trialStart = request.method === "POST" && /^\/fr\/commande-test\/(?:demarrer|document)\/?$/.test(path) && reviewOrderTrialOrigin() !== null;
   const trialWebhook = request.method === "POST" && /^\/fr\/commande-test\/confirmation\/?$/.test(path) && hostedReviewWebhookOrigin() !== null;
-  if (!localCheckout && !trialStart && !trialWebhook && (isApi || isPrivateFlow || !isReadOnlyMethod)) {
+  if (!legacyTarget && !localCheckout && !trialStart && !trialWebhook && (isApi || isPrivateFlow || !isReadOnlyMethod)) {
     return new NextResponse("Preview de consultation uniquement : paiement, API et donnees clients desactives.", {
       status: 403,
       headers: {

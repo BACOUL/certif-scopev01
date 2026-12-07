@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import crypto from "crypto";
 import { Resend } from "resend";
 import { getEuFlowCopy, isEuNonCoreLocale } from "@/lib/eu-flow";
+import { hostedReviewLegacyTarget } from "@/lib/review-order-trial-state";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -144,7 +145,18 @@ async function kvGet(env: WebhookEnv, key: string) {
   return res.json();
 }
 
+// REVIEW_ONLY_LOCK: the candidate cannot execute historical fulfillment.
+// Preserve the old handler for release integration, but route only the
+// strictly isolated sandbox event to the signed webhook implementation.
 export async function POST(req: Request) {
+  if(hostedReviewLegacyTarget("/api/stripe/webhook",req.method,req.headers.get("content-type"))){
+    const { POST: confirm } = await import("../../../fr/commande-test/confirmation/route");
+    return confirm(req);
+  }
+  return NextResponse.json({error:"ISSUANCE_DISABLED"},{status:403,headers:{"Cache-Control":"no-store"}});
+}
+
+async function legacyPOST(req: Request) {
   let env: WebhookEnv;
   try {
     env = getWebhookEnv();

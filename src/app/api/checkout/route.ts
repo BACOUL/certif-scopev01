@@ -12,6 +12,7 @@ import { isEuLocale, type EuLocale } from "@/lib/eu-locales-core";
 import { CarbonRequestError, MAX_ASSESSMENT_BYTES, recalculateOnServer } from "@/lib/carbon/server-calculation";
 
 import { isLocalReviewCheckoutRequest, localReviewCheckoutEnabled, LOCAL_REVIEW_IDENTITY } from "@/lib/local-review-checkout";
+import { hostedReviewLegacyTarget } from "@/lib/review-order-trial-state";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,13 @@ function generatePath(locale: EuLocale): string {
 }
 
 export async function POST(req: Request) {
+  // REVIEW_ONLY_LOCK: independent route-level guard; never fall through to
+  // legacy Stripe in the candidate even if proxy or rewrite is misconfigured.
+  if(hostedReviewLegacyTarget("/api/checkout",req.method,req.headers.get("content-type"))){
+    const { POST: start } = await import("../../fr/commande-test/demarrer/route");
+    return start(req);
+  }
+  if(!isLocalReviewCheckoutRequest(req))return NextResponse.json({error:"ISSUANCE_DISABLED"},{status:403,headers:{"Cache-Control":"no-store"}});
   const localCheckout = localReviewCheckoutEnabled();
   if (localCheckout && !isLocalReviewCheckoutRequest(req)) {
     return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 403});

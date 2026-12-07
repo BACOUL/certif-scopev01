@@ -25,6 +25,9 @@ const signed=(livemode,type)=>{
   assert.equal((await post(...event,legacyHook)).status,204);
   assert.equal((await post(event[0]+" ",event[1],legacyHook)).status,400);
   assert.equal((await post(...signed(true,"checkout.session.completed"),legacyHook)).status,400);
+  for(const path of ["/api/checkout/","/api/stripe/webhook/","/api/checkout-pack/","/api/redeem-key/","/api/attestation/issue/"]){
+    assert.equal((await fetch(url.origin+path,{redirect:"manual"})).status,403,path+" GET must remain blocked");
+  }
   const denied=await fetch(url.origin+"/api/checkout/",{method:"POST",body:"code="+ "b".repeat(64),headers:{"Content-Type":"application/x-www-form-urlencoded","Origin":url.origin},redirect:"manual"});
   assert.equal(denied.status,403,"unauthorized checkout must not reach Stripe");
   const get=await fetch(url.origin+"/fr/retour-commande-test/?session_id=cs_test_unverified");

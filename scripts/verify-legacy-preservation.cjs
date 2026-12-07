@@ -22,7 +22,12 @@ for(const [path,sha] of Object.entries(expected)){
  }
  if(path==="src/app/api/stripe/webhook/route.ts"){
   const guard="  // A signed B3 event must not fall through to legacy fulfillment or\n  // be marked processed before the new PDF delivery is enabled.\n  if (metadata.product === \"certif-scope-v2\") {\n    return NextResponse.json({ error: \"ISSUANCE_DISABLED\" }, { status: 503 });\n  }\n";
-  const source=body.toString("utf8");
+  const dispatchImport="import { hostedReviewLegacyTarget } from \"@/lib/review-order-trial-state\";\n";
+  const dispatchWrapper="// REVIEW_ONLY_LOCK: the candidate cannot execute historical fulfillment.\n// Preserve the old handler for release integration, but route only the\n// strictly isolated sandbox event to the signed webhook implementation.\nexport async function POST(req: Request) {\n  if(hostedReviewLegacyTarget(\"/api/stripe/webhook\",req.method,req.headers.get(\"content-type\"))){\n    const { POST: confirm } = await import(\"../../../fr/commande-test/confirmation/route\");\n    return confirm(req);\n  }\n  return NextResponse.json({error:\"ISSUANCE_DISABLED\"},{status:403,headers:{\"Cache-Control\":\"no-store\"}});\n}\n\n";
+  let source=body.toString("utf8");
+  assert.ok(source.includes(dispatchImport),"independent sandbox dispatch import missing");
+  assert.ok(source.includes(dispatchWrapper+"async function legacyPOST(req: Request) {"),"independent webhook guard missing or misplaced");
+  source=source.replace(dispatchImport,"").replace(dispatchWrapper+"async function legacyPOST(req: Request) {","export async function POST(req: Request) {");
   assert.ok(source.includes("  const metadata = session.metadata || {};\n"+guard),"B3 webhook guard missing or misplaced");
   body=Buffer.from(source.replace(guard,""));
  }
