@@ -16,3 +16,16 @@ export function hostedReviewWebhookOrigin(env:NodeJS.ProcessEnv=process.env):str
      !host||!/^certif-scope-revue-2026-[a-z0-9-]+-jeason1\.vercel\.app$/.test(host))return null;
   return "https://"+host;
 }
+
+/** Exercise the original public API URLs in the isolated review project.
+ * The rewrite target still verifies the private code or raw Stripe signature.
+ * Never enable the historical payment or credit handlers during this trial. */
+export function hostedReviewLegacyTarget(path:string,method:string,contentType:string|null,env:NodeJS.ProcessEnv=process.env,now=Date.now()):string|null{
+ if(method!=="POST"||!hostedReviewWebhookOrigin(env))return null;
+ const media=contentType?.split(";",1)[0].trim().toLowerCase();
+ if(/^\/api\/checkout\/?$/.test(path)&&media==="application/x-www-form-urlencoded"&&reviewOrderTrialOrigin(env,now))
+  return "/fr/commande-test/demarrer/";
+ if(/^\/api\/stripe\/webhook\/?$/.test(path)&&media==="application/json")
+  return "/fr/commande-test/confirmation/";
+ return null;
+}

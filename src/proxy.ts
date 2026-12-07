@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isEuLocale } from "@/lib/eu-locales-core";
-import { hostedReviewWebhookOrigin, reviewOrderTrialOrigin } from "@/lib/review-order-trial-state";
+import { hostedReviewWebhookOrigin, reviewOrderTrialOrigin, hostedReviewLegacyTarget } from "@/lib/review-order-trial-state";
 import { isLocalReviewCheckoutRequest } from "@/lib/local-review-checkout";
 
 /**
@@ -18,6 +18,20 @@ export function proxy(request: NextRequest) {
   const isApi = path === "/api" || path.startsWith("/api/");
   const isPrivateFlow = /\/(?:success|erfolg)(?:\/|$)/i.test(path);
   const isReadOnlyMethod = request.method === "GET" || request.method === "HEAD";
+
+  // Reuse the historical API addresses for the sandbox integration. Rewrite
+  // only exact POST routes in the isolated project; all other historical API
+  // traffic remains blocked. Never trust a browser-supplied target.
+  const legacyTarget=hostedReviewLegacyTarget(path,request.method,request.headers.get("content-type"));
+  if(legacyTarget){
+    const target=request.nextUrl.clone();
+    target.pathname=legacyTarget;
+    target.search="";
+    const response=NextResponse.rewrite(target);
+    response.headers.set("Cache-Control","no-store");
+    response.headers.set("X-Robots-Tag","noindex, nofollow, noarchive");
+    return response;
+  }
 
   const localCheckout = (path === "/api/checkout" || path === "/api/checkout/") && isLocalReviewCheckoutRequest(request);
   // Only this isolated synthetic form can pass; it also validates its own

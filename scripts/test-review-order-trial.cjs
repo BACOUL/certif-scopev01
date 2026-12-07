@@ -9,7 +9,7 @@ function load(name){
 }
 const {createReviewTrialHandler,reviewTrialFixture}=load("review-order-trial");
 const {createReviewSnapshot}=load("carbon/snapshot");
-const {reviewOrderTrialOrigin}=load("review-order-trial-state");
+const {reviewOrderTrialOrigin,hostedReviewLegacyTarget}=load("review-order-trial-state");
 const host="certif-scope-revue-2026-fixture-jeason1.vercel.app", origin="https://"+host, code="a".repeat(64);
 const env={VERCEL_ENV:"preview",VERCEL_URL:host,CS_REVIEW_ORDER_TRIAL:"1",CS_REVIEW_ORDER_TRIAL_CODE:code,
   STRIPE_PRICE_ID:"price_fixture", CS_REVIEW_HOSTED_WEBHOOK:"1", STRIPE_REVIEW_WEBHOOK_SECRET:"whsec_fixture",
@@ -18,6 +18,18 @@ const request=(content="code="+code,o=origin,length=String(content.length))=>new
   method:"POST",headers:{origin:o,"content-type":"application/x-www-form-urlencoded","content-length":length},body:content,
 });
 (async()=>{
+  const form="application/x-www-form-urlencoded",json="application/json";
+  assert.equal(hostedReviewLegacyTarget("/api/checkout/","POST",form,env),"/fr/commande-test/demarrer/");
+  assert.equal(hostedReviewLegacyTarget("/api/stripe/webhook","POST",json,env),"/fr/commande-test/confirmation/");
+  assert.equal(hostedReviewLegacyTarget("/api/stripe/webhook/","POST",json+"; charset=utf-8",env),"/fr/commande-test/confirmation/");
+  for(const [path,method,media] of [["/api/checkout","POST",json],["/api/checkout","GET",form],["/api/stripe/webhook","GET",json],["/api/stripe/webhook","POST",form],["/api/checkout-pack","POST",form],["/api/redeem-key","POST",form],["/api/stripe/webhook/other","POST",json]])assert.equal(hostedReviewLegacyTarget(path,method,media,env),null);
+  for(const disabled of [{...env,VERCEL_ENV:"production"},{...env,VERCEL_URL:"certif-scopev01-fixture-jeason1.vercel.app"},{...env,CS_REVIEW_HOSTED_WEBHOOK:"0"}]){
+    assert.equal(hostedReviewLegacyTarget("/api/checkout","POST",form,disabled),null);
+    assert.equal(hostedReviewLegacyTarget("/api/stripe/webhook","POST",json,disabled),null);
+  }
+  const expired={...env,CS_REVIEW_ORDER_TRIAL_UNTIL:"2000-01-01"};
+  assert.equal(hostedReviewLegacyTarget("/api/checkout","POST",form,expired),null);
+  assert.equal(hostedReviewLegacyTarget("/api/stripe/webhook","POST",json,expired),"/fr/commande-test/confirmation/");
   let called=0,previousId;
   const sessionId="cs_test_fixture", session="https://checkout.stripe.com/c/pay/"+sessionId+"#fixture";
   const start=async input=>{
