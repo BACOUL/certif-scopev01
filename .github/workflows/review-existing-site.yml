@@ -97,6 +97,31 @@ jobs:
       - name: HTTP smoke test read-only site (no secrets, no checkout)
         run: node scripts/review-smoke.mjs
 
+      - name: Test original API addresses in a local isolated sandbox
+        env:
+          VERCEL_ENV: preview
+          VERCEL_URL: certif-scope-revue-2026-fixture-jeason1.vercel.app
+          CS_REVIEW_ORDER_TRIAL: "1"
+          CS_REVIEW_HOSTED_WEBHOOK: "1"
+          STRIPE_REVIEW_WEBHOOK_SECRET: whsec_local_fixture_only
+          CS_REVIEW_REGISTRY_URL: https://ruuyieypopvyxmmylsyy.supabase.co
+          CS_REVIEW_REGISTRY_PUBLISHABLE_KEY: sb_publishable_fake-for-unit-tests
+          CS_REVIEW_DELIVERY_MODE: download
+        run: |
+          set -euo pipefail
+          export CS_REVIEW_ORDER_TRIAL_UNTIL="$(date -u -d '+1 hour' +%FT%TZ)"
+          export CS_REVIEW_ORDER_TRIAL_CODE="$(printf 'a%.0s' {1..64})"
+          export CS_REVIEW_REGISTRY_ORDER_TOKEN="$(printf 'b%.0s' {1..64})"
+          node node_modules/next/dist/bin/next start -p 3100 -H 127.0.0.1 >/tmp/cs-hosted-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:3100/fr/commande-test/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/test-review-hosted-webhook-http.cjs
+
+
       - name: Decode QR from the actual rendered four-page test PDF
         env:
           CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
