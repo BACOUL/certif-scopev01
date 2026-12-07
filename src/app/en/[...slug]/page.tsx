@@ -63,7 +63,7 @@ export default async function Page({ params, searchParams }: Props) {
   const route = (await params).slug.join("/");
   const key = routeKeys[route];
   if (!key) notFound();
-  if (["generate","product","pricing","methodology","compliance"].includes(key)) return <V2InternationalReview locale="en" />;
+  if (["generate","product","pricing","methodology","compliance"].includes(key)) return <V2InternationalReview locale="en" diagnostic={key==="generate"} />;
   if (key === "product") return <Product locale="en" />;
   if (key === "pricing") return <Pricing locale="en" />;
   if (key === "methodology") return <Methodology locale="en" />;

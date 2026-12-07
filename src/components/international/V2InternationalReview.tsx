@@ -1,17 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
+import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 import { V2_METHOD_COPY } from "@/lib/v2-international-method";
 import { V2_INTL_REVIEW, V2_LEGACY_CREDIT_NOTICE, V2_SPECIMEN_PATH, historicalVerifyPath, type InternationalReviewLocale } from "@/lib/v2-international-review";
 
 const DIAGNOSTIC_HANDOFF = {
-  en: "No account or payment. Have your annual energy figures ready. The form, results and downloadable CSV are in French.",
-  de: "Kein Konto und keine Zahlung. Halten Sie Ihre jährlichen Verbrauchsdaten bereit. Formular, Ergebnisse und CSV-Download sind auf Französisch.",
+  en: "No account or payment. Have your annual energy figures ready. The form and results are in English; the CSV retains French column names for compatibility.",
+  de: "Kein Konto und keine Zahlung. Halten Sie Ihre jährlichen Verbrauchsdaten bereit. Formular und Ergebnisse sind auf Deutsch; die CSV behält französische Spaltennamen bei.",
 } as const;
 
-export default function V2InternationalReview({ locale }: { locale: InternationalReviewLocale }) {
+export default function V2InternationalReview({ locale, diagnostic=false }: { locale: InternationalReviewLocale; diagnostic?:boolean }) {
   const [title,description,availability,simulation,specimen,verify,price] = V2_INTL_REVIEW[locale];
   const [scopeTitle,scope,legalTitle,legal] = V2_METHOD_COPY[locale];
-  const handoff = locale === "en" || locale === "de" ? DIAGNOSTIC_HANDOFF[locale] : null;
+  const local = locale === "en" || locale === "de";
+  const handoff = local ? DIAGNOSTIC_HANDOFF[locale] : null;
+  const simulationHref = locale === "en" ? "/en/generate/#simulation-fournisseur" : locale === "de" ? "/de/erstellen/#simulation-fournisseur" : "/fr/generate/";
   return <section data-v2-international-review={locale} className="bg-white">
     <div id="hero" className="bg-[#F8FAFC]">
       <div className="mx-auto grid max-w-7xl items-center gap-8 px-6 py-10 lg:grid-cols-2 lg:px-8 lg:py-16">
@@ -22,7 +25,7 @@ export default function V2InternationalReview({ locale }: { locale: Internationa
           <p id="cas-adaptes" role="status" className="mt-6 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 text-slate-700">{availability}</p>
           {handoff && <p id="diagnostic-handoff" className="mt-4 text-sm leading-relaxed text-slate-700">{handoff}</p>}
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={handoff ? "/fr/generate/#simulation-fournisseur" : "/fr/generate/"} hrefLang="fr" aria-describedby={handoff ? "diagnostic-handoff" : undefined} className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</Link>
+            <Link href={simulationHref} hrefLang={local ? locale : "fr"} aria-describedby={handoff ? "diagnostic-handoff" : undefined} className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</Link>
             <a href={V2_SPECIMEN_PATH} hrefLang="fr" className="rounded-xl border border-[#0B3A63]/20 bg-white px-5 py-3 font-semibold text-[#0B3A63]">{specimen}</a>
           </div>
           <p id="pricing" className="mt-6 scroll-mt-24 font-semibold text-[#0B3A63]">{price}</p>
@@ -34,6 +37,7 @@ export default function V2InternationalReview({ locale }: { locale: Internationa
         </a>
       </div>
     </div>
+    {diagnostic && (locale === "en" || locale === "de") && <div className="mx-auto max-w-5xl px-6 py-10 md:px-8"><SupplierPreviewForm locale={locale}/></div>}
     <div data-v2-method-copy={locale} className="mx-auto grid max-w-7xl gap-6 px-6 py-8 md:grid-cols-2"><section><h2 className="text-xl font-bold text-[#0B3A63]">{scopeTitle}</h2><p className="mt-3 text-slate-700">{scope}</p></section><section><h2 className="text-xl font-bold text-[#0B3A63]">{legalTitle}</h2><p className="mt-3 text-slate-700">{legal}</p><a className="mt-3 inline-block font-semibold underline text-[#0B3A63]" href="https://eur-lex.europa.eu/eli/reg_del/2026/1560/oj">EUR-Lex · 2026/1560</a></section></div>
     <div id="packs" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-8">
       <p className="text-sm text-slate-700">{availability}</p>
