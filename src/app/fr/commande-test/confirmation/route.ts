@@ -1,6 +1,6 @@
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
-import QRCode from "qrcode";
+import {renderReportQr} from "@/lib/report-qr";
 import {hostedReviewWebhookOrigin} from "@/lib/review-order-trial-state";
 import {createHostedReviewOrderQuery} from "@/lib/review-hosted-orders";
 import {createFictionalReviewCompletion} from "@/lib/review-finish-checkout";
@@ -23,7 +23,7 @@ export async function POST(request:Request){
     const complete=createFictionalReviewCompletion({
       query,sandboxSigningSecret,reviewOrigin,logo,issuedDate:reportingToday(),
       render:renderReviewPdfWithPdfShift,
-      makeQr:url=>QRCode.toDataURL(url,{errorCorrectionLevel:"M",margin:2}),
+      makeQr:renderReportQr,
       // Optional Resend test sink; never send to a customer address here.
       sender,
     });

@@ -181,10 +181,10 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
   const [error, setError] = useState("");
   const [checkoutChecking, setCheckoutChecking] = useState(false);
   const [draftError,setDraftError]=useState(false);
-  function openDraft(result:Calculation){
+  async function openDraft(result:Calculation){
     setDraftError(false);
     try{
-      const html=renderDiagnosticDraft(result,profile,window.location.origin);
+      const html=await renderDiagnosticDraft(result,profile,window.location.origin);
       const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
       const link=document.createElement("a");
       link.href=url;link.target="_blank";link.rel="noopener noreferrer";

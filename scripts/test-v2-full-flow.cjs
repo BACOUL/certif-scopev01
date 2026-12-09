@@ -111,7 +111,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   renders++;
   return renderPdf(html);
  };
- const makeQr=url=>require("qrcode").toDataURL(url,{errorCorrectionLevel:"M",margin:4,width:360});
+ const {renderReportQr:makeQr}=load("report-qr");
   let sends=0, deliveryAttempts=0, mailed, firstAttempt;
   const sender=async({reference,pdf,idempotencyKey})=>{
    deliveryAttempts++;
