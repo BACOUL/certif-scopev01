@@ -80,3 +80,16 @@ export async function recordReviewPayment(store:ReviewCheckoutStore,eventType:st
  await store.recordPaid(id,check.sessionId,pending.snapshotSha256);
  return {accepted:true,orderId:id} as const;
 }
+
+// Operator-authenticated sandbox recovery: retrieve only the session already
+// bound to the private order. A browser return or supplied session ID is never
+// evidence of payment. Validate the authoritative Stripe response before writes.
+export async function reconcileReviewPayment(store:ReviewCheckoutStore,stripe:Pick<ReviewStripe,"getSession">,id:string){
+ if(!orderId(id))throw Error("INVALID_ORDER_ID");
+ const expected=await store.findExpected(id);
+ if(!expected||expected.id!==id||expected.product!=="single"||expected.environment!=="test"||!/^cs_test_[A-Za-z0-9_]+$/.test(expected.checkoutSessionId))return {accepted:false,reason:"ORDER_NOT_FOUND"} as const;
+ const session=await stripe.getSession(expected.checkoutSessionId);
+ const check=checkV2Payment("checkout.session.completed",session,expected);
+ if(!check.accepted)return check;
+ return recordReviewPayment(store,"checkout.session.completed",session);
+}

@@ -6,7 +6,7 @@ function load(name){
  vm.runInNewContext(ts.transpileModule(fs.readFileSync("src/lib/"+name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:n=>n==="server-only"?{}:n.startsWith("./")?load(n.slice(2)):require(n),URL,Buffer});
  return box.exports;
 }
-const {beginReviewCheckout,recordReviewPayment}=load("review-checkout-v2");
+const {beginReviewCheckout,recordReviewPayment,reconcileReviewPayment}=load("review-checkout-v2");
 const {postgresReviewCheckoutStore,stripeReviewGateway,createSandboxStripeGateway}=load("review-checkout-adapters");
 const {createSingleReviewWebhook}=load("review-webhook-v2");
 const {requireReviewOrigin}=load("review-origin");
@@ -123,6 +123,23 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  assert.equal(recorded,0);
  assert.equal((await signed({rawBody:Buffer.from(payload),signature:sig})).accepted,true);
  assert.equal(recorded,1);
+ // The private recovery uses only the stored sandbox session, never the URL.
+ let recoveryReads=0,recoveryWrites=0;
+ const recoveryStore={...store,findExpected:async()=>expected,recordPaid:async(id,s,d)=>{
+  assert.equal(id,order.id);assert.equal(s,expected.checkoutSessionId);assert.equal(d,order.snapshotSha256);recoveryWrites++;
+ }};
+ for(const patch of [{payment_status:"unpaid"},{status:"open"},{amount_total:1},{currency:"usd"},{livemode:true},{id:"cs_test_other"},{metadata:{...metadata,orderId:"foreign-order"}}]){
+  const rejected=await reconcileReviewPayment(recoveryStore,{getSession:async id=>{assert.equal(id,expected.checkoutSessionId);recoveryReads++;return {...confirmed,...patch};}},order.id);
+  assert.equal(rejected.accepted,false);
+ }
+ assert.equal(recoveryWrites,0);
+ const noRetrieve={getSession:async()=>assert.fail("invalid order must not query Stripe")};
+ for(const row of [null,{...expected,id:"other"},{...expected,environment:"live"},{...expected,checkoutSessionId:"cs_live_fixture"},{...expected,product:"pack5"}]){
+  assert.equal((await reconcileReviewPayment({...recoveryStore,findExpected:async()=>row},noRetrieve,order.id)).accepted,false);
+ }
+ assert.equal((await reconcileReviewPayment(recoveryStore,{getSession:async id=>{assert.equal(id,expected.checkoutSessionId);recoveryReads++;return confirmed;}},order.id)).accepted,true);
+ assert.equal(recoveryReads,8);assert.equal(recoveryWrites,1);
+ console.log("PASS private Stripe recovery: exact bound sandbox session, full paid amount, no browser proof, no foreign order or live payment.");
  const unavailable=createSingleReviewWebhook(secret,{findExpected:async()=>{throw Error("STORE_UNAVAILABLE")}});
  await assert.rejects(unavailable({rawBody:payload,signature:sig}),/STORE_UNAVAILABLE/);
  console.log("PASS V2 checkout flow: verified catalog, fixed callback origin, stable Stripe idempotency key, private snapshot, signed payment and rejection cases. Offline fixture.");

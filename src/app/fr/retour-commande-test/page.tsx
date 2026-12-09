@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 // The browser return is not proof of payment. No query parameter is read and
 // no legacy issuance or download is started here. Only the signed sandbox
-// webhook may confirm and fulfill a B3 test order.
+// webhook or an authenticated server-side Stripe retrieval may confirm payment.
 export default async function ReviewCheckoutReturn() {
   if(process.env.CS_REVIEW_ORDER_TRIAL==="1")await connection();
   const canDownload=Boolean(reviewOrderTrialOrigin()&&hostedReviewWebhookOrigin());
@@ -20,7 +20,8 @@ export default async function ReviewCheckoutReturn() {
       <h1 className="mt-3 text-3xl font-extrabold text-[#0B3A63]">Retour de commande test</h1>
       <p className="mt-4 leading-relaxed text-[#475569]">
         Cette page ne confirme pas le paiement. Le rapport de test est généré
-        uniquement après réception de la confirmation de Stripe.
+        uniquement après confirmation par Stripe. Si la notification est retardée,
+        le téléchargement privé contrôle directement la session de test déjà liée.
       </p>
       <p className="mt-4 text-sm text-[#475569]">Ne relancez pas la commande pour vérifier son état.</p>
       {canDownload&&<form method="post" action="/fr/commande-test/document/" className="mt-6 grid max-w-sm gap-3">
