@@ -86,7 +86,8 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
      page.on("request",r=>r.url().startsWith("data:")||r.url()==="about:blank"?r.continue():r.abort());
      await page.setContent(html,{waitUntil:"load"});await page.emulateMediaType("print");
      await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
-     assert.equal(await page.$$eval("section.page",els=>els.length),4);
+     assert.equal(await page.$eval("section.page",els=>els.length),4);
+     assert.equal(await page.$eval("section.page .issuer-site a",els=>els.length===4&&els.every(e=>e.getAttribute("href")==="https://www.certif-scope.com")),true);
      const comparison=await page.$eval(".page-4",el=>el.innerText);
      for(const expected of [value(27),value(0.6)+"*",value(11),value(16)])assert.ok(comparison.includes(expected),locale+" comparison missing "+expected);
      assert.equal(await page.$eval("html",el=>el.lang),locale);

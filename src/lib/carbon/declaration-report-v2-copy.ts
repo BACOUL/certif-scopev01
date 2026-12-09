@@ -632,6 +632,34 @@ const COPY:Record<string,{en:string;de:string}>={
   "Émissions directes du mix de consommation français, échanges inclus": {
     "en": "Direct emissions of French consumption mix, trade included",
     "de": "Direkte Emissionen des französischen Verbrauchsmixes inkl. Stromhandel"
+  },
+  "Attestation indicative standardisée": {
+    "en": "Standardised indicative attestation",
+    "de": "Standardisierte indikative Bescheinigung"
+  },
+  "ATTESTATION INDICATIVE D’ÉMISSIONS DE CARBONE": {
+    "en": "INDICATIVE CARBON EMISSIONS ATTESTATION",
+    "de": "INDIKATIVE CO₂-EMISSIONSBESCHEINIGUNG"
+  },
+  "Bilan carbone simplifié · énergie et émissions de GES": {
+    "en": "Simplified carbon report · energy and GHG emissions",
+    "de": "Vereinfachte CO₂-Bilanz · Energie und THG-Emissionen"
+  },
+  "DÉCLARANT": {
+    "en": "DECLARANT",
+    "de": "ERKLÄRENDE PERSON"
+  },
+  "Scope 2 – méthode géographique": {
+    "en": "Scope 2 – location-based",
+    "de": "Scope 2 – standortbasiert"
+  },
+  "Aucune consommation déclarée sur le périmètre couvert.": {
+    "en": "No consumption declared within the covered boundary.",
+    "de": "Kein Verbrauch im erfassten Bereich angegeben."
+  },
+  "Origine de l’énergie non renseignée ou incomplète. Le total consommé reste disponible s’il est connu.": {
+    "en": "Energy origin missing or incomplete. Total consumption is shown if known.",
+    "de": "Energieherkunft fehlt oder ist unvollständig. Der Gesamtverbrauch wird angezeigt, falls bekannt."
   }
 };
 export function reportText(locale:ReportLanguage,value:string):string{

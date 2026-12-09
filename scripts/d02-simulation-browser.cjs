@@ -302,7 +302,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   const draft=await page.evaluate(()=>{
    const doc=new DOMParser().parseFromString(window.__reportDraftHtml,"text/html");
    const pages=[...doc.querySelectorAll("section.page")];
-   return {count:pages.length,marked:pages.every(p=>p.textContent.includes("PROJET DE REVUE • NON VALABLE")),body:doc.body.textContent,demoQr:doc.querySelector("img.qr")?.getAttribute("data-preview-qr-target"),qrImage:doc.querySelector("img.qr")?.getAttribute("src"),headers:pages.every(p=>p.querySelector(".logo-crop img")&&p.querySelector(".rule")&&p.querySelector("footer")),html:window.__reportDraftHtml};
+   return {count:pages.length,marked:pages.every(p=>p.textContent.includes("PROJET DE REVUE • NON VALABLE")),body:doc.body.textContent,demoQr:doc.querySelector("img.qr")?.getAttribute("data-preview-qr-target"),qrImage:doc.querySelector("img.qr")?.getAttribute("src"),headers:pages.every(p=>p.querySelector(".logo-crop img")&&p.querySelector(".issuer-site a")?.getAttribute("href")==="https://www.certif-scope.com"&&p.querySelector(".rule")&&p.querySelector("footer")),html:window.__reportDraftHtml};
   });
   assert.equal(draft.count,4);
   assert.equal(draft.marked,true);
@@ -315,6 +315,9 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.match(draft.body,/QR de démonstration uniquement/);
   assert.doesNotMatch(draft.body,/QR non émis/);
   assert.match(draft.body,/Non disponible/);
+  assert.match(draft.body,/ATTESTATION INDICATIVE D’ÉMISSIONS DE CARBONE/);
+  assert.match(draft.body,/DÉCLARANT/);
+  assert.match(draft.body,/Scope 2 – méthode géographique/);
   const verification=await fetch(draft.demoQr);
   assert.equal(verification.status,200);
   const verifyHtml=await verification.text();

@@ -54,7 +54,7 @@ async function main() {
   const html = renderDeclarationV2(result, logo, {kind:"specimen",reference:"CS-SPECIMEN-2023-0001",issuedDate:"2026-11-29",previous:{state:"first"},qrDataUrl});
   const draft = renderDeclarationV2(result, logo, {kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2026-11-29",previous:{state:"first"}});
   assert.ok(draft.includes("PROJET DE REVUE • NON VALABLE"));
-  assert.ok(draft.includes("CS-B3") || draft.includes("BILAN CARBONE SIMPLIFIÉ"));
+  assert.ok(draft.includes("ATTESTATION INDICATIVE D’ÉMISSIONS DE CARBONE"));
   assert.equal(html.match(/<style>[\s\S]+?<\/style>/)[0],draft.match(/<style>[\s\S]+?<\/style>/)[0],"Specimen and draft must share identical CSS");
   assert.throws(()=>renderDeclarationV2(result,logo,{kind:"review",reference:"REVIEW-2023-0001",issuedDate:"2026-11-29",qrDataUrl}),/ISSUANCE_DISABLED/);
   const out = path.resolve(__dirname, "../public/specimens");
@@ -82,10 +82,11 @@ async function main() {
         // Content boxes may wrap, but must never extend beyond their region.
         return r.bottom>footer.top+1||r.left<b.left-1||r.right>b.right+1||e.scrollWidth>e.clientWidth+3||e.scrollHeight>e.clientHeight+3;
       }).map(e=>({text:e.textContent.trim().slice(0,90),h:e.clientHeight,scroll:e.scrollHeight,w:e.clientWidth,scrollW:e.scrollWidth}));
-      return {logo:s.querySelector(".logo-crop img").naturalWidth>0,label:s.innerText.includes("SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE"),violations};
+      return {logo:s.querySelector(".logo-crop img").naturalWidth>0,site:s.querySelector(".issuer-site a")?.getAttribute("href")==="https://www.certif-scope.com",label:s.innerText.includes("SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE"),violations};
     }));
     assert.equal(check.length,4);
-    assert.ok(check.every(c=>c.logo&&c.label&&!c.violations.length),JSON.stringify(check));
+    assert.match(await page.$eval(".page-1 .identity",el=>el.innerText),/DÉCLARANT[\s\S]*Responsable fictif/);
+    assert.ok(check.every(c=>c.logo&&c.site&&c.label&&!c.violations.length),JSON.stringify(check));
     console.log("PASS V2 non-commercial specimen, no electronic signature, QR URL and four-page layout.");
     console.log("Specimen layout diagnostics: "+JSON.stringify(check));
 
@@ -145,7 +146,7 @@ async function main() {
         const localHtml=renderDeclarationV2(local,logo,{...renewal,previous:scenario});
         assert.ok(localHtml.includes('<html lang="'+locale+'">'));
         assert.ok(localHtml.includes(marker));
-        assert.ok(localHtml.includes(locale==="en"?"SIMPLIFIED CARBON REPORT":"VEREINFACHTE CO₂-BILANZ"));
+        assert.ok(localHtml.includes(locale==="en"?"INDICATIVE CARBON EMISSIONS ATTESTATION":"INDIKATIVE CO₂-EMISSIONSBESCHEINIGUNG"));
         await page.setContent(localHtml,{waitUntil:"load"});
         await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode()));});
         const violations=await page.evaluate(()=>[...document.querySelectorAll("section.page")].flatMap(s=>{
