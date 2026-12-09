@@ -1,5 +1,4 @@
-import {readFile} from "node:fs/promises";
-import {join} from "node:path";
+import {REVIEW_LOGO_BASE64} from "@/lib/review-diagnostic-logo";
 import {renderReportQr} from "@/lib/report-qr";
 import {hostedReviewWebhookOrigin} from "@/lib/review-order-trial-state";
 import {createHostedReviewOrderQuery} from "@/lib/review-hosted-orders";
@@ -19,7 +18,7 @@ export async function POST(request:Request){
   try{
     const sender=hostedReviewSender(process.env,fetch);
     const query=createHostedReviewOrderQuery();
-    const logo=(await readFile(join(process.cwd(),"public","logo.png"))).toString("base64");
+    const logo=REVIEW_LOGO_BASE64;
     const complete=createFictionalReviewCompletion({
       query,sandboxSigningSecret,reviewOrigin,logo,issuedDate:reportingToday(),
       render:renderReviewPdfWithPdfShift,

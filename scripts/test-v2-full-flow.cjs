@@ -75,6 +75,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   const signed={rawBody:payload,signature:sdk.webhooks.generateTestHeaderString({payload,secret})};
   const template=fs.readFileSync("src/lib/attestation-pdf-template.ts","utf8"),marker="const RAW_CERTIF_SCOPE_LOGO_BASE64 = "+String.fromCharCode(96);
   const logo=template.slice(template.indexOf(marker)+marker.length).split(String.fromCharCode(96))[0].trim().match(/^([A-Za-z0-9+/=\s]+?)(?:";)?$/)[1].replace(/\s/g,"");
+  assert.equal(load("review-diagnostic-logo").REVIEW_LOGO_BASE64,logo,"Hosted and local reports must use the exact historical logo");
   browser=await puppeteer.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||"/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
   let renders=0;
   const render=async(html)=>{
