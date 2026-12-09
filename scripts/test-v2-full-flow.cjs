@@ -24,7 +24,7 @@ const query=async(sql,params)=>{
  return JSON.parse(out).map(r=>({...r,...(typeof r.pdf==="string"?{pdf:Buffer.from(r.pdf.slice(2),"hex")}:{})}));
 };
 const {prepareFictionalReviewOrder}=load("review-order-snapshot");
-const {createFictionalReviewCompletion}=load("review-finish-checkout");
+const {createFictionalReviewCompletion,createFictionalReviewRecovery}=load("review-finish-checkout");
 const {createReviewWebhookHttpHandler}=load("review-webhook-http");
 const {startFictionalReviewCheckout}=load("review-start-checkout");
 const {issuePaidReviewReport}=load("review-fulfillment-v2");
@@ -214,6 +214,38 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   assert.equal(decoded,input.reviewOrigin+"/fr/verify/bilan/?id="+committed.token);
   const record=await lookupReport(createPostgresReportRegistry(query),new URL(decoded).searchParams.get("id"));
   assert.equal(record.state,"found");assert.equal(record.record.reference,committed.reference);assert.equal(record.record.pdfSha256,committed.pdfSha256);
+  // Exercise an independent private order without any webhook. The Stripe
+  // retrieval is mocked offline, but snapshot, database, PDF, QR and delivery
+  // use the same production-candidate services as the signed-webhook scenario.
+  if(!use2025&&locale==="fr"&&renderPdf===render){
+   const recoveryId=createReportToken(),recoverySid="cs_test_"+recoveryId;
+   const recoverySession={...session,id:recoverySid,url:"https://checkout.stripe.com/c/pay/"+recoverySid,client_reference_id:recoveryId,metadata:{product:"certif-scope-v2",orderId:recoveryId,sku:"single"}};
+   let paid=false,recoverySends=0,recoveryReads=0,recoveryMail;
+   const recoveryGateway={...gateway,createSession:async()=>recoverySession,getSession:async sid=>{
+    assert.equal(sid,recoverySid);recoveryReads++;
+    return paid?{...recoverySession,status:"complete",payment_status:"paid"}:recoverySession;
+   }};
+   await startFictionalReviewCheckout(query,recoveryGateway,{...input,trustedOrderId:recoveryId});
+   const before=renders;
+   const recovery=createFictionalReviewRecovery({query,reviewOrigin:input.reviewOrigin,render:providerRender,makeQr,logo,issuedDate:"2026-11-29",sender:async doc=>{recoverySends++;recoveryMail=doc;return "fixture-recovery-email";}},recoveryGateway);
+   assert.equal((await recovery(recoveryId)).reason,"NOT_PAID");
+   assert.equal(renders,before);assert.equal(recoverySends,0);
+   paid=true;
+   const first=await recovery(recoveryId);
+   assert.equal(first.accepted,true);assert.equal(first.delivery,"sent");
+   const second=await recovery(recoveryId);
+   assert.equal(second.accepted,true);assert.equal(second.delivery,"already_sent");
+   assert.equal(recoveryReads,3);assert.equal(recoverySends,1);assert.equal(renders,before+1);
+   const report=await issuePaidReviewReport(query,providerRender,makeQr,recoveryId,logo,"2026-11-29",input.reviewOrigin);
+   assert.equal(report.reference,first.reference);assert.deepEqual(report.pdf,recoveryMail.pdf);
+   assert.equal(report.pdfSha256,pdfSha256(report.pdf));
+   assert.notEqual(report.token,committed.token);
+   const recoveredFile=path.join(tmp,"recovered.pdf");fs.writeFileSync(recoveredFile,report.pdf);
+   execFileSync("pdftoppm",["-f","1","-l","1","-r","300","-png","-singlefile",recoveredFile,path.join(tmp,"recovered-page1")]);
+   const recoveredQr=execFileSync("zbarimg",["--quiet","--raw",path.join(tmp,"recovered-page1.png")],{encoding:"utf8"}).trim();
+   assert.equal(recoveredQr,input.reviewOrigin+"/fr/verify/bilan/?id="+report.token);
+   console.log("PASS private sandbox recovery without webhook: unpaid refused, real four-page PDF and decoded QR, one delivery after repeated retrieval. Offline Stripe fixture.");
+  }
   const delivery=postgresReviewDeliveryStore(query);
   // Same real PostgreSQL database and SDK event verification for the three packs.
   for(const [sku,amount,count] of [["pack5",34900,5],["pack10",59000,10],["pack50",245000,50]]){
