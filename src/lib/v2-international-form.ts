@@ -1166,9 +1166,9 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
     "en": "Preview my report (4 pages)",
     "de": "Meine Bilanz ansehen (4 Seiten)"
   },
-  "Aperçu de vos propres chiffres, non valable, sans QR actif ni paiement. Imprimez la nouvelle page pour enregistrer le PDF.": {
-    "en": "Preview of your own figures, not valid, no active QR or payment. Print the new page to save a PDF.",
-    "de": "Vorschau Ihrer eigenen Zahlen, ungültig, ohne aktiven QR-Code oder Zahlung. Neue Seite drucken, um ein PDF zu speichern."
+  "Aperçu de vos chiffres dans le modèle original, avec QR de démonstration. Non valable, sans paiement. Imprimez la nouvelle page pour enregistrer le PDF.": {
+    "en": "Preview your figures in the original layout, with a demo QR code. Not valid, no payment. Print the new page to save a PDF.",
+    "de": "Vorschau Ihrer Zahlen im Original-Layout mit Demo-QR-Code. Ungültig, ohne Zahlung. Neue Seite drucken, um ein PDF zu speichern."
   },
   "Complétez les consommations et les émissions des sources couvertes pour prévisualiser le rapport.": {
     "en": "Complete consumption and emissions for covered sources to preview the report.",

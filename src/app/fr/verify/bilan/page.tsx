@@ -50,7 +50,10 @@ export default async function VerifyReportPage({ searchParams }: { searchParams:
     <h1 className="mt-3 text-3xl font-extrabold text-[#0B3A63]">Vérifier un bilan carbone</h1>
     <p className="mt-4 text-slate-700">Scannez le QR code du rapport pour retrouver sa référence et son statut dans le registre Certif-Scope. Le contrôle facultatif du PDF compare le fichier au document délivré.</p></header>
     <div className="rounded-2xl border border-[#0B3A63]/15 bg-[#F8FAFC] p-6 space-y-4">
-      {exampleStatus ? <>
+      {id === "REVIEW-LOCAL" ? <>
+        <h2 className="text-xl font-bold text-[#0B3A63]" data-local-preview-status>Aperçu non émis — non valable</h2>
+        <p>Ce QR de démonstration ne correspond à aucun document enregistré. Il ne contient ni données de l’entreprise ni référence d’un rapport délivré. Aucun paiement ni vérification commerciale.</p>
+      </> : exampleStatus ? <>
         <p className="font-semibold text-sm text-slate-700">DÉMONSTRATION FICTIVE — NON VALABLE</p>
         <h2 className={"rounded-lg p-3 text-xl font-bold " + statusColors[exampleStatus]}>{statusLabels[exampleStatus]}</h2>
         <dl data-verification-record className="grid gap-3 text-sm text-slate-700 sm:grid-cols-2">

@@ -184,7 +184,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
   function openDraft(result:Calculation){
     setDraftError(false);
     try{
-      const html=renderDiagnosticDraft(result);
+      const html=renderDiagnosticDraft(result,profile,window.location.origin);
       const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
       const link=document.createElement("a");
       link.href=url;link.target="_blank";link.rel="noopener noreferrer";
@@ -823,9 +823,6 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
               <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-lg font-bold text-[#0B3A63]">{t("Rapport personnalisé · 4 pages")}</h3><span className="text-2xl font-bold text-[#0B3A63]">89 €</span></div>
               <p className="mt-3 text-sm text-[#475569]">{t("Synthèse, énergie, détail des facteurs, comparatifs annuels et QR de vérification. Les données saisies serviront au rapport, sans recommencer le questionnaire.")}</p>
               <a href="/fr/fiche-carbone-fournisseur/specimen/" className="mt-3 inline-block font-semibold text-[#0B3A63] underline" target="_blank" rel="noopener noreferrer">{t("Voir un exemple de rapport")}</a>
-              <button type="button" data-preview-personal-report disabled={!canPreviewDiagnosticDraft(result)} onClick={()=>openDraft(result)} className="mt-4 min-h-12 w-full rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white disabled:opacity-50">{t("Prévisualiser mon bilan (4 pages)")}</button>
-              <p className="mt-2 text-xs text-[#475569]" data-preview-report-note>{canPreviewDiagnosticDraft(result)?t("Aperçu de vos propres chiffres, non valable, sans QR actif ni paiement. Imprimez la nouvelle page pour enregistrer le PDF.") : t("Complétez les consommations et les émissions des sources couvertes pour prévisualiser le rapport.")}</p>
-              {draftError&&<p role="alert" className="mt-2 text-sm text-red-800">{t("Impossible d’ouvrir l’aperçu. Vérifiez les données saisies.")}</p>}
               {eligibility?.dataStatus==="launch_candidate" && (
                 <fieldset className="mt-4 min-w-0 space-y-3 rounded-xl border border-[#0B3A63]/15 p-4" data-order-identity>
                   <legend className="px-1 text-sm font-bold text-[#0B3A63]">{t("Identification pour le PDF")}</legend>
@@ -842,6 +839,9 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                   <p className="text-xs text-[#475569]" data-order-identity-status aria-live="polite">{orderIdentityValid?t("Informations renseignées au format attendu."):t("Renseignez le nom, les 9 chiffres du SIREN et le déclarant.")}{" "+t("Aucune donnée envoyée au serveur ; le SIREN n’est pas vérifié auprès d’un registre.")}</p>
                 </fieldset>
               )}
+              <button type="button" data-preview-personal-report disabled={!canPreviewDiagnosticDraft(result)} onClick={()=>openDraft(result)} className="mt-4 min-h-12 w-full rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white disabled:opacity-50">{t("Prévisualiser mon bilan (4 pages)")}</button>
+              <p className="mt-2 text-xs text-[#475569]" data-preview-report-note>{canPreviewDiagnosticDraft(result)?t("Aperçu de vos chiffres dans le modèle original, avec QR de démonstration. Non valable, sans paiement. Imprimez la nouvelle page pour enregistrer le PDF.") : t("Complétez les consommations et les émissions des sources couvertes pour prévisualiser le rapport.")}</p>
+              {draftError&&<p role="alert" className="mt-2 text-sm text-red-800">{t("Impossible d’ouvrir l’aperçu. Vérifiez les données saisies.")}</p>}
               {localCheckout ? <>
                 <button type="button" data-local-checkout onClick={checkLocalCheckout} disabled={checkoutChecking || eligibility?.dataStatus !== "launch_candidate"} className="mt-4 w-full rounded-xl border border-[#0B3A63]/20 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#475569]">
                   {checkoutChecking ? t("Vérification en cours…") : t("Tester la commande (sans paiement)")}
