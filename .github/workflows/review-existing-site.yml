@@ -27,6 +27,8 @@ jobs:
         run: npm ci
       - name: Verify supplier carbon calculator ported from PR 107
         run: node scripts/verify-supplier-engine.mjs
+      - name: Compare ADEME factor export (offline fixtures)
+        run: python3 scripts/b03-compare-ademe-export.py --self-test
       - name: Reconcile historical credit fixtures without touching KV
         run: node scripts/test-legacy-credit-review.cjs
       - name: Test V2 QR verification contract
