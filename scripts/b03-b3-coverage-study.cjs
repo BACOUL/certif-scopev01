@@ -136,6 +136,27 @@ test("2025 and 2026 have distinct release blockers and neither can be purchased"
   assert.equal(e.canPurchase,false);
  }
 });
+test("archived v23.12 road fuels are explicitly blocked for commercial issuance",()=>{
+ for(const kind of ["diesel_b7","petrol_e10"]){
+  const x={...base(),geography:REVIEW_GEOGRAPHY};
+  const result=calculate(add(x,kind,100));
+  const e=evaluateLaunch(result);
+  assert.ok(e.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR"));
+  assert.equal(e.canPurchase,false);
+  assert.ok(result.lines.length===1);
+ }
+});
+test("gas validity expiry is explicit and historical simulations are retained",()=>{
+ for(const kind of ["gas_pcs","gas_pci"]){
+  for(const year of [2024,2025]){
+   const x={...base(),geography:REVIEW_GEOGRAPHY,year,start:year+"-01-01",end:year+"-12-31"};
+   const result=calculate(add(x,kind,100));
+   const e=evaluateLaunch(result);
+   assert.equal(e.releaseBlockers.includes("GAS_FACTOR_VALIDITY_EXPIRED"),year===2025);
+   assert.equal(e.canPurchase,false);
+  }
+ }
+});
 test("launch scope contains only explicitly selected ordinary candidate kinds",()=>{assert.equal(LAUNCH_SOURCE_CANDIDATES.join(","),"electricity,gas_pcs,gas_pci,diesel_b7,petrol_e10,fuel_oil_pci");});
 const {recalculateOnServer,prepareDeclarationOrder,MAX_ASSESSMENT_BYTES}=load("server-calculation.ts");
 test("server recalculates raw activity without trusting browser totals",()=>{const r=recalculateOnServer(JSON.stringify(launchExample()));close(r.calculation.report.total.value,4.0908);assert.equal(r.eligibility.canPurchase,false);assert.equal(r.calculation.saleEligible,false);});
