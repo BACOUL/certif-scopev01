@@ -158,3 +158,37 @@ Fichier examiné : `Tableau-de-suivi-v23-11-a-v23-12.xlsx`, SHA-256 `ecf4de44e7d
 - Aucun des sept identifiants historiques 43273, 43642, 37133, 37132, 25775, 13988, 14085 n'apparaît dans les trois onglets de modifications. Aucun changement de ces lignes n'est donc signalé **entre v23.11 et v23.12**.
 
 Ce classeur n'est pas l'export complet : il ne prouve pas l'absence de modifications entre v23.6 (archive publique actuellement exploitée) et v23.11, ni l'applicabilité aux années récentes, ni l'exhaustivité des émissions. Conserver le classeur source fourni séparément ; aucune redistribution intégrale ni changement de facteur ou de garde-fou commercial. Obtenir l'export complet v23.12 pour la comparaison par identifiant et poste.
+
+
+## 17. Export complet Base Carbone v23.12 — reçu et examiné le 11 décembre 2026
+
+Fichier transmis par le propriétaire après inscription sur Base Empreinte : `Base_Carbone_V23.12.csv`, 14 268 378 octets, SHA-256 `21183593f6628df47e360f2951c7876f5e6711ca0049d3dc4f242fc6721675c4`. Encodage Windows-1252, séparateur point-virgule, 23 929 lignes de données (17 847 éléments et 6 082 postes), aucun enregistrement à nombre de champs incohérent selon le lecteur CSV. Provenance déclarée par le propriétaire ; l'empreinte permet de retrouver exactement le fichier examiné, pas d'authentifier indépendamment son téléchargement. Le fichier intégral reste hors GitHub (pas de redistribution massive des données).
+
+### Comparaison des postes directs
+
+| Source | ID | kgCO2e/unité v23.6 | kgCO2e/unité v23.12 | Statut v23.12 | Validité source |
+|---|---|---:|---:|---|---|
+| Electricité 2023 / kWh | 43273 | 0,0394 | 0,0394 | Valide générique | Année 2023 |
+| Electricité 2024 / kWh | 43642 | 0,035 | 0,035 | Valide générique | Année 2024 |
+| Gaz naturel 2022 / kWh PCS | 37133 | 0,181 | 0,181 | Valide générique | 28/02/2025 |
+| Gaz naturel 2022 / kWh PCI | 37132 | 0,201 | 0,201 | Valide générique | 28/02/2025 |
+| Diesel B7 / L | 25775 | 2,49 | 2,49 | **Archivé** | déc-20 |
+| Essence E10 / L | 13988 | 2,19 | 2,19 | **Archivé** | déc-20 |
+| Fioul domestique / kWh PCI | 14085 | 0,272 | 0,272 | Valide générique | déc-17 |
+
+Les sept postes exacts ont chacun été retrouvés une fois, tous en France continentale. Ne pas confondre les lignes Elément (cycle de vie) avec les lignes Poste (combustion ou combustion à la centrale). Les deux anciens carburants ont été archivés le 18/06/2026, modification antérieure au tableau de suivi v23.11→v23.12 : ils ne doivent plus être présentés comme facteurs courants. Le gaz 2022 affiche CO2f égal au total direct et CH4f/N2O nuls ; la couverture des gaz reste à qualifier pour le périmètre et les exercices proposés.
+
+### Nouveaux candidats carburants
+
+| Source | ID | Poste direct kgCO2e/L | Zone | Référence | Statut |
+|---|---|---:|---|---|---|
+| Diesel B7 (7% biodiesel) - usage routier | 48823 | 2,50 | Europe | GLEC Framework 3.1 | Valide générique |
+| Essence E10 (10% bioéthanol) - usage routier | 48825 | 2,06 | Europe | GLEC Framework 3.1 | Valide générique |
+
+Création/modification : 18/06/2026, contributeur ADEME. Validité et incertitude non renseignées dans ces lignes. Diesel : CO2f 2,48 ; CH4f 0,000993 ; CH4b 0 ; N2O 0,0202 ; CO2b 0. Essence : CO2f 2,03 ; CH4f 0,0171 ; CH4b 0 ; N2O 0,0171 ; CO2b 0. Les colonnes des contributions ne doivent pas être interprétées comme masses de gaz brutes ni repondérées sans confirmation documentaire. Le CO2 biogénique indiqué à zéro malgré les taux de mélange nécessite clarification avant déclaration séparée. Les totaux cycle de vie (3,33 et 2,84) ne sont pas les facteurs directs à retenir. Les coefficients européens ne sont pas des données exclusivement françaises et ne doivent pas être présentés comme telles. Pas de remplacement silencieux des valeurs historiques dans les rapports ou comparatifs.
+
+### Electricité 2025 et décision
+
+Aucun poste de combustion à la centrale correspondant à un mix moyen France continentale 2025 trouvé dans cet export. Les mix moyens 2008–2024 existent ; 2024 est le dernier millésime continental identifié. Le coefficient RTE 2025 reste un candidat distinct, pas un chiffre ADEME 2025.
+
+**Obtention de l'export complet : terminée.** Les données exactes et leur statut sont désormais documentés. Le script de comparaison accepte l'encodage Windows-1252 et détecte les remplaçants 48823/48825. Reste à qualifier l'usage des nouveaux carburants européens (périmètre, GES/PRG, biogénique, millésime et réutilisation), le gaz/fioul pour les exercices visés et la méthode électrique 2025. Envisager une offre restreinte explicitement aux sources et périodes effectivement approuvées. Aucun facteur nouveau activé, aucune autorisation commerciale ni modification de production. 
