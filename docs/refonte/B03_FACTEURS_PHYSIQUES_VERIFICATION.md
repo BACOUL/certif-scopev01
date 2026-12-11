@@ -125,3 +125,24 @@ La recette technique du commit 7c2be1c5e37376747fd5eae7a7974c1ad3fedfee a réuss
 Le portail ADEME annonce v23.12, mais son export public reste v23.6. Un catalogue tiers, [open-climate.ai](https://open-climate.ai/factors/libraries/), annonce avoir chargé v23.12 le 5 décembre. Les lignes précises et leur provenance n'ont pas été contrôlées dans ce catalogue : aucune substitution ni approbation automatique.
 
 Nouvel outil local, sans compte ni réseau : `python3 scripts/b03-compare-ademe-export.py --file EXPORT.csv --version 23.12`. Utiliser le CSV détaillé des postes de la Base Carbone, pas un export de totaux. Il compare sept lignes archivées (électricité 2023 et 2024, gaz PCS/PCI, diesel B7, essence E10, fioul), signale les valeurs et métadonnées modifiées, les identifiants absents ou ambigus, et extrait les candidats électricité 2025 de combustion à la centrale. Empreinte SHA-256 du fichier et version déclarée, sans prétendre authentifier son origine. Test autonome `--self-test` dans la CI. Aucun facteur ni verrou commercial modifié. Le CSV officiel v23.12, son historique de modifications et la documentation PRG/usage restent nécessaires à la décision.
+
+
+## 15. Nouvelle recette publique — 11 décembre 2026
+
+[Base Empreinte](https://base-empreinte.ademe.fr/) confirme v23.12 depuis le 4 décembre. [Accès ADEME](https://affichage-environnemental.ademe.fr/node/45) : consultation/documentation/export après inscription gratuite. L'[API publique Base Carbone](https://data.ademe.fr/datasets/base-carboner) affiche v23.6 ; ne pas la présenter comme v23.12.
+
+Nouvelle lecture réussie des données publiques le 11 décembre, job [150188510695](https://github.com/BACOUL/certif-scopev01/actions/runs/48843220583/job/150188510695) : les lignes exactes suivantes sont retrouvées. La valeur de l'archive et celle de l'API coïncident pour les cinq références historiques contrôlées individuellement. Les résultats de découverte 2024 et fioul restent séparés de cette vérification individuelle.
+
+- electricity — ID 43273, 0.0394 kgCO2e/kWh, Combustion à la centrale, France continentale, Valide générique.
+- gas_pcs — ID 37133, 0.181 kgCO2e/kWh PCS, Combustion, France continentale, Valide générique.
+- gas_pci — ID 37132, 0.201 kgCO2e/kWh PCI, Combustion, France continentale, Valide générique.
+- diesel_b7 — ID 25775, 2.49 kgCO2e/litre, Combustion, France continentale, Valide générique.
+- petrol_e10 — ID 13988, 2.19 kgCO2e/litre, Combustion, France continentale, Valide générique.
+- electricity_2025 — ID 43642, 0.035 kgCO2e/kWh, Combustion à la centrale, France continentale, Valide générique.
+- fuel_oil — ID 14085, 0.272 kgCO2e/kWh PCI, Combustion, France continentale, Valide générique.
+
+Aucune ligne 2025 de combustion à la centrale pour le mix moyen continental n'a été retrouvée dans la recherche publique 2025. Les valeurs de gaz et carburants sont historiques ; les statuts de la source ne constituent pas une approbation par Certif-Scope pour chaque millésime et usage.
+
+Contrôle RTE : [job 150188510049](https://github.com/BACOUL/certif-scopev01/actions/runs/48843220583/job/150188510049). Tests synthétiques du rapprochement réussis. L'export réel des volumes éCO2mix contient une anomalie d'horodatage détectée à 2025-03-30 01:30 UTC (doublon ou horodatage inattendu). Le script s'arrête conformément à son contrat. Aucune moyenne pondérée annuelle réelle calculée ; ne pas supprimer ni agréger arbitrairement la ligne. Examiner les enregistrements à la transition horaire et la convention de mesure, puis reprendre la comparaison. L'indicateur éCO2mix demeure un proxy du dénominateur exact du jeu d'intensités.
+
+La v23.6 est un référentiel officiel ouvert et versionné, pas une source invalide du seul fait de son ancienneté. Une éventuelle première offre restreinte aux exercices et sources vérifiés devra justifier l'applicabilité temporelle, la frontière, les gaz/PRG, le CO2 biogénique, les unités, les droits et les comparatifs, puis recevoir une approbation méthodologique explicite. Aucun changement de coefficient, de périmètre commercial ou de verrou de délivrance dans cette recette.
