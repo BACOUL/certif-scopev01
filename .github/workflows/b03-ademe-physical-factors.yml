@@ -43,3 +43,15 @@ jobs:
                   print('CANDIDATE '+json.dumps({'search':label,'row':row},ensure_ascii=False,separators=(',',':')),flush=True)
           print('Discovery finished; exact row identity checked. Scientific boundary, units and period need review; no factor activated.')
           PY
+
+  rte-volume-cross-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate hourly and half-hourly join
+        run: python3 scripts/b03-check-rte-hourly.py --self-test
+      - name: Cross-check 2025 RTE direct intensity with published consumption volumes
+        run: python3 scripts/b03-check-rte-hourly.py --fetch --fetch-volumes --year 2025
