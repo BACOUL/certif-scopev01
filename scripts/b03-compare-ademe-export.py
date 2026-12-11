@@ -54,7 +54,14 @@ def targets():
 def analyze(raw, delimiter=";"):
     if len(raw) > MAX_BYTES:
         raise ValueError("CSV exceeds size limit")
-    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")), delimiter=delimiter)
+    try:
+        decoded = raw.decode("utf-8-sig")
+        encoding = "utf-8-sig"
+    except UnicodeDecodeError:
+        # Official v23.12 legacy CSV export uses Windows-1252.
+        decoded = raw.decode("cp1252")
+        encoding = "cp1252"
+    reader = csv.DictReader(io.StringIO(decoded), delimiter=delimiter)
     headers = [norm(s) for s in reader.fieldnames or []]
     if len(set(headers)) != len(headers) or not set(map(norm,FIELDS)).issubset(headers):
         raise ValueError("Unsupported CSV headers; use the detailed ADEME export (postes)")
@@ -62,7 +69,10 @@ def analyze(raw, delimiter=";"):
     ids = {field(row,FIELDS[0]) for row in base.values()}
     matches = {k: [] for k in base}
     electricity_2025 = []
+    replacement_candidates = []
+    row_count = 0
     for original in reader:
+        row_count += 1
         if None in original or any(v is None for v in original.values()):
             raise ValueError("Malformed CSV row")
         row = {norm(k):v for k,v in original.items()}
@@ -73,6 +83,8 @@ def analyze(raw, delimiter=";"):
             for k, old in base.items():
                 if id_ == field(old,FIELDS[0]) and norm(field(row,"Type_poste")) == norm(field(old,"Type_poste")):
                     matches[k].append(row)
+        if id_ in {"48823", "48825"} and norm(field(row,"Type_poste")) == "combustion":
+            replacement_candidates.append({n:field(row,n) for n in FIELDS+META+("Source",)})
         if (norm(field(row,"Type_poste")) == "combustionalacentrale"
             and norm(field(row,"Localisation_géographique")) == "francecontinentale"
             and norm(field(row,"Unité_français")) == "kgco2ekwh"
@@ -98,9 +110,9 @@ def analyze(raw, delimiter=";"):
             entry["metadata_changed"] = changed
             entry["status"] = "REVIEW_CHANGE" if changed or entry["value_changed"] else "EXACT_MATCH"
         result.append(entry)
-    return {"csv_sha256":hashlib.sha256(raw).hexdigest(),
+    return {"csv_sha256":hashlib.sha256(raw).hexdigest(),"encoding":encoding,"row_count":row_count,
             "official_origin_verified":False,"commercial_approval":False,
-            "rows":result,"electricity_2025_candidates":electricity_2025,
+            "rows":result,"electricity_2025_candidates":electricity_2025,"road_fuel_replacement_candidates":replacement_candidates,
             "notes":"Exact matches compare data only; validate year, PRG, gas coverage, licence and applicability separately."}
 
 def self_test():
@@ -118,6 +130,13 @@ def self_test():
     assert len(report["rows"]) == 7
     assert all(r["status"] == "EXACT_MATCH" for r in report["rows"])
     assert report["commercial_approval"] is False
+    legacy = fixture(rows).decode("utf-8").encode("cp1252")
+    assert analyze(legacy)["encoding"] == "cp1252"
+    assert all(r["status"] == "EXACT_MATCH" for r in analyze(legacy)["rows"])
+    archived = dict(rows[0], **{norm("Statut_de_l'élément"):"Archivé"})
+    assert analyze(fixture([archived]+rows[1:]))["rows"][0]["status"] == "REVIEW_CHANGE"
+    candidate = dict(rows[0], **{norm(FIELDS[0]):"48823",norm("Type_poste"):"Combustion",norm("Localisation_géographique"):"Europe"})
+    assert len(analyze(fixture(rows+[candidate]))["road_fuel_replacement_candidates"]) == 1
     assert analyze(fixture(rows[:-1]))["rows"][-1]["status"] == "MISSING"
     assert analyze(fixture(rows+[rows[0]]))["rows"][0]["status"] == "AMBIGUOUS"
     changed = dict(rows[0], **{norm("Total_poste_non_décomposé"):"0,0519"})
