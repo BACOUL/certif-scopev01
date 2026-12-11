@@ -146,3 +146,15 @@ Aucune ligne 2025 de combustion à la centrale pour le mix moyen continental n'a
 Contrôle RTE : [job 150188510049](https://github.com/BACOUL/certif-scopev01/actions/runs/48843220583/job/150188510049). Tests synthétiques du rapprochement réussis. L'export réel des volumes éCO2mix contient une anomalie d'horodatage détectée à 2025-03-30 01:30 UTC (doublon ou horodatage inattendu). Le script s'arrête conformément à son contrat. Aucune moyenne pondérée annuelle réelle calculée ; ne pas supprimer ni agréger arbitrairement la ligne. Examiner les enregistrements à la transition horaire et la convention de mesure, puis reprendre la comparaison. L'indicateur éCO2mix demeure un proxy du dénominateur exact du jeu d'intensités.
 
 La v23.6 est un référentiel officiel ouvert et versionné, pas une source invalide du seul fait de son ancienneté. Une éventuelle première offre restreinte aux exercices et sources vérifiés devra justifier l'applicabilité temporelle, la frontière, les gaz/PRG, le CO2 biogénique, les unités, les droits et les comparatifs, puis recevoir une approbation méthodologique explicite. Aucun changement de coefficient, de périmètre commercial ou de verrou de délivrance dans cette recette.
+
+
+## 16. Tableau de suivi ADEME v23.11 → v23.12 transmis par le propriétaire — 11 décembre 2026
+
+Fichier examiné : `Tableau-de-suivi-v23-11-a-v23-12.xlsx`, SHA-256 `ecf4de44e7d0a60260e8c730c5996aea15a941d0e69bdfff781cf45ab7bad42c`. Synthèse et trois onglets détaillés : FE_Elec (11 lignes renseignées, 3 identifiants), FE_PRG (9 lignes, 9 identifiants), FE_Divers (486 lignes, 214 identifiants).
+
+- Électricité : archivage 15591, renommage 24307 (Guyane 2018–2019), ajout 48838 (Guyane 2024). Aucun des deux identifiants continentaux 43273/43642 dans les modifications.
+- PRG : ajout HFE-338pcc13, archivage 43030, modification des incertitudes de certains gaz selon AR6. Valeurs affichées du méthane fossile 29,8 (incertitude 37 %), non fossile 27 (41 %) et N2O 273 (48 %). Ne pas appliquer ces PRG une seconde fois à des facteurs déjà exprimés en kgCO2e.
+- Divers : recatégorisation d'achats de biens et services pour la migration annoncée fin janvier 2027.
+- Aucun des sept identifiants historiques 43273, 43642, 37133, 37132, 25775, 13988, 14085 n'apparaît dans les trois onglets de modifications. Aucun changement de ces lignes n'est donc signalé **entre v23.11 et v23.12**.
+
+Ce classeur n'est pas l'export complet : il ne prouve pas l'absence de modifications entre v23.6 (archive publique actuellement exploitée) et v23.11, ni l'applicabilité aux années récentes, ni l'exhaustivité des émissions. Conserver le classeur source fourni séparément ; aucune redistribution intégrale ni changement de facteur ou de garde-fou commercial. Obtenir l'export complet v23.12 pour la comparaison par identifiant et poste.
