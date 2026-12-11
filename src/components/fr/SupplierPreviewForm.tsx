@@ -794,6 +794,12 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                     ACTIVITY_NOT_DOCUMENTED:t("Consommations à documenter.")
                   })[code]}</li>)}
                 </ul>}
+                {(eligibility.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR") || eligibility.releaseBlockers.includes("GAS_FACTOR_VALIDITY_EXPIRED")) && (
+                  <div className="mt-3 space-y-2 border-l-2 border-amber-600 pl-3 text-amber-900" data-factor-review-notices role="note">
+                    {eligibility.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR") && <p data-archived-road-fuel>{t("Les facteurs diesel B7 et essence E10 utilisés dans cette simulation sont archivés par l’ADEME depuis le 18 juin 2026. Le résultat reste indicatif ; les nouveaux facteurs européens doivent être qualifiés avant toute délivrance payante.")}</p>}
+                    {eligibility.releaseBlockers.includes("GAS_FACTOR_VALIDITY_EXPIRED") && <p data-expired-gas-factor>{t("Le facteur historique de gaz naturel utilisé dans cette simulation a une date de validité au 28 février 2025. Son application à cet exercice ultérieur n’est pas validée pour une attestation commerciale.")}</p>}
+                  </div>
+                )}
                 <p className="mt-2 font-semibold">{t("Commande indisponible : version de travail non commercialisée.")}</p>
               </div>
             )}
