@@ -286,7 +286,7 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   await click("Les autres sources ne concernent pas mon entreprise");
   await page.click(root+" [data-confirm-assessment]");await click("Calculer ma simulation gratuite");await step(3);
   assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),/3,0235 tCO₂e/);
-  assert.match(await page.$eval(root+" [data-archived-road-fuel]",el=>el.innerText),/archivés par l’ADEME depuis le 18 juin 2026/);
+  assert.match(await page.$eval(root+" [data-archived-road-fuel]",el=>el.innerText),/archivé par l’ADEME depuis le 18 juin 2026/);
   assert.match(await page.$eval(root+" [data-expired-gas-factor]",el=>el.innerText),/28 février 2025/);
 
   assert.equal(await page.$eval(root+" [data-preview-personal-report]",el=>el.disabled),false);
