@@ -28,7 +28,8 @@ META = ("Nom_base_français", "Nom_attribut_français", "Nom_frontière_françai
         "Type_de_l'élément", "Code_de_la_catégorie",
         "Incertitude", "CO2f", "CH4f", "N2O", "CO2b", "CH4b", "Autres_GES")
 def field(row, key):
-    return str(row.get(norm(key), "") or "").strip()
+    value = row.get(norm(key))
+    return "" if value is None else str(value).strip()
 
 def number(s):
     n = Decimal(s.replace(",", "."))
