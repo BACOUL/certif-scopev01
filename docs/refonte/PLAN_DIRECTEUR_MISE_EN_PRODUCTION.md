@@ -2,6 +2,16 @@
 Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deuxième vente organique de l'attestation à 89 €.
 
 
+## Point de reprise — recette hébergée réussie le 12 décembre 2026 à 23 h 03 (Paris)
+
+- Déploiement isolé Vercel `dpl_HChuSJmMSLp6w2xewEdvDKfgx1JN`, SHA `1a32f87517317360e367cdc35f09580276df6118`, READY ; quatre suites applicatives réussies. Le contrôle hébergé en lecture seule a confirmé registre et catalogue Stripe.
+- Stripe bac à sable : session de 89 EUR complète, payée, livemode=false, créée à 22:01:45 UTC. Commande enregistrée à 22:03:02 UTC. Aucun encaissement réel.
+- PDF reçu du propriétaire : référence `CS-TEST-5E0AB8182FE049536341E178`, quatre pages A4, 236462 octets, SHA-256 `a5ee303ab3463b8efbb941746f2d159a49a3da4d57fb28cffc4469388d0d4e66`, identique à l'empreinte du registre Supabase. Livraison de test enregistrée sent, une tentative ; mode de téléchargement privé, ne constitue pas une preuve d'envoi d'e-mail.
+- QR extrait et décodé depuis le PDF réellement téléchargé ; GET sur la fiche de vérification du même aperçu : HTTP 200, enregistrement présent, référence et entité fictive concordantes, statut de test. Ne pas publier le jeton du QR dans le dépôt.
+- Contrôle visuel : quatre pages cohérentes, 4,0908 tCO2e (4,091 affiché), 30 MWh. Filigrane PDFShift de bac à sable en haut à droite, recouvrant partiellement les en-têtes des pages 2 à 4 ; attendu pour ce test, non acceptable pour le rapport commercial. QR de démonstration et mentions fictives à conserver pour les tests.
+- **Acquis :** paiement hébergé fictif → rapprochement du paiement → PDFShift → registre → téléchargement reçu → QR vérifié. Le chemin exact de confirmation (webhook direct ou récupération par consultation Stripe) n'a pas été établi par cette vérification ; ne pas déclarer le webhook hébergé ou l'e-mail validés.
+- **Restent :** choix et validation des facteurs pour les exercices commercialisés ; intégration des données réelles du questionnaire à l'ordre immuable, distinct du scénario fictif ; webhook hébergé signé, envoi d'e-mail réel de test, PDF sans filigrane avec configuration commerciale existante ; anciens packs/crédits, juridique, recette et accord final de production. Aucun changement sur le site historique. Ne pas fusionner la PR sur la seule base de ce succès.
+
 ## Point de reprise actif — 4 décembre 2026
 
 ### Recette hébergée Stripe — 4 décembre
