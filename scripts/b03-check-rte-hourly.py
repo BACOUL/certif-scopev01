@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 DATASET = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/part-enr-intensite-ges-conso-tr/exports/csv"
 VOLUMES_DATASET = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-cons-def/exports/csv"
 MAX_BYTES = 2_000_000
+# Additional wall-clock columns in the diagnostic annual volume export.
+MAX_VOLUME_BYTES = 4_000_000
 
 
 def expected_window(year):
@@ -179,11 +181,12 @@ def read_public_csv(dataset, year, select):
     timestamp = select.split(",")[0]
     filters = urlencode({"select":select,
         "where":f"{timestamp} >= '{start:%Y-%m-%dT%H:%M:%SZ}' and {timestamp} < '{end:%Y-%m-%dT%H:%M:%SZ}'",
-        "delimiter":";", "use_labels":"false"})
+        "delimiter":";", "use_labels":"false", "timezone":"UTC"})
+    limit = MAX_VOLUME_BYTES if dataset == VOLUMES_DATASET else MAX_BYTES
     with urlopen(f"{dataset}?{filters}", timeout=25) as response:
-        raw = response.read(MAX_BYTES+1)
-    if len(raw)>MAX_BYTES:
-        raise ValueError("File too large")
+        raw = response.read(limit+1)
+    if len(raw)>limit:
+        raise ValueError("Public CSV exceeds bounded size limit")
     return raw
 
 
@@ -283,8 +286,8 @@ def main():
             volume_raw=read_public_csv(VOLUMES_DATASET,args.year,"date_heure,date,heure,consommation,nature" if args.dst_2025_sensitivity else "date_heure,consommation,nature")
         else:
             with args.volumes.open("rb") as file:
-                volume_raw=file.read(MAX_BYTES+1)
-        if len(volume_raw)>MAX_BYTES:
+                volume_raw=file.read(MAX_VOLUME_BYTES+1)
+        if len(volume_raw)>MAX_VOLUME_BYTES:
             raise ValueError("Volume file too large")
         result=(dst_2025_sensitivity if args.dst_2025_sensitivity else weighted_review)(raw,volume_raw,args.year)
     else:
