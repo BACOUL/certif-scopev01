@@ -92,6 +92,88 @@ def weighted_review(intensity_raw, volumes_raw, year):
             "note":"Review proxy: published half-hour MW interpreted as 0.5 h energy; exact method denominator, geography, timestamp convention, losses and gas coverage require verification."}
 
 
+
+def dst_2025_sensitivity(intensity_raw, volumes_raw, year):
+    """Separate sensitivity only for the documented 2025 ODRÉ anomaly.
+
+    Never impute a measured annual factor. Exclude only the two nonexistent
+    Paris wall times at the spring clock change, then require exactly the two
+    missing autumn UTC slots. Explore explicitly assumed volume scenarios.
+    """
+    if year != 2025:
+        raise ValueError("DST sensitivity limited to documented 2025 anomaly")
+    check(intensity_raw, year)
+    intensities = {datetime.fromisoformat(r["date_heure_utc"]).astimezone(timezone.utc):
+                   Decimal(r["intensite_emissions_conso"])
+                   for r in csv.DictReader(StringIO(intensity_raw.decode("utf-8-sig")), delimiter=";")}
+    start, end = expected_window(year)
+    expected = {start + timedelta(minutes=30*i)
+                for i in range((end-start)//timedelta(minutes=30))}
+    spring = {datetime(2025,3,30,1,m,tzinfo=timezone.utc) for m in (0,30)}
+    autumn = {datetime(2025,10,26,0,m,tzinfo=timezone.utc) for m in (0,30)}
+    paris = ZoneInfo("Europe/Paris")
+    measured, excluded = {}, {}
+    statuses = set()
+    reader = csv.DictReader(StringIO(volumes_raw.decode("utf-8-sig")), delimiter=";")
+    if not {"date_heure","date","heure","consommation","nature"}.issubset(reader.fieldnames or []):
+        raise ValueError("Missing wall-clock evidence columns")
+    for row in reader:
+        if not (row["consommation"] or "").strip():
+            continue
+        t = datetime.fromisoformat(row["date_heure"])
+        if t.tzinfo is None:
+            raise ValueError("Unzoned timestamp")
+        stamp = t.astimezone(timezone.utc)
+        power = Decimal(row["consommation"])
+        if stamp not in expected or not power.is_finite() or power <= 0:
+            raise ValueError("Unexpected timestamp or power")
+        nature = row["nature"].strip()
+        if nature not in {"Données consolidées","Données définitives"}:
+            raise ValueError("Unexpected status")
+        statuses.add(nature)
+        wall = stamp.astimezone(paris)
+        supplied = (row["date"],row["heure"])
+        if supplied != (wall.strftime("%Y-%m-%d"),wall.strftime("%H:%M")):
+            if (stamp not in spring or supplied != ("2025-03-30",f"02:{stamp.minute:02d}")
+                or stamp in excluded):
+                raise ValueError("Unexpected wall-clock mismatch")
+            excluded[stamp] = power
+            continue
+        if stamp in measured:
+            raise ValueError("Unexpected measured duplicate")
+        measured[stamp] = power * Decimal("0.5")
+    missing = expected - set(measured)
+    if not missing and not excluded:
+        return weighted_review(intensity_raw, volumes_raw, year)
+    if missing != autumn or set(excluded) != spring or not spring.issubset(measured):
+        raise ValueError("Anomaly differs from documented DST pattern")
+    # Not a statistical confidence interval: only explore the assumption
+    # that each missing half-hour's energy lies within observed annual extrema.
+    from itertools import product
+    total = sum(measured.values())
+    numerator = sum(mwh*intensities[t.replace(minute=0)] for t,mwh in measured.items())
+    lo, hi = min(measured.values()), max(measured.values())
+    scenarios = []
+    for a,b in product((lo,hi),repeat=2):
+        missing_volumes = (a,b)
+        n = numerator + sum(mwh*intensities[t.replace(minute=0)] for t,mwh in zip(sorted(missing),missing_volumes))
+        scenarios.append(n/(total+a+b))
+    return {"year":year, "hours":len(intensities), "measured_half_hours":len(measured),
+            "expected_half_hours":len(expected), "strict_coverage_passed":False,
+            "excluded_nonexistent_wall_times":sorted(t.isoformat() for t in excluded),
+            "missing_utc":sorted(t.isoformat() for t in missing),
+            "volume_status":sorted(statuses),
+            "observed_volume_mwh":str(total),
+            "assumed_missing_half_hour_mwh_range":[str(lo),str(hi)],
+            "observed_only_proxy_gco2e_per_kwh":str((numerator/total).quantize(Decimal("0.000001"))),
+            "scenario_proxy_min_gco2e_per_kwh":str(min(scenarios).quantize(Decimal("0.000001"))),
+            "scenario_proxy_max_gco2e_per_kwh":str(max(scenarios).quantize(Decimal("0.000001"))),
+            "intensity_sha256":sha256(intensity_raw).hexdigest(),
+            "volumes_sha256":sha256(volumes_raw).hexdigest(),
+            "annual_factor_computed":False, "commercial_approval":False,
+            "note":"Assumption-based sensitivity, not a measured annual factor or confidence interval. Missing volumes are not recovered. Exact denominator, geography, losses and gas coverage still require review."}
+
+
 def read_public_csv(dataset, year, select):
     start, end = expected_window(year)
     timestamp = select.split(",")[0]
@@ -139,6 +221,31 @@ def self_test():
         except ValueError:
             continue
         raise AssertionError("Invalid half-hour volumes accepted")
+
+    paris = ZoneInfo("Europe/Paris")
+    spring = {datetime(2025,3,30,1,m,tzinfo=timezone.utc) for m in (0,30)}
+    autumn = {datetime(2025,10,26,0,m,tzinfo=timezone.utc) for m in (0,30)}
+    with_wall = ["date_heure;date;heure;consommation;nature\n"]
+    for i in range(half_hours):
+        stamp = start + timedelta(minutes=30*i)
+        if stamp in autumn:
+            continue
+        wall = stamp.astimezone(paris)
+        with_wall.append(f"{stamp.isoformat()};{wall:%Y-%m-%d};{wall:%H:%M};100;Données définitives\n")
+        if stamp in spring:
+            with_wall.append(f"{stamp.isoformat()};2025-03-30;02:{stamp.minute:02d};100;Données définitives\n")
+    dst_raw = "".join(with_wall).encode()
+    report = dst_2025_sensitivity(intensity,dst_raw,2025)
+    assert report["strict_coverage_passed"] is False
+    assert report["measured_half_hours"] == 17518
+    assert report["scenario_proxy_min_gco2e_per_kwh"] == report["scenario_proxy_max_gco2e_per_kwh"] == "20.000000"
+    assert report["commercial_approval"] is False
+    for invalid in [with_wall[:-1],with_wall+[with_wall[1]]]:
+        try:
+            dst_2025_sensitivity(intensity,"".join(invalid).encode(),2025)
+        except ValueError:
+            continue
+        raise AssertionError("Unexpected anomaly accepted")
     print("PASS: hourly coverage, weighted proxy, missing/duplicate/invalid volume rejection; no commercial approval")
 
 
@@ -149,6 +256,7 @@ def main():
     source.add_argument("--fetch", action="store_true")
     source.add_argument("--self-test", action="store_true")
     parser.add_argument("--year", type=int, default=2025)
+    parser.add_argument("--dst-2025-sensitivity",action="store_true",help="Separate conditional scenarios for documented DST anomaly")
     weights = parser.add_mutually_exclusive_group()
     weights.add_argument("--volumes",type=Path,help="Local eco2mix CSV (date_heure,consommation,nature)")
     weights.add_argument("--fetch-volumes",action="store_true",help="Fetch public eco2mix data for review proxy only")
@@ -172,13 +280,13 @@ def main():
         raise ValueError("File too large")
     if args.volumes or args.fetch_volumes:
         if args.fetch_volumes:
-            volume_raw=read_public_csv(VOLUMES_DATASET,args.year,"date_heure,consommation,nature")
+            volume_raw=read_public_csv(VOLUMES_DATASET,args.year,"date_heure,date,heure,consommation,nature" if args.dst_2025_sensitivity else "date_heure,consommation,nature")
         else:
             with args.volumes.open("rb") as file:
                 volume_raw=file.read(MAX_BYTES+1)
         if len(volume_raw)>MAX_BYTES:
             raise ValueError("Volume file too large")
-        result=weighted_review(raw,volume_raw,args.year)
+        result=(dst_2025_sensitivity if args.dst_2025_sensitivity else weighted_review)(raw,volume_raw,args.year)
     else:
         result=check(raw,args.year)
     print(json.dumps(result,ensure_ascii=False))

@@ -85,5 +85,5 @@ jobs:
           report={'sha256':hashlib.sha256(raw).hexdigest(),'all_rows':all_rows,'measured_rows':sum(map(len,groups.values())),'distinct_utc':len(groups),'unzoned':unzoned,'missing_count':len(missing),'unexpected_count':len(unexpected),'duplicate_count':len(duplicate),'missing_examples':[t.isoformat() for t in missing[:16]],'unexpected_examples':[t.isoformat() for t in unexpected[:16]],'duplicates':[{'utc':t.isoformat(),'rows':groups[t][:4]} for t in duplicate[:16]]}
           print('RTE_TIMESTAMP_DIAGNOSTIC '+json.dumps(report,ensure_ascii=False))
           PY
-      - name: Cross-check 2025 RTE direct intensity with published consumption volumes
-        run: python3 scripts/b03-check-rte-hourly.py --fetch --fetch-volumes --year 2025
+      - name: Cross-check 2025 RTE direct intensity with documented DST sensitivity (strict coverage not certified)
+        run: python3 scripts/b03-check-rte-hourly.py --fetch --fetch-volumes --dst-2025-sensitivity --year 2025
