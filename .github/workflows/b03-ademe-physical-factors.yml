@@ -53,5 +53,37 @@ jobs:
           persist-credentials: false
       - name: Validate hourly and half-hourly join
         run: python3 scripts/b03-check-rte-hourly.py --self-test
+      - name: Diagnose public volume timestamps (read only)
+        run: |
+          python3 - <<'PY'
+          import collections, csv, datetime as dt, hashlib, io, json
+          from urllib.parse import urlencode
+          from urllib.request import urlopen
+          from zoneinfo import ZoneInfo
+          start=dt.datetime(2025,1,1,tzinfo=ZoneInfo('Europe/Paris')).astimezone(dt.timezone.utc)
+          end=dt.datetime(2026,1,1,tzinfo=ZoneInfo('Europe/Paris')).astimezone(dt.timezone.utc)
+          q=urlencode({'select':'date_heure,date,heure,consommation,nature','where':f"date_heure >= '{start:%Y-%m-%dT%H:%M:%SZ}' and date_heure < '{end:%Y-%m-%dT%H:%M:%SZ}'",'delimiter':';','use_labels':'false','timezone':'UTC'})
+          base='https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-cons-def/exports/csv'
+          with urlopen(base+'?'+q,timeout=30) as r:
+              raw=r.read(4_000_001)
+          if len(raw)>4_000_000: raise ValueError('Export too large')
+          groups=collections.defaultdict(list)
+          all_rows=0
+          unzoned=0
+          for row in csv.DictReader(io.StringIO(raw.decode('utf-8-sig')),delimiter=';'):
+              all_rows+=1
+              if not row['consommation'].strip(): continue
+              t=dt.datetime.fromisoformat(row['date_heure'])
+              if t.tzinfo is None:
+                  unzoned+=1
+                  continue
+              groups[t.astimezone(dt.timezone.utc)].append(row)
+          expected={start+dt.timedelta(minutes=30*i) for i in range((end-start)//dt.timedelta(minutes=30))}
+          missing=sorted(expected-set(groups))
+          unexpected=sorted(set(groups)-expected)
+          duplicate=sorted(t for t,rows in groups.items() if len(rows)>1)
+          report={'sha256':hashlib.sha256(raw).hexdigest(),'all_rows':all_rows,'measured_rows':sum(map(len,groups.values())),'distinct_utc':len(groups),'unzoned':unzoned,'missing_count':len(missing),'unexpected_count':len(unexpected),'duplicate_count':len(duplicate),'missing_examples':[t.isoformat() for t in missing[:16]],'unexpected_examples':[t.isoformat() for t in unexpected[:16]],'duplicates':[{'utc':t.isoformat(),'rows':groups[t][:4]} for t in duplicate[:16]]}
+          print('RTE_TIMESTAMP_DIAGNOSTIC '+json.dumps(report,ensure_ascii=False))
+          PY
       - name: Cross-check 2025 RTE direct intensity with published consumption volumes
         run: python3 scripts/b03-check-rte-hourly.py --fetch --fetch-volumes --year 2025
