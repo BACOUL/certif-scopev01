@@ -246,11 +246,11 @@ export default function WhyCompaniesAskPage() {
             4. Accessibilité pour les fournisseurs non spécialisés
           </h2>
           <p className="text-gray-700 leading-relaxed mb-4">
-            Beaucoup de PME ne peuvent pas produire un inventaire d’émissions
-            complet ni mobiliser un cabinet. Dans la majorité des demandes
-            “terrain”, il s’agit de fournir un indicateur indicatif pour
-            screening. Un justificatif CO₂ cadré permet de répondre sans
-            surdimensionner la démarche.
+            Les demandes adressées aux PME peuvent porter sur des indicateurs
+            proportionnés ou un inventaire détaillé. La rubrique B3 de la norme
+            volontaire européenne traite notamment de l’énergie et des scopes 1 et 2.
+            Confirmez que ces indicateurs répondent à la demande du destinataire
+            avant d’engager une démarche.
           </p>
           <p className="text-gray-700 leading-relaxed">
             C’est exactement la logique des pages{" "}
@@ -344,11 +344,11 @@ export default function WhyCompaniesAskPage() {
             9. Portée d’usage : screening et documentation interne
           </h2>
           <p className="text-gray-700 leading-relaxed mb-4">
-            Le justificatif CO₂ visé ici est indicatif uniquement. Il est adapté
-            au screening et à la documentation interne (achats, banque,
-            assurance). Il ne constitue ni un audit, ni une certification, ni
-            une mission d’assurance, ni une empreinte carbone juridiquement
-            opposable.
+            Le bilan carbone simplifié Certif-Scope vise les indicateurs énergie
+            et scopes 1 et 2, à partir de données physiques déclarées.
+            Il ne constitue ni un audit, ni une certification, ni un BEGES
+            réglementaire, ni un rapport VSME complet. Le scope 3 est exclu ;
+            la délivrance commerciale reste à valider.
           </p>
           <p className="text-gray-700 leading-relaxed">
             Pour une PME, cela veut dire qu’avant de lancer une démarche plus
@@ -429,9 +429,9 @@ export default function WhyCompaniesAskPage() {
             </h2>
             <p className="text-white/90 leading-relaxed max-w-2xl">
               Si un client vous demande un “justificatif CO₂” (preuve carbone),
-              le besoin est souvent un document de screening : lisible,
-              archivable et contrôlable. Certif-Scope produit un document CO₂e
-              indicatif, standardisé et vérifiable.
+              confirmez les indicateurs attendus. Certif-Scope propose une simulation
+              gratuite de l’énergie et des émissions des scopes 1 et 2.
+              Le rapport prévu à 89 € reste soumis à validation.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -451,7 +451,7 @@ export default function WhyCompaniesAskPage() {
                 href="/fr/generate"
                 className="inline-block text-sm px-5 py-2.5 rounded-md border border-white/40 text-white hover:bg-white/10 transition-colors"
               >
-                Générer un document
+                 Calculer gratuitement mon bilan
               </Link>
             </div>
           </div>

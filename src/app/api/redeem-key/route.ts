@@ -22,12 +22,19 @@ function sign(body: string, secret: string): string {
 
 export async function POST(req: Request) {
   try {
+    const payload = await req.json();
+    // Never consume an old credit for an unapproved versioned B3 order.
+    if (payload && Object.prototype.hasOwnProperty.call(payload, "productVersion")) {
+      return NextResponse.json(
+        { error: payload.productVersion === "b3-v2" ? "ISSUANCE_DISABLED" : "UNSUPPORTED_PRODUCT_VERSION" },
+        { status: payload.productVersion === "b3-v2" ? 503 : 400 },
+      );
+    }
     const CLOUDFLARE_ACCOUNT_ID = getEnv("CLOUDFLARE_ACCOUNT_ID");
     const CF_KV_NAMESPACE_ID = getEnv("CF_KV_NAMESPACE_ID");
     const CLOUDFLARE_API_TOKEN = getEnv("CLOUDFLARE_API_TOKEN");
     const KEY_SECRET = getEnv("KEY_SECRET");
 
-    const payload = await req.json();
     const {
       accessKey: key,
       companyName,

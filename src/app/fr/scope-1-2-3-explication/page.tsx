@@ -36,7 +36,7 @@ export default function Scopes123ExplanationFR() {
   const faq = [
     {
       q: "Scopes 1/2/3 : est-ce obligatoire pour une PME ?",
-      a: "Le plus souvent, non. Beaucoup de demandes “scopes” proviennent d’un questionnaire fournisseur ou d’un screening ESG. Une ventilation complète par scopes n’est requise que si l’exigence est explicite (cadre, périmètre, méthode, preuves et/ou niveau d’assurance).",
+      a: "Vérifiez les obligations propres à votre entreprise. La rubrique B3 de la norme volontaire européenne couvre notamment l’énergie et les scopes 1 et 2. Un destinataire peut demander un périmètre plus large, dont le scope 3.",
     },
     {
       q: "Pourquoi on me demande surtout le Scope 3 ?",
@@ -44,15 +44,15 @@ export default function Scopes123ExplanationFR() {
     },
     {
       q: "Un résultat CO₂e agrégé peut-il suffire ?",
-      a: "Souvent oui, si l’objectif est le screening (comparabilité, archivage dossier). La condition : annoncer clairement la méthode, le périmètre, et les limites (non audit, non inventaire complet, non CSRD/ESRS).",
+      a: "Cela dépend du périmètre et du format acceptés par le destinataire. Un total agrégé ne remplace pas des résultats séparés par scope lorsqu’ils sont exigés.",
     },
     {
       q: "Certif-Scope fournit-il un Scope 1/2/3 détaillé ?",
-      a: "Non. Certif-Scope produit une estimation CO₂e indicative spend-based à partir des dépenses, avec un résultat agrégé et des limites explicites. Cela ne remplace pas un inventaire complet ventilé par scopes.",
+      a: "Le bilan simplifié Certif-Scope vise les indicateurs énergie et émissions des scopes 1 et 2, séparément, à partir de données physiques. Le scope 3 est exclu. La simulation est gratuite ; le rapport prévu à 89 € reste soumis à validation.",
     },
     {
       q: "Que répondre si le cahier des charges exige GHG Protocol + scopes ?",
-      a: "Vérifiez si l’exigence impose un inventaire organisationnel complet (périmètre, données d’activité, hypothèses, preuves, éventuelle vérification). Si oui, une attestation indicative n’est pas adaptée : il faut suivre l’exigence formelle, ou demander une clarification écrite sur le niveau attendu.",
+      a: "Demandez le périmètre organisationnel, les sources, les données, la méthode et le niveau d’assurance attendus. Respectez toute exigence particulière ; le bilan simplifié ne couvre pas un inventaire exhaustif.",
     },
   ];
 
@@ -128,12 +128,12 @@ export default function Scopes123ExplanationFR() {
       {
         "@type": "HowToStep",
         name: "Lire l’exigence : screening ou inventaire ?",
-        text: "Cherchez un référentiel imposé, un périmètre, une ventilation par scopes, des preuves et un niveau d’assurance. Sans ces éléments, la demande est souvent du screening.",
+        text: "Identifiez les scopes, le référentiel, le périmètre, les preuves et le niveau d’assurance attendus. Demandez une clarification si nécessaire.",
       },
       {
         "@type": "HowToStep",
         name: "Répondre au bon niveau",
-        text: "Pour un screening, fournir un indicateur CO₂e documenté, daté, avec méthode et limites explicites. Pour un inventaire complet, suivre le cahier des charges.",
+        text: "Pour un bilan simplifié, confirmez que les indicateurs énergie et scopes 1 et 2 sont acceptés. Pour un inventaire complet, suivez le cahier des charges.",
       },
       {
         "@type": "HowToStep",
@@ -225,11 +225,11 @@ export default function Scopes123ExplanationFR() {
             href="/fr/generate"
             className="inline-block text-sm px-5 py-2.5 rounded-md bg-[#15B097] text-white hover:bg-[#12967f] transition-colors font-semibold"
           >
-            Générer une attestation (screening) →
+            Calculer gratuitement mon bilan →
           </Link>
 
           <a
-            href="/fr/bilan-carbone-pme#difference"
+            href="/fr/difference-bilan-carbone-attestation-co2e/"
             className="inline-block text-sm px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
           >
             Différence : indicatif vs inventaire
@@ -478,10 +478,10 @@ export default function Scopes123ExplanationFR() {
             <div className="mt-6 rounded-2xl border border-gray-200 bg-[#0B3A63] p-6 text-white">
               <h3 className="text-lg font-semibold mb-2">Phrase anti-erreur</h3>
               <p className="text-white/90 leading-relaxed">
-                Si le cahier des charges n’impose pas explicitement une méthode +
-                un périmètre + des preuves, traitez la demande comme du screening
-                et répondez avec un document clair : date, méthode, limites
-                visibles.
+                Même si le cahier des charges ne précise pas la méthode,
+                confirmez les scopes, les sources et le format attendus.
+                Un bilan limité à l’énergie et aux scopes 1 et 2 peut convenir
+                uniquement si ce périmètre est accepté.
               </p>
             </div>
 
@@ -508,10 +508,10 @@ export default function Scopes123ExplanationFR() {
               </h3>
               <div className="rounded-xl border border-gray-200 bg-[#F8FAFC] p-5">
                 <p className="text-gray-700 leading-relaxed">
-                  “Nous fournissons un indicateur CO₂e <strong>indicatif</strong>{" "}
-                  pour l’année [AAAA], destiné au screening. La méthode est
-                  déclarée, les limites sont explicites (non audit, non inventaire
-                  complet, non CSRD/ESRS), et le document est daté et archivable.”
+                  “Acceptez-vous un bilan simplifié présentant notre <strong>énergie et nos scopes 1 et 2</strong>
+                  pour l’année [AAAA], avec périmètre, méthode, facteurs et limites ?
+                  Le document serait déclaratif, non audité et hors scope 3.
+                  Merci de préciser les exigences complémentaires éventuelles.”
                 </p>
               </div>
 
@@ -520,10 +520,10 @@ export default function Scopes123ExplanationFR() {
                   href="/fr/generate"
                   className="inline-block text-sm px-5 py-2.5 rounded-md bg-[#15B097] text-white hover:bg-[#12967f] transition-colors font-semibold"
                 >
-                  Générer une attestation (screening) →
+                   Calculer gratuitement mon bilan →
                 </Link>
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-4 py-2 rounded-md border border-[#0B3A63] text-[#0B3A63] hover:bg-[#0B3A63] hover:text-white transition-colors"
                 >
                   Vérifier un document
@@ -547,8 +547,8 @@ export default function Scopes123ExplanationFR() {
                   “La demande mentionne scopes 1/2/3. Pouvez-vous confirmer si un{" "}
                   <strong>inventaire complet</strong> ventilé par scopes est exigé
                   (périmètre, méthode, preuves, niveau d’assurance), ou si un{" "}
-                  <strong>document de screening</strong> avec un résultat CO₂e
-                  agrégé, méthode + limites explicites est acceptable à ce stade ?”
+                   <strong>bilan simplifié</strong> présentant l’énergie et les émissions
+                   séparées des scopes 1 et 2 est acceptable à ce stade ?”
                 </p>
               </div>
 
@@ -600,7 +600,7 @@ export default function Scopes123ExplanationFR() {
                     href="/fr/product/methodology"
                     className="inline-block text-sm px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
                   >
-                    Méthodologie (spend-based)
+                     Méthodologie (données physiques)
                   </Link>
                 </div>
               </div>
@@ -643,9 +643,9 @@ export default function Scopes123ExplanationFR() {
                   Appel d’offres
                 </h3>
                 <p className="text-gray-700 leading-relaxed">
-                  Souvent : critère de notation (comparabilité). Si aucun
-                  référentiel n’est imposé, un document de screening est
-                  généralement acceptable.
+                   Lisez les critères et les pièces imposées. Confirmez auprès de
+                   l’acheteur si le périmètre énergie et scopes 1 et 2 du rapport
+                   est accepté ; aucune recevabilité n’est garantie.
                 </p>
                 <div className="mt-4">
                   <Link className="underline text-[#0B3A63]" href="/fr/bilan-carbone-appel-offres">
@@ -697,10 +697,10 @@ export default function Scopes123ExplanationFR() {
                 Répondre “scopes 1/2/3” sans se piéger : document clair, limites visibles
               </h2>
               <p className="text-white/90 leading-relaxed max-w-2xl">
-                Si la demande est du screening, l’objectif est un document archivable :
-                résultat CO₂e, date, méthode, limites explicites, et vérification. Si
-                l’exigence est formelle (périmètre + preuves + assurance), il faut
-                suivre le cahier des charges.
+                 Simulez gratuitement l’énergie et les émissions des scopes 1 et 2.
+                 Le rapport prévu à 89 € reste soumis à validation. Confirmez
+                 les indicateurs attendus ; si un inventaire complet est exigé,
+                 suivez le cahier des charges.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
@@ -708,7 +708,7 @@ export default function Scopes123ExplanationFR() {
                   href="/fr/generate"
                   className="inline-block text-sm px-5 py-2.5 rounded-md bg-white text-[#0B3A63] hover:bg-gray-100 transition-colors font-semibold"
                 >
-                  Générer mon attestation (screening)
+                   Calculer gratuitement mon bilan
                 </Link>
                 <Link
                   href="/fr/pricing"
@@ -717,7 +717,7 @@ export default function Scopes123ExplanationFR() {
                   Voir le prix
                 </Link>
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-5 py-2.5 rounded-md border border-white/40 text-white hover:bg-white/10 transition-colors"
                 >
                   Vérifier un document
@@ -791,10 +791,10 @@ export default function Scopes123ExplanationFR() {
               </h3>
               <p className="text-sm text-gray-700 leading-relaxed">
                 Cette page aide à répondre aux demandes “scopes 1/2/3” dans des
-                contextes de screening (achats, AO, banque/assurance). Certif-Scope
-                produit une estimation CO₂e indicative spend-based (dépenses ×
-                facteurs) avec un résultat agrégé et des limites explicites. Ce
-                n’est pas un inventaire complet ventilé par scopes.
+                 contextes de demandes documentaires (achats, AO, banque/assurance). Certif-Scope
+                 propose une simulation fondée sur les données physiques, limitée à
+                 l’énergie et aux scopes 1 et 2. Le scope 3 est exclu ; le rapport
+                 prévu à 89 € et sa vérification restent soumis à validation.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link
@@ -833,7 +833,7 @@ export default function Scopes123ExplanationFR() {
                   </Link>
                 </li>
                 <li>
-                  <Link className="underline" href="/fr/verify/">
+                  <Link className="underline" href="/fr/verify/bilan/">
                     Comprendre la vérification
                   </Link>
                 </li>

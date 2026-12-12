@@ -38,7 +38,7 @@ export default function BilanCarboneEntreprisePageFR() {
   const faq = [
     {
       q: "Qu’est-ce qu’un bilan carbone entreprise ?",
-      a: "Un bilan carbone entreprise est une estimation des émissions de gaz à effet de serre liées à l’activité d’une entreprise sur une période donnée. Selon le contexte, cela peut désigner un simple document de screening ou un inventaire beaucoup plus complet.",
+      a: "Un bilan carbone estime les émissions de gaz à effet de serre d’une organisation sur une période. Le périmètre peut être limité aux scopes 1 et 2 ou couvrir un inventaire plus large.",
     },
     {
       q: "Le bilan carbone entreprise est-il obligatoire ?",
@@ -46,11 +46,11 @@ export default function BilanCarboneEntreprisePageFR() {
     },
     {
       q: "Combien coûte un bilan carbone entreprise ?",
-      a: "Le coût dépend du niveau attendu. Une réponse de screening reste plus simple et moins coûteuse qu’un inventaire complet avec périmètre détaillé, données d’activité et vérification.",
+      a: "Le coût dépend du périmètre. Certif-Scope prévoit un rapport énergie et scopes 1 et 2 à 89 €, sans abonnement ; la simulation est gratuite et les achats ne sont pas ouverts dans cet aperçu.",
     },
     {
       q: "Que doit contenir un document carbone entreprise ?",
-      a: "Un résultat CO₂e, une année couverte, une méthode déclarée, des limites explicites, un format stable et un mécanisme de vérification lorsqu’il s’agit d’un document de screening.",
+      a: "Pour un bilan simplifié : exercice, périmètre, énergie en MWh, émissions des scopes 1 et 2 en tCO₂e, méthode, facteurs et limites.",
     },
     {
       q: "Quelle différence entre une entreprise et une PME sur ce sujet ?",
@@ -58,15 +58,15 @@ export default function BilanCarboneEntreprisePageFR() {
     },
     {
       q: "Quand un document simple suffit-il ?",
-      a: "Lorsque la demande est générique, documentaire et orientée screening : fournisseur, appel d’offres, banque, assurance, ou besoin d’un justificatif CO₂e archivable.",
+      a: "Lorsque le destinataire accepte les indicateurs énergie et scopes 1 et 2. Vérifiez le périmètre et le format avant toute commande.",
     },
     {
       q: "Quand faut-il aller vers une démarche plus lourde ?",
       a: "Lorsqu’un standard, un périmètre précis, des preuves, une ventilation détaillée ou une vérification tierce sont explicitement exigés.",
     },
     {
-      q: "Une attestation carbone entreprise est-elle vérifiable ?",
-      a: "Oui, si elle intègre un identifiant unique et une logique de contrôle permettant à un tiers de vérifier son authenticité et son intégrité.",
+      q: "Comment vérifier un document carbone Certif-Scope ?",
+      a: "Les documents historiques conservent leur vérification. Celle du nouveau rapport reste à finaliser ; elle ne validera pas les consommations déclarées.",
     },
   ];
 
@@ -79,7 +79,7 @@ export default function BilanCarboneEntreprisePageFR() {
     },
     {
       title: "Attestation carbone",
-      text: "Le bon point d’entrée quand la demande réelle porte sur un document CO₂e de screening.",
+      text: "Comprendre la demande d’attestation carbone et le périmètre du document attendu.",
       href: "/fr/attestation-carbone/",
       cta: "Voir l’attestation carbone",
     },
@@ -142,23 +142,16 @@ export default function BilanCarboneEntreprisePageFR() {
   const jsonLdService = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Document CO₂e indicatif pour entreprise",
+    name: "Bilan carbone simplifié pour entreprise",
     provider: {
       "@type": "Organization",
       name: "Certif-Scope",
       url: "https://www.certif-scope.com",
     },
     areaServed: "FR",
-    serviceType: "Indicateur CO₂e indicatif (screening)",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description:
-      "Service de génération d’un document CO₂e indicatif spend-based destiné aux entreprises ayant besoin d’une réponse documentaire claire, archivable et vérifiable.",
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/pricing/",
-    },
+      "Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2, conçue autour de la rubrique B3 de la norme volontaire européenne.",
   };
 
   const jsonLdFAQ = {
@@ -484,12 +477,12 @@ export default function BilanCarboneEntreprisePageFR() {
                   Ce que le dossier veut souvent
                 </h3>
                 <ul className="mt-5 ml-6 list-disc space-y-2 text-sm leading-relaxed text-[#475569] md:text-base">
-                  <li>un résultat CO₂e compréhensible rapidement ;</li>
+                  <li>énergie en MWh et émissions des scopes 1 et 2 en tCO₂e ;</li>
                   <li>une année couverte ;</li>
-                  <li>une méthode déclarée ;</li>
+                  <li>un périmètre, une méthode et des facteurs d’émission ;</li>
                   <li>des limites explicites ;</li>
                   <li>un PDF stable et archivable ;</li>
-                  <li>une vérification ou un identifiant.</li>
+                  <li>une référence documentaire ; vérification du nouveau rapport à finaliser.</li>
                 </ul>
 
                 <div className="mt-6 rounded-2xl border border-[#1FB6C1]/18 bg-[linear-gradient(180deg,rgba(31,182,193,0.08)_0%,rgba(31,182,193,0.03)_100%)] p-5">
@@ -708,14 +701,14 @@ export default function BilanCarboneEntreprisePageFR() {
                 </p>
 
                 <h2 className="mt-3 text-2xl font-extrabold leading-tight md:text-3xl">
-                  Produire un document carbone entreprise clair et vérifiable
+                  Calculer votre bilan carbone simplifié
                 </h2>
 
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-white/90 md:text-lg">
-                  Certif-Scope permet de générer un document CO₂e indicatif
-                  destiné aux dossiers clients, fournisseurs, appels d’offres,
-                  banques et assurances, sans le présenter comme un audit ou un
-                  inventaire complet.
+                  Certif-Scope propose une simulation gratuite de l’énergie et des émissions
+                  des scopes 1 et 2, conçue autour des indicateurs européens B3.
+                  Le rapport prévu à 89 € reste soumis à validation avant ouverture des achats.
+                  Il ne constitue ni un audit ni un inventaire complet.
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -723,7 +716,7 @@ export default function BilanCarboneEntreprisePageFR() {
                     href="/fr/generate/"
                     className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-gray-100"
                   >
-                    Obtenir un document carbone
+                    Calculer gratuitement mon bilan
                   </Link>
 
                   <Link

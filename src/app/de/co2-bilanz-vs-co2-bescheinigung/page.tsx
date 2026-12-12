@@ -189,15 +189,15 @@ function PrimaryCtas() {
         href="/de/erstellen/"
         className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#1FB6C1] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1FB6C1]/90 focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
       >
-        CO₂e-Bescheinigung erstellen — 89 €
+        Neue vereinfachte CO₂-Bilanz ansehen
       </Link>
       <Link
-        href="/api/sample"
+        href="/fr/fiche-carbone-fournisseur/specimen/"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-[#0B3A63] bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
       >
-        Kostenloses Beispiel herunterladen
+        Neues fiktives PDF-Muster (Französisch, 4 Seiten)
       </Link>
     </div>
   );
@@ -586,15 +586,15 @@ export default function CO2BilanzVsBescheinigungPageDE() {
               href="/de/erstellen/"
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
             >
-              CO₂e-Bescheinigung erstellen — 89 €
+              Neue vereinfachte CO₂-Bilanz ansehen
             </Link>
             <Link
-              href="/api/sample"
+              href="/fr/fiche-carbone-fournisseur/specimen/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
             >
-              Kostenloses Beispiel herunterladen
+              Neues fiktives PDF-Muster (Französisch, 4 Seiten)
             </Link>
             <Link
               href="/de/pruefen/"

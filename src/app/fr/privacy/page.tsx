@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Politique de confidentialité — Certif-Scope",
   description:
-    "Politique de confidentialité et ePrivacy expliquant comment Certif-Scope traite les données selon une approche privacy-by-design, sans tracking et avec minimisation stricte.",
+    "Informations relatives aux données traitées par Certif-Scope, à la simulation du bilan carbone et à la vérification documentaire.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/privacy/",
   },
@@ -99,6 +99,24 @@ export default function PrivacyPageFR() {
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
+      <section className="mb-12 rounded-2xl border border-slate-200 bg-slate-50 p-6 max-w-4xl" aria-label="Données du nouveau bilan">
+        <h2 className="text-xl font-bold text-[#0B3A63]">Nouveau bilan carbone — traitement prévu</h2>
+        <p className="mt-3">La simulation de revue calcule les résultats dans le navigateur, sans paiement ni création de compte. Ne renseignez pas de données clients réelles dans cette version de test.</p>
+        <p className="mt-3">Le registre documentaire prévu conservera les informations minimales nécessaires à la vérification : statut, raison sociale, SIREN, référence, période, date et empreinte du PDF. Les résultats carbone, consommations et justificatifs ne seront pas affichés publiquement. Le contrôle facultatif d’un fichier PDF s’effectue localement, sans transfert du fichier.</p>
+        <div className="mt-4 space-y-3">
+          <h3 className="font-bold">Projet d'information RGPD — avant ouverture commerciale</h3>
+          <p>Le responsable du traitement est l'exploitant identifié dans les <a className="underline" href="/fr/legal/">mentions légales</a>. Le traitement nécessaire à la commande et à la délivrance sera fondé sur l'exécution du contrat ou les mesures précontractuelles sollicitées. La facturation et l'archivage comptable répondent aux obligations légales. La prévention de la fraude et la vérification documentaire nécessitent une analyse d'intérêt légitime, de proportionnalité et des droits d'opposition.</p>
+          <p>Les données nécessaires au rapport (identification, période, consommations et déclarations), le résultat calculé, l'adresse de livraison et les références de commande sont destinés à la prestation. Aucune réutilisation automatique du bilan de l'année précédente. Le PDF final et un instantané de calcul devront être conservés temporairement dans un espace privé pour permettre la délivrance et la reprise en cas d'incident.</p>
+          <p>Le registre est accessible uniquement par référence opaque du QR. Une personne disposant du lien pourra consulter les champs documentaires indiqués ci-dessus ; cela inclut potentiellement des données personnelles pour une entreprise individuelle. Aucun annuaire ni indexation de ces références n'est prévu. Cette exposition doit être signalée avant commande.</p>
+          <p>Prestataires envisagés : hébergement Vercel, paiement Stripe, messagerie Resend, génération PDF et stockage dédié. Leurs rôles, lieux de traitement, clauses de sous-traitance et garanties de transfert hors EEE doivent être confirmés. Les coordonnées bancaires ne doivent pas transiter par le formulaire Certif-Scope.</p>
+          <p>Durées proposées à confirmer : commandes abandonnées 30 jours ; instantanés et PDF privés 90 jours après délivrance (hors incident ou obligation de conservation) ; données comptables 10 ans selon les obligations applicables ; registre documentaire pendant la durée de vérification annoncée au client, à fixer avant commande. Ces durées sont des objectifs de conception, pas une politique déjà appliquée. Les données comptables sont archivées séparément des données du calcul ; la conservation de dix ans ne s'étend pas automatiquement aux consommations, justificatifs et rapports. Les sauvegardes et journaux doivent suivre une politique de purge documentée.</p>
+          <p>Pour exercer les droits d'accès, rectification, effacement, limitation, portabilité ou opposition dans les conditions prévues par le RGPD, écrire à <a className="underline" href="mailto:contact@certif-scope.com">contact@certif-scope.com</a>. Réclamation possible auprès de la <a className="underline" href="https://www.cnil.fr/">CNIL</a>. Les données obligatoires et les conséquences de leur absence seront précisées avant collecte.</p>
+          <p className="font-semibold">Le registre commercial et la politique de conservation ne sont pas encore activés. La mesure d'audience est désactivée sur cette revue. Ne pas transmettre de données réelles dans cette version.</p>
+        </div>
+        <a className="mt-3 inline-block underline text-[#0B3A63]" href="/fr/verify/bilan/">Découvrir la vérification</a>
+      </section>
+      <h2 className="mb-6 text-xl font-bold text-[#0B3A63]">Informations historiques — ancienne attestation CO₂e</h2>
+      <p className="mb-6 text-sm text-gray-700">Les dispositions suivantes décrivent le parcours historique. Elles ne décrivent pas le futur registre documentaire et feront l’objet d’une vérification juridique et technique avant publication.</p>
       {/* CONTENU */}
       <div className="max-w-4xl space-y-14">
         <section>
@@ -114,7 +132,7 @@ export default function PrivacyPageFR() {
           <ul className="list-disc ml-6 text-gray-700 space-y-2">
             <li>pas de comptes utilisateurs ni de profils persistants</li>
             <li>pas de publicité, de profilage ni de tracking comportemental</li>
-            <li>pas d’analytics tiers ni de mesure d’audience</li>
+            <li>mesure d’audience : configuration à vérifier pour la version commerciale</li>
             <li>pas de cookies nécessitant le consentement</li>
             <li>pas de stockage des données financières détaillées saisies</li>
           </ul>
@@ -163,15 +181,15 @@ export default function PrivacyPageFR() {
           </h2>
           <p className="text-gray-700 leading-relaxed mb-4">
             Certif-Scope n’utilise ni cookies publicitaires, ni cookies de
-            tracking, ni outils d’analytics tiers. Aucun suivi marketing, aucune
+            tracking publicitaire. La configuration des outils de mesure d’audience doit être vérifiée. Aucun suivi marketing, aucune
             analyse comportementale et aucun cookie publicitaire ne sont utilisés.
             Le site ne repose pas sur des cookies nécessitant un consentement au
             titre de la directive ePrivacy.
           </p>
           <ul className="list-disc ml-6 text-gray-700 space-y-2">
-            <li>pas de cookies marketing ou analytics</li>
+            <li>pas de cookies marketing prévus ; configuration analytics à vérifier</li>
             <li>pas de tracking inter-sites ou comportemental</li>
-            <li>pas de bandeau de consentement requis</li>
+            <li>exigences de consentement à vérifier avant publication</li>
           </ul>
           <p className="text-gray-700 leading-relaxed mt-4">
             D’éventuels cookies strictement nécessaires, s’ils existent, sont

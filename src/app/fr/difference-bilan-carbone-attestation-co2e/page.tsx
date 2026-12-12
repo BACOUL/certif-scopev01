@@ -6,9 +6,9 @@ const pageUrl =
 
 export const metadata: Metadata = {
   title:
-    "Différence entre bilan carbone complet et attestation CO₂e indicative",
+    "Différence entre bilan carbone complet, bilan simplifié et attestation CO₂e",
   description:
-    "Comprendre la différence entre un bilan carbone complet et une attestation CO₂e indicative Certif-Scope avant de choisir le bon document.",
+    "Comparer un inventaire GES complet, le bilan carbone simplifié énergie et scopes 1 et 2 et les attestations historiques Certif-Scope.",
   alternates: {
     canonical: pageUrl,
     languages: {
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:
-      "Différence entre bilan carbone complet et attestation CO₂e indicative",
+      "Différence entre bilan carbone complet, bilan simplifié et attestation CO₂e",
     description:
-      "Tableau comparatif pour savoir quand choisir un inventaire GES détaillé et quand une attestation CO₂e indicative peut suffire.",
+      "Comparer les périmètres et les méthodes avant de choisir un document carbone.",
     url: pageUrl,
     siteName: "Certif-Scope",
     type: "website",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 const concerns = [
   {
     title: "Avant achat",
-    text: "Vous devez répondre à une demande carbone, mais vous ne savez pas si un document indicatif suffit ou si un bilan complet est nécessaire.",
+    text: "Vous devez vérifier si les indicateurs énergie et scopes 1 et 2 suffisent ou si un inventaire complet est nécessaire.",
   },
   {
     title: "Demande client simple",
@@ -43,19 +43,19 @@ const concerns = [
   },
   {
     title: "Réduction de la confusion",
-    text: "Vous voulez éviter de présenter une attestation indicative comme un bilan carbone complet.",
+    text: "Vous voulez éviter de confondre un bilan simplifié ou une ancienne attestation CO₂e avec un inventaire exhaustif.",
   },
 ];
 
 const provides = [
   "PDF standardisé",
-  "Résultat CO₂e agrégé",
-  "Méthode spend-based déclarée",
+  "Énergie en MWh et émissions des scopes 1 et 2 en tCO₂e",
+  "Consommations physiques et facteurs d’émission applicables",
   "Limites visibles",
   "Date d’émission",
-  "Identifiant de vérification",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Document facile à transmettre",
-  "Prix fixe 89 €, sans abonnement",
+  "Tarif prévu : 89 €, sans abonnement ; simulation gratuite",
 ];
 
 const notAdapted = [
@@ -72,35 +72,35 @@ const comparisonRows = [
     criterion: "Objectif",
     full: "Mesurer finement les émissions et structurer une démarche climat.",
     certifScope:
-      "Fournir rapidement une réponse documentaire carbone simple et indicative.",
+      "Estimer les indicateurs énergie et scopes 1 et 2, dans un périmètre explicite.",
   },
   {
     criterion: "Niveau de détail",
     full: "Analyse détaillée par sources, postes, périmètres et hypothèses.",
     certifScope:
-      "Résultat CO₂e agrégé, méthode déclarée et limites visibles.",
+      "Énergie en MWh, émissions séparées des scopes 1 et 2, méthode et limites.",
   },
   {
     criterion: "Méthode",
     full: "Méthode complète selon le cadre demandé, souvent GHG Protocol ou norme dédiée.",
     certifScope:
-      "Approche spend-based indicative, adaptée aux demandes documentaires simples.",
+      "Calcul physique à partir des consommations et facteurs d’émission applicables, conçu autour des indicateurs B3.",
   },
   {
     criterion: "Données nécessaires",
     full: "Données d’activité détaillées, factures, énergie, achats, déplacements et périmètres.",
     certifScope:
-      "Informations fournies par l’utilisateur, principalement pour une estimation agrégée.",
+      "Exercice, périmètre, relevés d’énergie, combustibles et autres sources directes pertinentes.",
   },
   {
     criterion: "Temps de production",
     full: "Souvent plusieurs jours ou semaines selon la collecte.",
-    certifScope: "Quelques minutes si les informations nécessaires sont prêtes.",
+    certifScope: "Simulation en quelques étapes ; délivrance du rapport à valider.",
   },
   {
     criterion: "Coût",
     full: "Variable selon cabinet, périmètre, accompagnement et vérification.",
-    certifScope: "Prix fixe 89 €, sans abonnement.",
+    certifScope: "Simulation gratuite ; rapport prévu à 89 €, sans abonnement.",
   },
   {
     criterion: "Audit / accompagnement",
@@ -111,30 +111,30 @@ const comparisonRows = [
     criterion: "Usage recommandé",
     full: "Inventaire GES, stratégie climat, méthode imposée, reporting ou audit.",
     certifScope:
-      "Dossier client, fournisseur, banque, assurance ou appel d’offres simple.",
+      "Demande documentaire dont le destinataire accepte les indicateurs énergie et scopes 1 et 2.",
   },
   {
     criterion: "Limites",
     full: "Plus lourd, plus long et plus coûteux, mais plus robuste pour les exigences formelles.",
     certifScope:
-      "Indicatif, non audité, non réglementaire, non CSRD/ESRS.",
+      "Déclaratif, non audité, scope 3 exclu ; ni BEGES réglementaire ni rapport VSME complet.",
   },
   {
     criterion: "Cas où choisir cette option",
     full: "Si l’entreprise doit faire un inventaire GES détaillé, structurer une stratégie climat ou suivre une méthode imposée.",
     certifScope:
-      "Si l’entreprise doit fournir rapidement un document carbone simple, standardisé, indicatif et vérifiable.",
+      "Si le destinataire accepte le périmètre énergie et scopes 1 et 2, la méthode et le format.",
   },
 ];
 
 const faq = [
   {
     q: "Une attestation CO₂e est-elle un bilan carbone ?",
-    a: "Non. Une attestation CO₂e indicative n’est pas un bilan carbone complet. Elle fournit une réponse documentaire limitée, avec méthode déclarée et limites visibles.",
+    a: "Une attestation CO₂e ne désigne pas nécessairement un inventaire complet. Les anciens documents Certif-Scope reposaient sur les dépenses ; le bilan simplifié actualisé repose sur les données physiques et vise les scopes 1 et 2. Les documents déjà délivrés restent vérifiables.",
   },
   {
     q: "Quand choisir Certif-Scope ?",
-    a: "Certif-Scope est adapté lorsqu’une PME doit fournir rapidement un document carbone simple, standardisé, indicatif et vérifiable, sans méthode obligatoire imposée.",
+    a: "Lorsque le destinataire accepte le périmètre énergie et scopes 1 et 2. Commencez par la simulation gratuite ; la délivrance commerciale reste à valider.",
   },
   {
     q: "Quand faut-il faire un vrai bilan carbone ?",
@@ -142,11 +142,11 @@ const faq = [
   },
   {
     q: "Est-ce compatible avec une demande client simple ?",
-    a: "Oui, si le client demande une information documentaire simple et n’impose pas une méthode précise. L’acceptation reste toujours à la discrétion du client.",
+    a: "Le bilan simplifié peut convenir si le client accepte les indicateurs énergie et scopes 1 et 2. Il faut respecter toute exigence particulière.",
   },
   {
     q: "Est-ce un document CSRD ou ESRS ?",
-    a: "Non. L’attestation Certif-Scope est non réglementaire, non CSRD/ESRS et ne remplace pas les obligations de reporting applicables.",
+    a: "Non. Le bilan simplifié n’est ni un rapport CSRD/ESRS, ni un BEGES réglementaire, ni un rapport VSME complet.",
   },
 ];
 
@@ -155,16 +155,16 @@ export default function DifferenceBilanCarboneAttestationCO2ePage() {
     <BusinessUseCasePage
       pageUrl={pageUrl}
       breadcrumbName="Différence bilan carbone et attestation CO₂e"
-      serviceName="Attestation CO₂e indicative Certif-Scope"
-      serviceDescription="Document CO₂e indicatif pour répondre à une demande carbone simple lorsqu’un bilan carbone complet n’est pas imposé."
+      serviceName="Bilan carbone simplifié Certif-Scope"
+      serviceDescription="Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2."
       eyebrow="Comparatif · Avant achat · CO₂e"
-      h1="Différence entre bilan carbone complet et attestation CO₂e indicative"
-      intro="Un bilan carbone complet et une attestation CO₂e indicative ne répondent pas au même besoin. Cette page clarifie la différence avant achat."
-      context="Le bilan complet est adapté aux inventaires détaillés, aux stratégies climat et aux méthodes imposées. Certif-Scope est adapté lorsqu’il faut fournir rapidement un document carbone simple, standardisé, indicatif et vérifiable."
+      h1="Différence entre bilan carbone complet, bilan simplifié et attestation CO₂e"
+      intro="Comparez le périmètre du bilan simplifié et celui d’un inventaire complet. Les attestations historiques Certif-Scope conservent leur méthode et leur parcours de vérification."
+      context="Le bilan simplifié vise les indicateurs énergie et scopes 1 et 2 de B3, sans couvrir le scope 3. La simulation est gratuite ; le rapport prévu à 89 € reste soumis à validation."
       concerns={concerns}
       provides={provides}
       notAdapted={notAdapted}
-      formulation="Vous trouverez ci-joint une attestation CO₂e indicative établie selon une méthode spend-based, avec résultat agrégé, limites visibles et identifiant de vérification."
+      formulation="Acceptez-vous un bilan simplifié présentant notre consommation énergétique et nos émissions des scopes 1 et 2, avec méthode et limites explicites, sans audit externe ?"
       faq={faq}
       comparisonRows={comparisonRows}
       relatedLinks={[
@@ -176,12 +176,12 @@ export default function DifferenceBilanCarboneAttestationCO2ePage() {
         {
           href: "/fr/attestation-co2-pme/",
           title: "Attestation CO₂e PME",
-          text: "Voir le fonctionnement d’une attestation indicative.",
+          text: "Comprendre les demandes d’attestation CO₂e et le périmètre du rapport actualisé.",
         },
         {
           href: "/fr/verify/demo/",
           title: "Démo de vérification",
-          text: "Voir ce qu’un destinataire peut vérifier.",
+          text: "Découvrir la vérification des documents historiques ; celle du nouveau rapport reste à finaliser.",
         },
       ]}
     />

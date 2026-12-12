@@ -71,6 +71,14 @@ export default function DataProcessingPage() {
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
+      <section className="mb-12 rounded-2xl border border-slate-200 bg-slate-50 p-6 max-w-4xl" aria-label="Flux du nouveau bilan">
+        <h2 className="text-xl font-bold text-[#0B3A63]">Flux cible du nouveau bilan carbone</h2>
+        <p className="mt-3">Simulation locale → vérification des données et recalcul serveur → paiement confirmé → génération du PDF → enregistrement de l’identifiant et de l’empreinte → délivrance au client. Les étapes commerciales restent désactivées en revue.</p>
+        <p className="mt-3">La page de vérification ne présentera que les six informations documentaires prévues. Aucun fichier PDF ni résultat carbone ne sera publiquement téléchargeable par le QR code. La comparaison d’un PDF s’effectue sur l’appareil du vérificateur.</p>
+        <p className="mt-3">Le choix du stockage, les accès, la rétention, les sauvegardes et les prestataires devront être validés avant émission réelle.</p>
+      </section>
+      <h2 className="mb-6 text-xl font-bold text-[#0B3A63]">Flux historiques — ancienne attestation CO₂e</h2>
+      <p className="mb-6 text-sm text-gray-700">Les sections suivantes concernent l’ancien parcours et non le futur registre de bilans.</p>
       {/* CONTENU — LARGEUR CANONIQUE */}
       <div className="max-w-4xl mx-auto space-y-14">
         {/* SECTION 1 */}

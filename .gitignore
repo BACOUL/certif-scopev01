@@ -29,3 +29,6 @@ yarn-error.log*
 
 # vercel metadata (must be ignored)
 .vercel
+
+# generated fictional PDF and exact page previews
+/public/specimens/

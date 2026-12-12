@@ -6,9 +6,9 @@ const pageUrl =
 
 export const metadata: Metadata = {
   title:
-    "Attestation CO₂e pour assurance PME : répondre à une demande carbone ou ESG",
+    "Bilan carbone assurance PME : répondre à une demande carbone ou ESG",
   description:
-    "Répondre à une demande carbone, ESG ou environnementale d’un assureur, courtier ou questionnaire de risque avec une attestation CO₂e indicative pour PME.",
+    "Répondre à une demande carbone ou ESG d’un assureur avec les indicateurs énergie et scopes 1 et 2 d’un bilan simplifié.",
   alternates: {
     canonical: pageUrl,
     languages: {
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:
-      "Attestation CO₂e pour assurance PME : répondre à une demande carbone ou ESG",
+      "Bilan carbone assurance PME : répondre à une demande carbone ou ESG",
     description:
-      "Comprendre quand un document CO₂e indicatif peut aider dans un questionnaire assurance ou ESG, sans promettre une baisse de prime ni une acceptation.",
+      "Comprendre quand un bilan simplifié énergie et scopes 1 et 2 peut convenir à un assureur, sans garantie d’acceptation ou de baisse de prime.",
     url: pageUrl,
     siteName: "Certif-Scope",
     type: "website",
@@ -43,19 +43,19 @@ const concerns = [
   },
   {
     title: "Demande RSE d’un courtier ou assureur",
-    text: "Si la demande reste simple et ne précise pas une norme obligatoire, un PDF indicatif peut structurer la réponse.",
+    text: "Confirmez si l’assureur accepte les indicateurs énergie et scopes 1 et 2 et le format du rapport.",
   },
 ];
 
 const provides = [
   "PDF standardisé",
-  "Résultat CO₂e agrégé",
-  "Méthode déclarée",
+  "Énergie en MWh et émissions des scopes 1 et 2 en tCO₂e",
+  "Périmètre, méthode et facteurs d’émission",
   "Limites visibles",
   "Date d’émission",
-  "Identifiant de vérification",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Document facile à transmettre",
-  "Prix fixe 89 €, sans abonnement",
+  "Tarif prévu : 89 €, sans abonnement ; simulation gratuite",
 ];
 
 const notAdapted = [
@@ -74,19 +74,19 @@ const faq = [
   },
   {
     q: "Le document peut-il servir dans un questionnaire ESG ?",
-    a: "Oui, si le questionnaire demande une information documentaire simple et ne prescrit pas une méthode obligatoire. L’attestation reste indicative et limitée.",
+    a: "Il peut convenir si le destinataire accepte les indicateurs énergie et scopes 1 et 2. Respectez toute exigence spécifique du questionnaire.",
   },
   {
     q: "Est-ce une preuve réglementaire ?",
-    a: "Non. L’attestation Certif-Scope est indicative, non auditée, non réglementaire et non assimilable à un reporting CSRD/ESRS ou à un inventaire GES complet.",
+    a: "Non. Le bilan simplifié est déclaratif et non audité, limité aux scopes 1 et 2. Scope 3, inventaire exhaustif et rapport de durabilité complet exclus.",
   },
   {
     q: "Que faire si l’assureur exige un audit ?",
-    a: "Si un audit, une norme, une méthode précise ou une vérification externe est demandé, il faut suivre cette exigence plutôt qu’utiliser une attestation indicative seule.",
+    a: "Respectez toute méthode, norme, exigence de périmètre ou vérification externe imposée par l’assureur.",
   },
   {
     q: "Le PDF est-il vérifiable ?",
-    a: "Le PDF peut contenir un identifiant de vérification et des éléments de contrôle documentaire. Cela ne simule pas une validation assurantielle ni une garantie contractuelle.",
+    a: "La vérification du nouveau rapport reste à finaliser. Elle portera sur l’intégrité documentaire, non sur la véracité des consommations déclarées ni sur l’acceptation assurantielle.",
   },
 ];
 
@@ -94,17 +94,17 @@ export default function BilanCarboneAssurancePMEPage() {
   return (
     <BusinessUseCasePage
       pageUrl={pageUrl}
-      breadcrumbName="Attestation CO₂e assurance PME"
-      serviceName="Attestation CO₂e indicative pour assurance PME"
-      serviceDescription="Génération d’une attestation CO₂e indicative pour répondre à une demande carbone, ESG ou environnementale d’un assureur, courtier ou questionnaire de risque."
+      breadcrumbName="Bilan carbone assurance PME"
+      serviceName="Bilan carbone simplifié pour assurance PME"
+      serviceDescription="Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2 pour les demandes documentaires des assureurs qui acceptent ce périmètre."
       eyebrow="Assurance · ESG · PME"
-      h1="Attestation CO₂e pour assurance PME : répondre à une demande carbone ou ESG"
+      h1="Bilan carbone assurance PME : répondre à une demande carbone ou ESG"
       intro="Une PME peut recevoir une demande d’information carbone ou environnementale d’un assureur, d’un courtier, d’une plateforme de risque ou d’un questionnaire ESG."
-      context="Certif-Scope peut fournir une réponse documentaire simple lorsque la demande n’impose pas d’audit. Le document ne promet aucune baisse de prime, aucune acceptation ni aucune garantie contractuelle."
+      context="Confirmez que l’assureur accepte le périmètre énergie et scopes 1 et 2. La simulation est gratuite ; le rapport prévu à 89 € reste soumis à validation. Aucune baisse de prime ni acceptation n’est garantie."
       concerns={concerns}
       provides={provides}
       notAdapted={notAdapted}
-      formulation="Vous trouverez ci-joint une attestation CO₂e indicative établie selon une méthode spend-based, avec résultat agrégé, limites visibles et identifiant de vérification."
+      formulation="Acceptez-vous un bilan simplifié présentant notre consommation énergétique et nos émissions des scopes 1 et 2, avec méthode et limites explicites, sans audit externe ?"
       faq={faq}
       relatedLinks={[
         {
@@ -120,7 +120,7 @@ export default function BilanCarboneAssurancePMEPage() {
         {
           href: "/fr/verify/demo/",
           title: "Démo de vérification",
-          text: "Montrer à un destinataire ce qu’il peut contrôler.",
+          text: "Découvrir la vérification des documents historiques ; celle du nouveau rapport reste à finaliser.",
         },
       ]}
     />

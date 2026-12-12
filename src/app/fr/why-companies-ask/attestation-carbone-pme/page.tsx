@@ -121,7 +121,7 @@ export default function CarbonAttestationSMEsFR() {
           </Link>
 
           <Link
-            href="/fr/verify"
+            href="/fr/verify/bilan/"
             className="inline-block text-sm px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
           >
             Vérifier un document
@@ -181,10 +181,10 @@ export default function CarbonAttestationSMEsFR() {
               <ul className="list-disc ml-6 text-gray-700 space-y-2">
                 <li>un résultat CO₂e agrégé (indicatif)</li>
                 <li>une année couverte + une date d’émission</li>
-                <li>une méthode déclarée (ex. spend-based)</li>
+                <li>une méthode documentée (quantités physiques, facteurs et périmètre)</li>
                 <li>un document standard (PDF) et identifiable</li>
                 <li>des limites claires (non audit, non CSRD/ESRS)</li>
-                <li>un lien/QR de vérification (contrôle indépendant)</li>
+                <li>un lien/QR de vérification documentaire (sans audit indépendant)</li>
               </ul>
             </div>
           </section>
@@ -254,7 +254,7 @@ export default function CarbonAttestationSMEsFR() {
               <ul className="space-y-3 text-gray-700">
                 <li>
                   <strong>À utiliser :</strong> “estimation CO₂e indicative”,
-                  “estimation spend-based”, “usage screening ESG”, “non auditée”.
+                  « estimation des scopes 1 et 2 », « données déclaratives non auditées ».
                 </li>
                 <li>
                   <strong>À éviter :</strong> “certifiée”, “conforme CSRD/ESRS”,
@@ -309,11 +309,11 @@ export default function CarbonAttestationSMEsFR() {
                 </li>
                 <li>
                   <Link className="underline" href="/fr/product/methodology">
-                    Méthodologie (spend-based)
+                    Méthodologie et facteurs
                   </Link>
                 </li>
                 <li>
-                  <Link className="underline" href="/fr/verify">
+                  <Link className="underline" href="/fr/verify/bilan/">
                     Vérifier un document
                   </Link>
                 </li>

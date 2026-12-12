@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title:
     "Exemple bilan carbone PME : modèle de document CO₂e | Certif-Scope",
   description:
-    "Voir un exemple de bilan carbone PME : structure d’une attestation CO₂e indicative, éléments attendus, limites, vérification et usage dans un dossier client, banque ou appel d’offres.",
+    "Exemple de bilan carbone PME : énergie en MWh, émissions des scopes 1 et 2, méthode, limites et modèle PDF fictif.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/bilan-carbone-pme/exemple/",
     languages: {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Exemple bilan carbone PME : modèle de document CO₂e",
     description:
-      "Comprendre à quoi ressemble une attestation CO₂e indicative pour PME : contenu, structure, limites et cas d’usage.",
+      "Découvrez la structure d’un bilan carbone simplifié, ses indicateurs énergie et scopes 1 et 2 et ses limites.",
     url: "https://www.certif-scope.com/fr/bilan-carbone-pme/exemple/",
     siteName: "Certif-Scope",
     type: "website",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 const quickAnswers = [
   {
     title: "Ce que montre l’exemple",
-    text: "Un document CO₂e utilisable dans un dossier : résultat agrégé, année, méthode, limites, date et vérification.",
+    text: "Un modèle fictif : énergie en MWh, émissions des scopes 1 et 2, exercice, méthode et limites.",
   },
   {
     title: "Ce que ce n’est pas",
@@ -44,28 +44,28 @@ const quickAnswers = [
 const documentParts = [
   "Nom ou identification simple de l’entité",
   "Année ou période couverte",
-  "Résultat CO₂e agrégé en tCO₂e",
-  "Méthode déclarée et compréhensible",
+  "Consommation énergétique en MWh et émissions des scopes 1 et 2 en tCO₂e",
+  "Périmètre, facteurs d’émission et méthode déclarée",
   "Date d’émission",
   "Limites visibles du document",
-  "Identifiant ou référence de vérification",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
   "Mention explicite : indicatif, non audit, non réglementaire",
 ];
 
 const previewRows = [
   {
     label: "Type de document",
-    value: "Attestation CO₂e indicative",
+    value: "Bilan carbone simplifié — scopes 1 et 2",
     purpose: "Indiquer immédiatement la nature du livrable.",
   },
   {
     label: "Résultat",
-    value: "Résultat agrégé en tCO₂e",
+    value: "Énergie en MWh, scopes 1 et 2 en tCO₂e",
     purpose: "Permettre une lecture rapide par le tiers.",
   },
   {
     label: "Méthode",
-    value: "Méthode spend-based déclarée",
+    value: "Consommations physiques × facteurs d’émission applicables",
     purpose: "Expliquer comment l’estimation a été produite.",
   },
   {
@@ -90,7 +90,7 @@ const decisionRows = [
   },
   {
     demand: "Mon client veut seulement une information carbone",
-    answer: "Une attestation CO₂e indicative peut souvent suffire si aucune norme complète n’est imposée.",
+    answer: "Vérifiez si le destinataire accepte les indicateurs énergie et scopes 1 et 2.",
   },
   {
     demand: "Le dossier exige un audit ou une vérification externe",
@@ -98,7 +98,7 @@ const decisionRows = [
   },
   {
     demand: "Je veux comparer avec un bilan carbone complet",
-    answer: "La différence principale est le périmètre : screening indicatif vs inventaire détaillé.",
+    answer: "La différence principale est le périmètre : énergie et scopes 1 et 2, ou inventaire plus large incluant le scope 3.",
   },
 ];
 
@@ -113,7 +113,7 @@ const mistakes = [
   },
   {
     title: "Confondre modèle et preuve",
-    text: "Un exemple montre la structure. Une attestation émise doit contenir des données, une date et une logique de vérification.",
+    text: "Un exemple fictif illustre la structure ; il ne constitue jamais un justificatif d’émissions. La vérification du rapport réel reste à finaliser.",
   },
   {
     title: "Présenter un screening comme un audit",
@@ -123,18 +123,18 @@ const mistakes = [
 
 const relatedPages = [
   {
-    title: "Générer une attestation",
-    text: "Produire un document CO₂e indicatif prêt à transmettre.",
+    title: "Calculer gratuitement mon bilan",
+    text: "Estimer ses consommations et ses émissions des scopes 1 et 2 sans compte ni paiement.",
     href: "/fr/generate/",
   },
   {
     title: "Prix Certif-Scope",
-    text: "Voir l’offre à 89€, sans abonnement.",
+    text: "Voir le tarif prévu de 89 €, sans abonnement.",
     href: "/fr/pricing/",
   },
   {
     title: "Coût bilan carbone PME",
-    text: "Comparer attestation indicative, inventaire complet et audit.",
+    text: "Comparer bilan simplifié, inventaire complet et audit.",
     href: "/fr/bilan-carbone-pme/cout/",
   },
 ];
@@ -142,11 +142,11 @@ const relatedPages = [
 const faq = [
   {
     q: "À quoi ressemble un exemple de bilan carbone PME ?",
-    a: "Dans un usage de screening, il ressemble à un document CO₂e indicatif avec un résultat agrégé, l’année couverte, la méthode déclarée, des limites visibles, une date d’émission et une logique de vérification.",
+    a: "Le modèle présente l’énergie en MWh, les émissions des scopes 1 et 2 en tCO₂e, l’exercice, le périmètre, la méthode et les limites. Il est fictif et non valable comme justificatif.",
   },
   {
     q: "Un exemple doit-il contenir les Scopes 1, 2 et 3 détaillés ?",
-    a: "Pas toujours. Si le dossier demande seulement une information carbone simple, un résultat agrégé peut suffire. Une ventilation détaillée correspond à une démarche d’inventaire plus complète.",
+    a: "Cela dépend du périmètre demandé. Le bilan simplifié présente séparément les scopes 1 et 2 ; le scope 3 est exclu. Une demande plus large nécessite une autre démarche.",
   },
   {
     q: "Que doit regarder un client dans ce type de document ?",
@@ -154,11 +154,11 @@ const faq = [
   },
   {
     q: "L’exemple Certif-Scope remplace-t-il un audit carbone ?",
-    a: "Non. Certif-Scope produit une attestation CO₂e indicative, non auditée, non réglementaire et non assimilable à un inventaire GES complet ou à un reporting CSRD/ESRS.",
+    a: "Non. Le bilan simplifié est déclaratif et non audité. Il ne constitue ni un BEGES réglementaire, ni un rapport VSME complet, ni un inventaire exhaustif.",
   },
   {
     q: "Dans quels cas cet exemple est-il utile ?",
-    a: "Il est utile pour comprendre quoi fournir dans un dossier client, fournisseur, banque, assurance ou appel d’offres lorsque la demande ne précise pas une norme complète ou une vérification externe.",
+    a: "Il permet de vérifier si le format énergie et scopes 1 et 2 correspond aux attentes du destinataire. Le modèle fictif ne doit pas être transmis comme preuve.",
   },
 ];
 
@@ -171,7 +171,7 @@ export default function BilanCarbonePMEExemplePageFR() {
     name: "Exemple bilan carbone PME : modèle de document CO₂e",
     url: pageUrl,
     description:
-      "Guide PME pour comprendre à quoi ressemble une attestation CO₂e indicative, quels éléments elle contient et dans quels cas elle est utile.",
+      "Guide et modèle fictif de bilan carbone simplifié pour PME, énergie et scopes 1 et 2.",
     isPartOf: {
       "@type": "WebSite",
       name: "Certif-Scope",
@@ -208,23 +208,16 @@ export default function BilanCarbonePMEExemplePageFR() {
   const jsonLdService = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Attestation CO₂e indicative pour PME",
+    name: "Bilan carbone simplifié pour PME",
     provider: {
       "@type": "Organization",
       name: "Certif-Scope",
       url: "https://www.certif-scope.com/fr/",
     },
     areaServed: "FR",
-    serviceType: "Attestation CO₂e indicative spend-based",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description:
-      "Service de génération d’une attestation CO₂e indicative, standardisée, vérifiable et utilisable dans des dossiers clients, fournisseurs, banques, assurances et appels d’offres.",
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/pricing/",
-    },
+      "Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2.",
   };
 
   const jsonLdFAQ = {
@@ -271,17 +264,17 @@ export default function BilanCarbonePMEExemplePageFR() {
         <div className="mx-auto max-w-7xl px-6 md:px-8">
           <header className="mx-auto max-w-5xl text-center">
             <p className="inline-flex items-center justify-center rounded-full border border-[#0B3A63]/10 bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B] shadow-sm md:text-xs">
-              Exemple · Document CO₂e · Attestation PME
+              Exemple · Énergie · Scopes 1 et 2
             </p>
 
             <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-[-0.04em] text-[#0B3A63] md:text-6xl">
-              Exemple de bilan carbone PME : à quoi ressemble l’attestation ?
+              Exemple de bilan carbone PME : à quoi ressemble le rapport ?
             </h1>
 
             <p className="mx-auto mt-6 max-w-4xl text-base leading-relaxed text-[#475569] md:text-xl">
               Quand une PME reçoit une demande carbone, elle veut souvent voir un
               exemple concret avant de payer ou de transmettre un document. Voici la
-              structure d’une attestation CO₂e indicative claire et utilisable.
+              structure d’un bilan carbone simplifié. L’exemple contient uniquement des données fictives.
             </p>
 
             <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-[#64748B] md:text-base">
@@ -295,8 +288,9 @@ export default function BilanCarbonePMEExemplePageFR() {
                 href="/fr/generate/"
                 className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
-                Générer mon attestation
+                Calculer gratuitement mon bilan
               </Link>
+          <a href="/fr/fiche-carbone-fournisseur/specimen/" className="inline-flex items-center rounded-xl border border-[#0B3A63] px-5 py-3 font-semibold text-[#0B3A63] underline">Télécharger le spécimen PDF (4 pages)</a>
               <Link
                 href="/fr/pricing/"
                 className="inline-flex min-h-[50px] items-center justify-center rounded-xl border border-[#0B3A63] bg-white px-6 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0B3A63] hover:text-white"
@@ -335,9 +329,9 @@ export default function BilanCarbonePMEExemplePageFR() {
                 Ce qu’un exemple utile doit contenir
               </h2>
               <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-                Un bon exemple ne doit pas impressionner par sa complexité. Il doit
-                montrer un document lisible, archivable, vérifiable et prudent dans
-                son périmètre.
+                Un bon exemple doit permettre de lire séparément l’énergie et les émissions.
+                Il doit présenter le périmètre, la méthode, les facteurs et les limites,
+                sans être confondu avec un document réellement délivré.
               </p>
             </div>
 
@@ -564,14 +558,14 @@ export default function BilanCarbonePMEExemplePageFR() {
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-                  Exemple concret · PDF vérifiable · prix fixe
+                  Modèle fictif · simulation gratuite · sans abonnement
                 </p>
                 <h2 className="mt-4 text-3xl font-extrabold leading-tight md:text-4xl">
                   Vous voulez produire ce type de document ?
                 </h2>
                 <p className="mt-5 max-w-3xl text-base leading-relaxed text-white/85 md:text-lg">
-                  Générez une attestation CO₂e indicative à 89€, avec méthode
-                  déclarée, limites visibles et format PDF transmissible.
+                  Estimez gratuitement votre énergie et vos émissions des scopes 1 et 2.
+                  Le rapport prévu à 89 € reste soumis à validation avant ouverture des commandes.
                 </p>
               </div>
 
@@ -580,7 +574,7 @@ export default function BilanCarbonePMEExemplePageFR() {
                   href="/fr/generate/"
                   className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/90"
                 >
-                  Générer mon attestation
+                  Calculer gratuitement mon bilan
                 </Link>
                 <Link
                   href="/fr/pricing/"
@@ -593,9 +587,9 @@ export default function BilanCarbonePMEExemplePageFR() {
           </div>
 
           <p className="mx-auto mt-8 max-w-4xl text-center text-xs leading-relaxed text-[#64748B] md:text-sm">
-            Certif-Scope produit une attestation CO₂e indicative basée sur les
-            dépenses. Le document ne constitue pas un audit carbone, un inventaire
-            GES complet, une vérification externe, ni un reporting CSRD/ESRS.
+            Estimation déclarative limitée aux scopes 1 et 2, non auditée.
+            Scope 3 et rapport de durabilité complet exclus ; les facteurs
+            et la délivrance commerciale restent à valider.
           </p>
         </div>
       </section>

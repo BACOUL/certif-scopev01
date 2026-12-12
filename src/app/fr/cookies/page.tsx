@@ -78,6 +78,7 @@ export default function CookiePolicyPage() {
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
+      <aside className="mb-8 max-w-4xl rounded-xl border border-slate-200 bg-slate-50 p-5"><p>Dans cette prévisualisation, la mesure d’audience est désactivée. La configuration des traceurs, des cookies et du consentement devra être vérifiée pour la version commerciale avant publication.</p></aside>
       {/* CONTENU — LARGEUR CANONIQUE */}
       <div className="max-w-4xl mx-auto space-y-14">
         {/* SECTION 1 */}

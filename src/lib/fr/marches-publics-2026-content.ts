@@ -19,20 +19,20 @@ export type RegulatoryArticleData = {
 
 // Editorial sources checked 2026-11-01: Légifrance, DAJ and BOAMP.
 // Be precise about regulatory dates (21 and 22 Aug 2026) and never
-// claim that a spend-based attestation automatically meets tender requirements.
+// claim that an organisation-level simplified carbon report automatically meets tender requirements.
 export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArticleData> = {
   "obligations": {
     "path": "/fr/marches-publics-2026-obligations-environnementales/",
     "metaTitle": "Marchés publics 2026 : obligations environnementales des PME | Certif-Scope",
     "shortTitle": "Marchés publics 2026 : nouvelles règles",
     "title": "Marchés publics 2026 : ce qui change sur les critères environnementaux pour les PME",
-    "description": "Critères environnementaux des marchés publics depuis août 2026 : règles, dates, pièces à examiner et limites d'une attestation CO₂e indicative.",
+    "description": "Critères environnementaux des marchés publics depuis août 2026 : règles, dates, pièces à examiner et limites du bilan carbone simplifié.",
     "intro": "Depuis août 2026, les règles d'attribution des nouveaux marchés publics renforcent la place de l'environnement. Pour une PME candidate, l'enjeu n'est pas de produire automatiquement un « bilan carbone » : il est de lire les critères du marché et d'apporter les preuves adaptées.",
     "takeaways": [
       "Les nouvelles dispositions concernent les consultations lancées à compter de leur entrée en vigueur, pas une réécriture automatique des contrats déjà signés.",
       "Au moins un critère d'attribution prend en compte les caractéristiques environnementales de l'offre ; cela n'impose pas systématiquement un bilan carbone de l'entreprise.",
       "La preuve utile dépend du règlement de consultation, du mémoire technique demandé et des caractéristiques du marché.",
-      "Un PDF CO₂e estimatif fondé sur les dépenses ne remplace pas les pièces imposées par l'acheteur."
+      "Un bilan carbone d’entreprise limité aux scopes 1 et 2 ne remplace pas les pièces imposées par l’acheteur."
     ],
     "sections": [
       {
@@ -47,12 +47,12 @@ export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArt
         "title": "Cela impose-t-il un bilan carbone à toutes les PME ?",
         "paragraphs": [
           "Non. La présence d'un critère environnemental n'est pas synonyme de demande obligatoire de bilan carbone de l'entreprise. Un acheteur peut évaluer les déplacements associés à la prestation, la gestion des déchets, la durabilité des matériaux, la sobriété énergétique ou d'autres caractéristiques liées au marché.",
-          "Il faut distinguer l'empreinte globale d'une entreprise de l'empreinte d'une prestation, d'un produit ou d'un chantier. Ce ne sont pas les mêmes périmètres de calcul. Une estimation d'émissions obtenue à partir de dépenses annuelles ne fournit pas automatiquement les données exigées pour un chantier spécifique."
+          "Il faut distinguer l’empreinte globale d’une entreprise de celle d’une prestation, d’un produit ou d’un chantier. Un bilan organisationnel limité à l’énergie et aux scopes 1 et 2 ne fournit pas automatiquement les données exigées pour un chantier spécifique."
         ],
         "bullets": [
           "Si le marché demande un plan de gestion des déchets, répondez sur les flux, les moyens et les justificatifs prévus pour cette prestation.",
           "Si l'acheteur demande une empreinte produit, vérifiez les unités, les facteurs, les frontières de calcul et les documents exigés.",
-          "Si une mesure complète des émissions selon une norme est exigée, une estimation indicative ne suffit pas."
+          "Si un inventaire exhaustif ou une mesure conforme à une méthode imposée est exigé, le bilan simplifié ne suffit pas."
         ]
       },
       {
@@ -72,7 +72,7 @@ export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArt
         "title": "Que peut faire une petite entreprise sans service RSE ?",
         "paragraphs": [
           "Une PME peut constituer un dossier de preuves à partir de ce qu'elle maîtrise déjà : politique de déplacements, quantités de déchets réellement suivies, fiches techniques de matériaux, factures d'énergie, pratiques de réemploi, caractéristiques des véhicules utilisés pour le marché. Ces informations doivent être exactes, liées au marché et présentées de manière compréhensible.",
-          "Lorsque le destinataire demande seulement une information carbone indicative à l'échelle de l'entreprise et accepte explicitement cette méthode, une estimation agrégée peut être un complément documentaire. Elle n'est pas une garantie de recevabilité ni de points supplémentaires. Avant d'engager une dépense, faites confirmer par le destinataire que le document correspond à son exigence."
+          "Un bilan simplifié peut constituer un complément si le destinataire accepte explicitement les indicateurs énergie et scopes 1 et 2, la méthode et le format. Il ne garantit ni la recevabilité ni des points supplémentaires. Confirmez le périmètre avant toute commande."
         ]
       },
       {
@@ -113,7 +113,7 @@ export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArt
       "Une note environnementale se prépare à partir du RC et du CCTP, pas d'un modèle de réponse universel.",
       "La pondération et les sous-critères doivent être relevés exactement dans le dossier.",
       "Chaque engagement environnemental doit être vérifiable et lié à la prestation.",
-      "Une attestation indicative peut être un complément, uniquement si son périmètre répond à la demande et si l'acheteur l'accepte."
+      "Un bilan simplifié peut être un complément, uniquement si son périmètre énergie et scopes 1 et 2 répond à la demande et si l’acheteur l’accepte."
     ],
     "sections": [
       {
@@ -151,10 +151,10 @@ export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArt
         ]
       },
       {
-        "title": "Étape 4 — Décider si un document CO₂e indicatif a une place",
+        "title": "Étape 4 — Vérifier si un bilan carbone simplifié peut convenir",
         "paragraphs": [
-          "Une attestation CO₂e indicative fondée sur les dépenses de l'entreprise peut documenter un ordre de grandeur général. Elle ne calcule pas automatiquement l'empreinte de chaque chantier ni les scopes d'un inventaire GES complet. Sa vérifiabilité documentaire ne correspond pas à une vérification de fond par un organisme tiers.",
-          "Si le dossier demande un bilan GES selon un référentiel, un facteur d'émission précis, une analyse du cycle de vie ou une donnée par unité de produit, ne présentez pas une attestation indicative comme équivalente. Si le format est libre, interrogez l'acheteur pour vérifier qu'il est accepté et utile à son analyse."
+          "Le bilan simplifié Certif-Scope vise les indicateurs énergie et émissions des scopes 1 et 2 à partir de données physiques. Il ne calcule pas automatiquement l’empreinte d’un chantier et exclut le scope 3. La vérification du nouveau rapport reste à finaliser et ne constituera pas un audit externe.",
+          "Si le dossier exige un inventaire GES selon un référentiel, une analyse du cycle de vie ou une donnée par unité de produit, fournissez les justificatifs attendus. Confirmez auprès de l’acheteur le périmètre, la méthode et le format acceptés avant toute commande."
         ]
       },
       {
@@ -191,7 +191,7 @@ export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArt
     "metaTitle": "Marché public : exemple de critère environnemental à 10 % | Certif-Scope",
     "shortTitle": "Exemple d'un critère environnemental à 10 %",
     "title": "Un marché public avec un critère environnemental à 10 % : ce que l'avis permet de comprendre",
-    "description": "Analyse d'un avis BOAMP d'octobre 2026 : critère environnemental à 10 %, bilan carbone, déchets, mobilité, matériaux et limites d'une attestation CO₂e.",
+    "description": "Analyse d’un avis BOAMP d’octobre 2026 : critère environnemental à 10 %, bilan carbone, déchets, mobilité, matériaux et limites du bilan simplifié.",
     "intro": "Un avis BOAMP publié fin octobre 2026 prévoit un critère environnemental pondéré à 10 %, évoquant notamment le bilan carbone, la mobilité, les déchets et les matériaux. Ce cas réel aide à comprendre ce qu'un candidat doit vérifier, sans transformer une pondération particulière en règle générale.",
     "takeaways": [
       "Le taux de 10 % correspond à cet avis précis, et non à un minimum imposé par la réglementation.",
@@ -231,8 +231,8 @@ export const articles: Record<"obligations" | "guide" | "exemple", RegulatoryArt
       {
         "title": "Est-ce qu'un PDF CO₂e de l'entreprise suffit ?",
         "paragraphs": [
-          "Pas nécessairement, et l'avis ne permet pas de l'affirmer. Une attestation basée sur les dépenses annuelles estime un total indicatif. Elle ne démontre pas à elle seule la valorisation des déchets, les caractéristiques de matériaux ou les émissions exactes d'un chantier.",
-          "Si le RC demande un document carbone indicatif global, une telle pièce peut être étudiée comme annexe, à condition de présenter sa méthode et ses limites et de vérifier que l'acheteur l'accepte. Si un bilan GES complet, une analyse de cycle de vie ou une preuve spécifique à l'offre est demandé, il faut fournir les justificatifs attendus."
+          "Pas nécessairement, et l’avis ne permet pas de l’affirmer. Un bilan organisationnel limité aux scopes 1 et 2 ne démontre pas à lui seul la valorisation des déchets, les caractéristiques des matériaux ou les émissions d’un chantier.",
+          "Si le règlement de consultation accepte explicitement les indicateurs énergie et scopes 1 et 2 à l’échelle de l’entreprise, le rapport peut être étudié comme annexe. Si un inventaire complet, une analyse de cycle de vie ou une preuve spécifique à l’offre est demandé, fournissez les justificatifs attendus."
         ]
       },
       {

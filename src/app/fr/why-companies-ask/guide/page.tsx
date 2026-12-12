@@ -194,7 +194,7 @@ export default function WhyCompaniesAskOverviewGuideFR() {
                     “Je n’ai pas de bilan carbone, que dois-je fournir ?”
                   </p>
                   <p className="text-sm text-gray-700 leading-relaxed mb-4">
-                    Explication pédagogique : attestation indicative vs inventaire complet.
+                     Comprendre la différence entre bilan simplifié et inventaire complet.
                   </p>
                   <Link
                     href="/fr/why-companies-ask/attestation-carbone-pme"
@@ -210,19 +210,19 @@ export default function WhyCompaniesAskOverviewGuideFR() {
           {/* 2. WHAT IS ACCEPTABLE */}
           <section id="acceptable">
             <h2 className="text-2xl font-bold text-[#0B3A63] mb-4">
-              2. Ce qui est acceptable dans la majorité des cas (screening)
+               2. Quel périmètre le destinataire accepte-t-il ?
             </h2>
 
             <p className="text-gray-700 leading-relaxed mb-6">
-              La plupart des demandes CO₂e sont des demandes de screening : un indicateur simple,
-              cohérent et archivable. Un document est généralement acceptable s’il est présenté
-              comme une estimation indicative avec périmètre et limites explicites.
+               Les demandes CO₂e varient selon les destinataires. Vérifiez si les indicateurs
+               énergie et scopes 1 et 2 suffisent, ou si un inventaire plus complet est exigé.
+               Le caractère documentaire d’une demande ne garantit pas son acceptation.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="rounded-2xl border border-green-200 bg-green-50 p-6">
                 <h3 className="text-lg font-semibold text-green-900 mb-3">
-                  Acceptable (screening / dossier)
+                   Cas à confirmer avec le destinataire
                 </h3>
                 <ul className="list-disc ml-6 text-green-900/90 space-y-2">
                   <li>questionnaires ESG fournisseurs</li>
@@ -255,7 +255,7 @@ export default function WhyCompaniesAskOverviewGuideFR() {
 
             <p className="text-gray-700 leading-relaxed mb-4">
               Pour éviter les allers-retours, le document doit être lisible et réutilisable :
-              un résultat agrégé, une méthode déclarée, un périmètre annoncé, des limites,
+               les indicateurs énergie et émissions attendus, une méthode déclarée, un périmètre,
               et des éléments de traçabilité.
             </p>
 
@@ -266,11 +266,11 @@ export default function WhyCompaniesAskOverviewGuideFR() {
               <ul className="list-disc ml-6 text-gray-700 space-y-2">
                 <li>nom de l’organisation (identification simple)</li>
                 <li>année couverte + date d’émission</li>
-                <li>résultat CO₂e agrégé (tCO₂e)</li>
-                <li>méthode déclarée (ex. spend-based) + version des facteurs</li>
+                 <li>énergie en MWh et émissions des scopes 1 et 2 en tCO₂e</li>
+                 <li>consommations physiques, méthode et version des facteurs</li>
                 <li>périmètre annoncé (ce qui est inclus/exclu)</li>
-                <li>clauses visibles : indicatif, non audit, non CSRD/ESRS</li>
-                <li>traçabilité : identifiant unique + lien/QR de vérification</li>
+                 <li>limites : données déclaratives non auditées, scope 3 exclu</li>
+                 <li>référence documentaire ; vérification du nouveau rapport à finaliser</li>
               </ul>
 
               <div className="mt-5">
@@ -405,8 +405,8 @@ export default function WhyCompaniesAskOverviewGuideFR() {
                 Besoin d’un document CO₂e clair et réutilisable ?
               </h2>
               <p className="text-white/90 leading-relaxed max-w-2xl">
-                Certif-Scope produit une attestation CO₂e indicative, standardisée, traçable et
-                vérifiable, conçue pour les workflows d’achats, banques, assurances et screening ESG.
+                 Certif-Scope propose une simulation gratuite de l’énergie et des scopes 1 et 2.
+                 Le rapport prévu à 89 € reste soumis à validation avant ouverture des achats.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">

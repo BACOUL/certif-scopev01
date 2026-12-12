@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Contact — Certif-Scope",
   description:
-    "Contactez Certif-Scope pour le support, les demandes institutionnelles ou toute information générale relative aux attestations carbone.",
+    "Contactez Certif-Scope pour le support, les demandes institutionnelles ou toute information générale relative aux documents carbone.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/contact/",
     languages: {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Contact — Certif-Scope",
     description:
-      "Contactez Certif-Scope pour le support, les demandes institutionnelles ou toute information générale relative aux attestations carbone.",
+      "Contactez Certif-Scope pour le support, les demandes institutionnelles ou toute information générale relative aux documents carbone.",
     url: "https://www.certif-scope.com/fr/contact/",
     siteName: "Certif-Scope",
     type: "website",
@@ -56,7 +56,7 @@ export default function ContactPage() {
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
-      <div className="mb-8 max-w-4xl rounded-xl border bg-[#F8FAFC] p-5"><h2 className="text-xl font-bold text-[#0B3A63]">Avant achat</h2><p className="mt-3 text-gray-700">Consultez le PDF d’exemple avec votre destinataire. Nous pouvons expliquer le périmètre, mais ne pouvons pas garantir son acceptation.</p><div className="mt-4 flex flex-wrap gap-5"><a href="/api/sample" className="font-semibold underline text-[#0B3A63]">Voir l’exemple</a><a href="mailto:contact@certif-scope.com" className="font-semibold underline text-[#0B3A63]">Poser une question</a></div><p className="mt-4 text-sm text-gray-600">Service exploité par Jeason Alexandre Bacoul, entrepreneur individuel. Les informations complètes figurent dans les <a className="underline" href="/fr/legal/">mentions légales</a>.</p></div>
+      <div className="mb-8 max-w-4xl rounded-xl border bg-[#F8FAFC] p-5"><h2 className="text-xl font-bold text-[#0B3A63]">Avant achat</h2><p className="mt-3 text-gray-700">Consultez le PDF d’exemple avec votre destinataire. Nous pouvons expliquer le périmètre, mais ne pouvons pas garantir son acceptation.</p><div className="mt-4 flex flex-wrap gap-5"><a href="/fr/fiche-carbone-fournisseur/specimen/" className="font-semibold underline text-[#0B3A63]">Voir l’exemple</a><a href="mailto:contact@certif-scope.com" className="font-semibold underline text-[#0B3A63]">Poser une question</a></div><p className="mt-4 text-sm text-gray-600">Service exploité par Jeason Alexandre Bacoul, entrepreneur individuel. Les informations complètes figurent dans les <a className="underline" href="/fr/legal/">mentions légales</a>.</p></div>
       {/* CONTENU — LARGEUR CANONIQUE */}
       <div className="max-w-4xl space-y-14">
 
@@ -74,7 +74,7 @@ export default function ContactPage() {
           <ul className="list-disc ml-6 text-gray-700 space-y-2">
             <li>
               <a className="font-semibold underline text-[#0B3A63]" href="mailto:support@certif-scope.com">support@certif-scope.com</a> — support technique,
-              génération d’attestations, accès et utilisation
+              génération de rapports, accès et utilisation
             </li>
             <li>
               <a className="font-semibold underline text-[#0B3A63]" href="mailto:contact@certif-scope.com">contact@certif-scope.com</a> — demandes

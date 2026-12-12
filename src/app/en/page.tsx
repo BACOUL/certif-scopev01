@@ -1,8 +1,8 @@
 import { Home } from "@/components/international/Pages";
-import { internationalCopy } from "@/lib/international-copy";
+import { V2_INTL_REVIEW } from "@/lib/v2-international-review";
 import { pageMetadata } from "@/lib/site-locales";
-const c = internationalCopy.en;
-export const metadata = pageMetadata("en", "home", c.heroSecond, c.description);
+const [title, description, availability] = V2_INTL_REVIEW.en;
+export const metadata = pageMetadata("en", "home", title, description + " " + availability);
 export default function Page() {
   return <Home locale="en" />;
 }

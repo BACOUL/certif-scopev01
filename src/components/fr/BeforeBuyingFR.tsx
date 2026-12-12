@@ -1,13 +1,13 @@
 import Link from "next/link";
 
-const emailSubject = "Validation du périmètre d'un document CO₂e indicatif";
+const emailSubject = "Validation du périmètre d'un bilan carbone simplifié";
 const emailBody = [
   "Bonjour,",
   "",
-  "Avant de commander le document, pouvez-vous confirmer que votre demande accepte une estimation CO₂e indicative fondée sur sept catégories de dépenses externes annuelles ?",
+  "Avant de commander le document, pouvez-vous confirmer que votre demande accepte une estimation de l’énergie et des émissions des scopes 1 et 2, inspirée des indicateurs B3 ?",
   "Ce document ne constitue ni un bilan GES exhaustif (Scopes 1, 2 et 3), ni un audit, ni une certification ou une vérification externe.",
   "",
-  "Voici un exemple gratuit du PDF envisagé : https://www.certif-scope.com/api/sample",
+  "Le modèle de rapport doit être confirmé avec vous avant utilisation.",
   "",
   "Pouvez-vous confirmer que ce format et ce périmètre répondent à votre demande ?",
   "",
@@ -23,21 +23,21 @@ export default function BeforeBuyingFR() {
       className="mt-8 rounded-[26px] border border-[#0B3A63]/15 bg-[#F8FAFC] p-5 md:p-8"
     >
       <p className="text-xs font-bold uppercase tracking-wider text-[#0B3A63]/70">
-        Avant de payer 89 €
+        Vérifier le périmètre avant commande
       </p>
       <h2 id="avant-achat-titre" className="mt-2 text-2xl font-bold text-[#0B3A63]">
         Votre destinataire acceptera-t-il ce document ?
       </h2>
       <p className="mt-3 max-w-4xl leading-relaxed text-[#475569]">
-        Certif-Scope produit un document CO₂e indicatif à partir de vos dépenses externes,
-        et non un bilan carbone complet. L’acceptation dépend des exigences de la personne
+        Certif-Scope propose une simulation des consommations et des émissions des scopes 1 et 2,
+        et non un inventaire exhaustif. L’acceptation dépend des exigences de la personne
         ou de l’organisme qui vous demande un justificatif.
       </p>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         <article className="rounded-xl border border-[#0B3A63]/10 bg-white p-5">
           <h3 className="font-bold text-[#0B3A63]">Adapté à envisager</h3>
           <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-            Une information CO₂e indicative, fondée sur les dépenses, est demandée et
+            Des indicateurs d’énergie et d’émissions des scopes 1 et 2 sont demandés et
             le destinataire accepte explicitement cette méthode et ses limites.
           </p>
         </article>
@@ -57,7 +57,7 @@ export default function BeforeBuyingFR() {
         </article>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <a href="/api/sample" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0B3A63] underline">
+        <a href="/fr/fiche-carbone-fournisseur/specimen/" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0B3A63] underline">
           Voir le PDF exemple gratuit
         </a>
         <a href={mailto} className="font-semibold text-[#0B3A63] underline">

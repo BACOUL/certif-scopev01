@@ -10,9 +10,9 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title:
-    "Attestation carbone entreprise : document CO₂e simple, vérifiable et utilisable | Certif-Scope",
+    "Attestation carbone entreprise : quel bilan carbone simplifié fournir ? | Certif-Scope",
   description:
-    "Attestation carbone entreprise : document CO₂e indicatif pour répondre à un client, un appel d’offres ou un référencement fournisseur. Format clair, standardisé, vérifiable et sans audit complet.",
+    "Vous recherchez une attestation carbone entreprise ? Découvrez le bilan simplifié énergie et scopes 1 et 2, la simulation gratuite et la vérification des documents historiques.",
   alternates: {
     canonical: "https://www.certif-scope.com/fr/attestation-carbone/",
     languages: {
@@ -21,9 +21,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:
-      "Attestation carbone entreprise : document CO₂e simple, vérifiable et utilisable",
+      "Attestation carbone entreprise : quel bilan carbone simplifié fournir ?",
     description:
-      "Répondre rapidement à une demande carbone : attestation CO₂e indicative, claire, datée, vérifiable et adaptée aux dossiers PME.",
+      "Répondre à une demande carbone : énergie et scopes 1 et 2, simulation gratuite, méthode et limites.",
     url: "https://www.certif-scope.com/fr/attestation-carbone/",
     siteName: "Certif-Scope",
     type: "website",
@@ -38,35 +38,35 @@ export default function AttestationCarbonePageFR() {
   const faq = [
     {
       q: "Qu’est-ce qu’une attestation carbone ?",
-      a: "Une attestation carbone est un document CO₂e qui présente un résultat d’émissions, une méthode, une année couverte et des limites explicites. Elle est souvent utilisée pour répondre à une demande client, fournisseur ou appel d’offres.",
+      a: "Le terme attestation carbone peut désigner différents documents. Vérifiez le périmètre exigé. Certif-Scope vise désormais un bilan simplifié fondé sur les consommations physiques et limité à l’énergie et aux scopes 1 et 2.",
     },
     {
       q: "Une attestation carbone remplace-t-elle un bilan carbone complet ?",
-      a: "Non. Une attestation carbone sert à répondre à un besoin de screening documentaire. Elle ne remplace pas un inventaire complet ni un audit réglementaire.",
+      a: "Non. Ni les attestations historiques ni le bilan simplifié ne remplacent un inventaire exhaustif ou un audit externe.",
     },
     {
       q: "Dans quels cas une attestation carbone suffit-elle ?",
-      a: "Dans la majorité des cas PME : référencement fournisseur, appel d’offres sans exigence technique détaillée, demande d’un client, banque ou assurance.",
+      a: "Cela dépend du destinataire : confirmez si les indicateurs énergie et scopes 1 et 2 suffisent, notamment pour un dossier client, fournisseur, bancaire ou un appel d’offres.",
     },
     {
       q: "Que contient une attestation carbone ?",
-      a: "Un résultat CO₂e agrégé, une année couverte, une méthode déclarée, des limites explicites, un identifiant et un mécanisme de vérification.",
+      a: "Le rapport simplifié prévu présente l’énergie en MWh, les émissions des scopes 1 et 2 en tCO₂e, l’exercice, le périmètre, la méthode, les facteurs et les limites.",
     },
     {
       q: "L’attestation carbone est-elle vérifiable ?",
-      a: "Oui. Elle contient un identifiant unique et peut être vérifiée indépendamment pour garantir son intégrité.",
+      a: "Les documents historiques conservent leur parcours de vérification. La vérification du nouveau rapport reste à finaliser et ne constitue pas un audit des consommations déclarées.",
     },
     {
       q: "Une attestation carbone est-elle acceptable pour un appel d’offres ?",
-      a: "Souvent oui, si la demande relève du screening. Si le cahier des charges impose un standard précis, un périmètre détaillé ou une vérification tierce, il faut suivre ce cadre.",
+      a: "Uniquement si le périmètre, la méthode et le format répondent au cahier des charges. Respectez toute exigence spécifique de vérification externe ou d’inventaire complet.",
     },
     {
       q: "Pourquoi une PME choisit-elle une attestation carbone plutôt qu’un bilan complet ?",
-      a: "Parce qu’une attestation carbone permet souvent de répondre plus vite, avec un format clair, archivable et réutilisable, lorsque le besoin réel du dossier est documentaire.",
+      a: "Un rapport limité à l’énergie et aux scopes 1 et 2 peut répondre à une demande proportionnée si son périmètre est accepté. Le scope 3 est exclu.",
     },
     {
-      q: "Quelles données faut-il pour produire une attestation carbone indicative ?",
-      a: "Des dépenses annuelles par catégories suffisent pour un modèle spend-based. Les données physiques détaillées ne sont pas nécessaires pour ce type de document.",
+      q: "Quelles données faut-il pour le bilan carbone simplifié ?",
+      a: "Préparez vos relevés d’électricité, quantités de combustibles, autres sources directes pertinentes, votre exercice et votre périmètre. Une donnée inconnue ne vaut pas zéro.",
     },
   ];
 
@@ -91,7 +91,7 @@ export default function AttestationCarbonePageFR() {
     },
     {
       title: "Méthodologie",
-      text: "Comprendre la logique spend-based, la formule utilisée et les limites du document.",
+      text: "Comprendre le calcul physique, les facteurs d’émission et les limites du bilan simplifié.",
       href: "/fr/product/methodology/",
       cta: "Voir la méthodologie",
     },
@@ -130,7 +130,7 @@ export default function AttestationCarbonePageFR() {
     name: "Attestation carbone entreprise",
     url: pageUrl,
     description:
-      "Attestation carbone entreprise : document CO₂e simple, vérifiable et utilisable pour répondre à une demande client, fournisseur ou appel d’offres.",
+      "Comprendre les demandes d’attestation carbone et le périmètre du bilan simplifié énergie et scopes 1 et 2.",
     isPartOf: {
       "@type": "WebSite",
       name: "Certif-Scope",
@@ -142,23 +142,16 @@ export default function AttestationCarbonePageFR() {
   const jsonLdService = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Attestation carbone indicative pour entreprise",
+    name: "Bilan carbone simplifié pour entreprise",
     provider: {
       "@type": "Organization",
       name: "Certif-Scope",
       url: "https://www.certif-scope.com",
     },
     areaServed: "FR",
-    serviceType: "Document CO₂e indicatif (screening)",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description:
-      "Service de génération d’une attestation carbone indicative spend-based destinée aux workflows fournisseurs, appels d’offres, banque, assurance et screening ESG.",
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/pricing/",
-    },
+      "Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2.",
   };
 
   const jsonLdFAQ = {
@@ -230,10 +223,10 @@ export default function AttestationCarbonePageFR() {
             Attestation carbone entreprise :
             <br />
             <span className="relative inline-block">
-              document CO₂e simple
+              bilan carbone simplifié
               <span className="absolute bottom-1 left-0 h-3 w-full rounded-full bg-[#1FB6C1]/18" />
             </span>{" "}
-            vérifiable et utilisable
+            — énergie et scopes 1 et 2
           </h1>
 
           <p className="mt-4 text-sm font-medium text-[#0B3A63]/75 md:text-base">
@@ -244,25 +237,25 @@ export default function AttestationCarbonePageFR() {
           <div className="mt-6 max-w-4xl space-y-4">
             <p className="text-lg leading-relaxed text-[#475569]">
               <strong className="text-[#0B3A63]">
-                Une attestation carbone permet de répondre rapidement à une
-                demande documentaire
+                Vous recherchez une attestation carbone pour répondre à une
+                demande documentaire ?
               </strong>{" "}
-              avec un document CO₂e clair, daté, archivable et vérifiable,
-              sans lancer automatiquement un audit complet.
+              Estimez gratuitement vos consommations et vos émissions des scopes 1 et 2.
+              Confirmez auprès du destinataire que ce périmètre répond à sa demande.
             </p>
 
             <p className="text-base leading-relaxed text-[#64748B] md:text-lg">
-              Dans beaucoup de cas PME, ce que l’on demande réellement n’est pas
-              un inventaire détaillé, mais un document de screening au bon
-              niveau. Cette page explique quand une attestation carbone suffit,
-              ce qu’elle doit contenir, et comment elle se distingue d’un{" "}
+              Le rapport prévu à 89 € vise les indicateurs énergie et émissions de B3.
+              Sa délivrance commerciale reste à valider. Les anciens documents
+              conservent leur méthode et leurs droits de vérification.
+              Pour comprendre le périmètre, consultez le guide{" "}
               <Link
                 href="/fr/bilan-carbone-pme/"
                 className="underline underline-offset-4 text-[#0B3A63] transition-colors hover:text-[#1FB6C1]"
               >
                 bilan carbone PME
               </Link>{" "}
-              plus large ou d’un travail plus complet.
+              .
             </p>
           </div>
 
@@ -272,8 +265,8 @@ export default function AttestationCarbonePageFR() {
                 Ce que c’est
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                Un document CO₂e indicatif avec résultat, année, méthode,
-                limites explicites et vérification.
+                Le bilan simplifié porte sur l’énergie et les émissions des scopes 1 et 2,
+                avec exercice, périmètre, méthode et limites.
               </p>
             </div>
 
@@ -282,8 +275,8 @@ export default function AttestationCarbonePageFR() {
                 Quand c’est utile
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#475569]">
-                Référencement fournisseur, appel d’offres, demande client,
-                banque, assurance ou screening ESG.
+                Demandes de données carbone pour clients, fournisseurs, banques,
+                assurances ou appels d’offres qui acceptent ce périmètre.
               </p>
             </div>
 
@@ -303,7 +296,7 @@ export default function AttestationCarbonePageFR() {
               href="/fr/generate/"
               className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
             >
-              Générer mon attestation →
+              Calculer gratuitement mon bilan →
             </Link>
 
             <Link
@@ -396,10 +389,10 @@ export default function AttestationCarbonePageFR() {
               </p>
 
               <p className="mt-4 text-base leading-relaxed text-[#475569] md:text-lg">
-                Pour une PME, elle sert souvent à répondre rapidement à une
-                demande externe, là où un inventaire complet serait trop long,
-                trop coûteux ou simplement non exigé. Si tu cherches la vue
-                d’ensemble, la page{" "}
+                Certif-Scope actualise son offre : le rapport de bilan carbone simplifié
+                vise les indicateurs énergie et scopes 1 et 2, sans audit ni inventaire exhaustif.
+                Les attestations historiques restent vérifiables. Pour la vue
+                d’ensemble, consultez le guide{" "}
                 <Link
                   href="/fr/bilan-carbone-pme/"
                   className="underline underline-offset-4 text-[#0B3A63] transition-colors hover:text-[#1FB6C1]"
@@ -414,11 +407,11 @@ export default function AttestationCarbonePageFR() {
                   Ce qu’un tiers comprend immédiatement dans une bonne attestation
                 </h3>
                 <ul className="mt-5 ml-6 list-disc space-y-2 text-sm leading-relaxed text-[#475569] md:text-base">
-                  <li>le résultat CO₂e communiqué ;</li>
+                  <li>l’énergie en MWh et les émissions des scopes 1 et 2 en tCO₂e ;</li>
                   <li>la période couverte ;</li>
-                  <li>la méthode utilisée ;</li>
+                  <li>le périmètre, la méthode et les facteurs d’émission ;</li>
                   <li>les limites du document ;</li>
-                  <li>son identité documentaire et sa vérification.</li>
+                  <li>la référence documentaire et, lorsqu’il est disponible, le dispositif de vérification.</li>
                 </ul>
               </div>
             </section>
@@ -430,16 +423,16 @@ export default function AttestationCarbonePageFR() {
               </h2>
 
               <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-                Une attestation carbone suffit souvent lorsque la demande relève du{" "}
-                <strong className="text-[#0B3A63]">screening documentaire</strong>.
-                Autrement dit, on attend un document archivable et comparable,
-                pas un livrable technique exhaustif.
+                Un bilan simplifié peut convenir si le destinataire accepte les{" "}
+                <strong className="text-[#0B3A63]">indicateurs énergie et scopes 1 et 2</strong>.
+                La seule absence d’une norme imposée ne garantit pas que le périmètre soit suffisant.
+                Confirmez les attentes avant toute commande.
               </p>
 
               <div className="mt-6 grid gap-6 md:grid-cols-2">
                 <div className="rounded-[24px] border border-[#0B3A63]/10 bg-[#F8FAFC] p-6 shadow-sm">
                   <h3 className="text-lg font-semibold text-[#0B3A63]">
-                    Souvent suffisant
+                    Cas à confirmer avec le destinataire
                   </h3>
                   <ul className="mt-4 ml-6 list-disc space-y-2 text-sm leading-relaxed text-[#475569]">
                     <li>référencement fournisseur ;</li>
@@ -493,13 +486,13 @@ export default function AttestationCarbonePageFR() {
                 </h3>
 
                 <ul className="mt-5 ml-6 list-disc space-y-2 text-sm leading-relaxed text-[#475569] md:text-base">
-                  <li>résultat CO₂e agrégé ;</li>
+                  <li>énergie consommée en MWh et émissions des scopes 1 et 2 en tCO₂e ;</li>
                   <li>année couverte et date d’émission ;</li>
-                  <li>méthode déclarée ;</li>
+                  <li>périmètre, méthode et facteurs d’émission ;</li>
                   <li>limites explicites ;</li>
                   <li>PDF standardisé ;</li>
                   <li>identifiant unique ;</li>
-                  <li>logique de vérification.</li>
+                  <li>vérification du nouveau rapport à finaliser.</li>
                 </ul>
 
                 <div className="mt-6 rounded-2xl border border-[#1FB6C1]/18 bg-[linear-gradient(180deg,rgba(31,182,193,0.08)_0%,rgba(31,182,193,0.03)_100%)] p-5">
@@ -507,9 +500,9 @@ export default function AttestationCarbonePageFR() {
                     <strong className="text-[#0B3A63]">
                       Point important :
                     </strong>{" "}
-                    le document doit annoncer clairement qu’il s’agit d’une
-                    attestation indicative de screening, et non d’un audit ou d’un
-                    inventaire complet.
+                    le rapport doit préciser qu’il repose sur des données déclaratives
+                    non auditées, limitées aux scopes 1 et 2, et ne constitue pas un
+                    inventaire exhaustif.
                   </p>
                 </div>
               </div>
@@ -518,12 +511,12 @@ export default function AttestationCarbonePageFR() {
             {/* 4 */}
             <section id="difference" className="scroll-mt-24">
               <h2 className="text-2xl font-extrabold text-[#0B3A63] md:text-3xl">
-                4) Attestation carbone ou bilan carbone complet ?
+                4) Bilan simplifié ou bilan carbone complet ?
               </h2>
 
               <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-                Une attestation carbone et un bilan carbone complet ne répondent
-                pas au même objectif. Le bon choix dépend du niveau réellement
+                Le bilan simplifié et un inventaire complet ne couvrent
+                pas le même périmètre. Le bon choix dépend du niveau réellement
                 attendu dans le dossier.
               </p>
 
@@ -547,9 +540,9 @@ export default function AttestationCarbonePageFR() {
                   </thead>
                   <tbody className="divide-y divide-[#0B3A63]/8">
                     <tr>
-                      <td className="p-4 text-[#475569]">Attestation carbone</td>
-                      <td className="p-4 text-[#475569]">Screening / dossier</td>
-                      <td className="p-4 text-[#475569]">Dépenses annuelles</td>
+                      <td className="p-4 text-[#475569]">Bilan carbone simplifié</td>
+                      <td className="p-4 text-[#475569]">Énergie et scopes 1 et 2</td>
+                      <td className="p-4 text-[#475569]">Consommations physiques et autres sources directes pertinentes</td>
                       <td className="p-4 text-[#475569]">Faible à modérée</td>
                     </tr>
                     <tr>
@@ -613,8 +606,8 @@ export default function AttestationCarbonePageFR() {
                     Référencement fournisseur
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-[#475569]">
-                    Le document sert à éviter un blocage administratif et à
-                    fournir une preuve CO₂e au bon niveau.
+                    Confirmez si le client accepte les indicateurs énergie et scopes 1 et 2.
+                    Le document ne garantit pas un référencement.
                   </p>
                 </div>
 
@@ -623,8 +616,8 @@ export default function AttestationCarbonePageFR() {
                     Banque ou assurance
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-[#475569]">
-                    L’attestation permet une lecture rapide d’un indicateur
-                    environnemental dans un cadre de screening.
+                    Vérifiez si les indicateurs énergie et émissions demandés par la banque
+                    ou l’assureur correspondent au périmètre du bilan simplifié.
                   </p>
                 </div>
 
@@ -633,8 +626,8 @@ export default function AttestationCarbonePageFR() {
                     Appel d’offres
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-[#475569]">
-                    Le document peut suffire lorsque le cahier des charges ne
-                    demande pas un référentiel détaillé ou une vérification tierce.
+                    Le rapport peut convenir si le cahier des charges accepte son périmètre
+                    et sa méthode, sans vérification tierce imposée.
                   </p>
                 </div>
               </div>
@@ -662,9 +655,9 @@ export default function AttestationCarbonePageFR() {
               </h2>
 
               <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
-                Une attestation carbone utile ne doit pas seulement être lisible :
-                elle doit aussi être identifiable et contrôlable. C’est ce qui la
-                rend plus crédible dans un dossier.
+                Les attestations historiques conservent leur vérification documentaire.
+                Le dispositif du nouveau rapport reste à finaliser ; il ne permettra pas
+                de garantir la véracité des consommations déclarées.
               </p>
 
               <div className="mt-6 rounded-[28px] border border-[#0B3A63]/10 bg-[#F8FAFC] p-6 md:p-8">
@@ -727,17 +720,17 @@ export default function AttestationCarbonePageFR() {
 
               <div className="mt-6 rounded-[28px] border border-[#0B3A63]/10 bg-[#0B3A63] p-8 text-white shadow-[0_25px_60px_rgba(11,58,99,0.10)] md:p-10">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-                  Réponse immédiate
+                  Simulation gratuite
                 </p>
 
                 <h2 className="mt-3 text-2xl font-extrabold leading-tight md:text-3xl">
-                  Produire une attestation carbone claire, standardisée et vérifiable
+                  Calculer votre bilan carbone simplifié
                 </h2>
 
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-white/90 md:text-lg">
-                  Certif-Scope permet de générer un document CO₂e indicatif
-                  adapté aux workflows clients, fournisseurs, appels d’offres,
-                  banque et assurance, avec méthode déclarée et limites visibles.
+                  Estimez gratuitement votre énergie et vos émissions des scopes 1 et 2.
+                  Le rapport prévu à 89 € reste soumis à validation avant ouverture des achats.
+                  Le scope 3 et les audits externes sont exclus.
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-3">
@@ -745,7 +738,7 @@ export default function AttestationCarbonePageFR() {
                     href="/fr/generate/"
                     className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-gray-100"
                   >
-                    Générer mon attestation
+                    Calculer gratuitement mon bilan
                   </Link>
 
                   <Link
@@ -809,9 +802,9 @@ export default function AttestationCarbonePageFR() {
                   Rappel de périmètre
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-[#475569]">
-                  Cette page traite l’attestation carbone comme document CO₂e de
-                  screening. Elle ne remplace pas un audit ni un inventaire
-                  complet, et ne constitue pas un reporting CSRD/ESRS.
+                  Le bilan simplifié porte sur l’énergie et les scopes 1 et 2.
+                  Les données sont déclaratives et non auditées. Il ne constitue pas
+                  un BEGES réglementaire ni un rapport VSME complet.
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-3">

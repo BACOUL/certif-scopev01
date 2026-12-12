@@ -176,8 +176,7 @@ export default function LegalPage() {
           </h2>
 
           <p className="text-gray-700 leading-relaxed mb-4">
-            Certif-Scope fournit des calculs CO₂e déterministes basés sur des
-            dépenses déclarées par l’utilisateur. L’exploitant ne peut être tenu
+            Le nouveau bilan carbone simplifié repose sur des consommations physiques et des facteurs d’émission documentés, pour les scopes 1 et 2. Les documents historiques reposaient sur les dépenses déclarées. L’exploitant ne peut être tenu
             responsable :
           </p>
 
@@ -189,8 +188,7 @@ export default function LegalPage() {
           </ul>
 
           <p className="text-gray-700 leading-relaxed mt-4">
-            Les attestations Certif-Scope constituent des estimations indicatives
-            basées sur une méthode spend-based. Elles ne constituent ni un
+            Les documents Certif-Scope présentent des estimations déclaratives non auditées. Le nouveau bilan est limité à son périmètre et aux sources renseignées. Ils ne constituent ni un
             rapport CSRD ou ESRS, ni un audit carbone, ni un inventaire
             réglementaire des émissions.
           </p>
@@ -202,12 +200,7 @@ export default function LegalPage() {
           </h2>
 
           <p className="text-gray-700 leading-relaxed">
-            Certif-Scope applique un modèle privacy-by-design et un traitement
-            sans stockage persistant. Les données financières saisies par
-            l’utilisateur sont traitées temporairement en mémoire à des fins de
-            calcul et ne sont pas conservées dans des bases de données.
-            Les mécanismes de vérification ne reposent sur aucun stockage de
-            documents ni sur des comptes utilisateurs.
+            La simulation du nouveau bilan s’effectue dans le navigateur. La vérification prévue repose sur un registre documentaire minimal, distinct des données carbone et des justificatifs. Le registre commercial reste à raccorder et les modalités définitives de stockage et de conservation doivent être validées avant ouverture. Les modalités historiques restent distinctes.
           </p>
         </section>
 

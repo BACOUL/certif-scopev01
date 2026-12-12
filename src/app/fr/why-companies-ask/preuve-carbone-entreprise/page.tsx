@@ -120,7 +120,7 @@ export default function CompanyCarbonProofFR() {
           </Link>
 
           <Link
-            href="/fr/verify"
+            href="/fr/verify/bilan/"
             className="inline-block text-sm px-4 py-2 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
           >
             Vérifier un document
@@ -230,7 +230,7 @@ export default function CompanyCarbonProofFR() {
                 <li>identification simple de l’entité (nom)</li>
                 <li>année couverte + date d’émission</li>
                 <li>résultat CO₂e agrégé (tCO₂e) et unité</li>
-                <li>méthode déclarée (ex. spend-based) + version des facteurs</li>
+                <li>méthode documentée (quantités physiques) + version des facteurs</li>
                 <li>périmètre annoncé (ce qui est inclus/exclu)</li>
                 <li>clauses visibles : indicatif, non audit, non CSRD/ESRS</li>
                 <li>traçabilité : identifiant unique, lien/QR de vérification</li>
@@ -268,7 +268,7 @@ export default function CompanyCarbonProofFR() {
 
               <div className="mt-5">
                 <Link
-                  href="/fr/verify"
+                  href="/fr/verify/bilan/"
                   className="inline-block text-sm px-4 py-2 rounded-md border border-[#0B3A63] text-[#0B3A63] hover:bg-[#0B3A63] hover:text-white transition-colors"
                 >
                   Vérifier un document
@@ -313,7 +313,7 @@ export default function CompanyCarbonProofFR() {
                 </li>
                 <li>
                   <Link className="underline" href="/fr/product/methodology">
-                    Méthodologie (spend-based)
+                    Méthodologie et facteurs
                   </Link>
                 </li>
                 <li>

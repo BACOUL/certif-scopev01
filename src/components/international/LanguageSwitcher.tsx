@@ -48,6 +48,8 @@ export default function LanguageSwitcher({ locale }: { locale: EuLocale }) {
   const suffix = parameter && value ? `?${parameter}=${encodeURIComponent(value)}` : "";
 
   const destinationFor = (target: EuLocale) => {
+    // V2 verification is French-only for now. Never send its ID to legacy verification.
+    if (normalizedPath === "/fr/verify/bilan/") return target === "fr" ? normalizedPath : `/${target}/`;
     if (isCoreLocale(target)) {
       if (coreLocale && sharedPage === "home") return paths[target][corePage];
       return `${paths[target][sharedPage]}${suffix}`;

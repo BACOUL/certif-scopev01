@@ -1,4 +1,5 @@
 import { FR_HOME_COPY, type HomeContent } from "./home-content-fr";
+import { V2_INTL_REVIEW, V2_SPECIMEN_PATH } from "./v2-international-review";
 import { internationalCopy } from "./international-copy";
 import { paths } from "./site-locales";
 import { EU_HOME_COPY, type EuHomeLocale } from "./eu-home-locales";
@@ -33,7 +34,7 @@ export function getHomeContent(locale: EuHomeLocale): HomeContent {
       sampleAlt: c.sampleAlt,
       links: {
         ...p,
-        sample: `/api/sample?lang=${locale}`,
+        sample: V2_SPECIMEN_PATH,
         packs: `${p.pricing}#packs`,
         guide: p.methodology,
       },
@@ -183,7 +184,7 @@ export function getHomeContent(locale: EuHomeLocale): HomeContent {
     sampleAlt: `${c.contentsTitle} — ${c.sample}`,
     links: {
       generate: `/${locale}/generate/`,
-      sample: `/api/attestation/eu-sample?lang=${locale}`,
+      sample: V2_SPECIMEN_PATH,
       methodology: "/en/product/methodology/",
       contact: "/en/contact/",
       packs: "/en/pricing/#packs",
@@ -332,7 +333,7 @@ export function getHomeNavigation(
       partners: p.contact,
       tender: core ? p.compliance : `/${locale}/#cas-adaptes`,
       why: core ? p.product : `/${locale}/#features`,
-      tenderExample: copy.links.sample,
+      tenderExample: V2_SPECIMEN_PATH,
     },
     labels: {
       home: c?.nav.home ?? HOME_UI[locale as keyof typeof HOME_UI].labels[20],
@@ -346,8 +347,7 @@ export function getHomeNavigation(
       privacy: copy.privacyLink.replace(/\s*→$/, ""),
       verify: c?.nav.verify ?? copy.verifyLink.replace(/\s*→$/, ""),
       pricing: c?.nav.pricing ?? copy.pricingLink,
-      generate:
-        c?.nav.generate ?? HOME_UI[locale as keyof typeof HOME_UI].labels[21],
+      generate: V2_INTL_REVIEW[locale][0],
       contact: copy.contact,
       legal,
       terms,

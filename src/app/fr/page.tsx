@@ -10,14 +10,14 @@ import Homepage from "@/components/international/Homepage";
 /* ======================================================
    SEO / IA — META FR (HOME)
    Objectif : capter “bilan carbone entreprise / PME” sans mentir.
-   Positionnement : indicateur CO₂e indicatif (spend-based) + attestation vérifiable.
+   Positionnement : énergie et scopes 1 et 2, bilan simplifié.
 ====================================================== */
 
 export const metadata: Metadata = {
   title:
-    "Bilan carbone entreprise (PME) : attestation CO₂e indicative | Certif-Scope",
+    "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
   description:
-    "Bilan carbone entreprise / PME : obtenez un indicateur CO₂e indicatif (spend-based : dépenses × facteurs d’émission) avec une attestation standardisée et vérifiable. Utile pour appels d’offres, fournisseurs, banques, assurances et screening ESG. Méthode inspirée du GHG Protocol Scope 3 et références officielles VSME/EFRAG. Ce document n’est ni un bilan carbone complet, ni un audit, ni un reporting CSRD/ESRS.",
+     "Calculez gratuitement votre bilan carbone simplifié : énergie, scopes 1 et 2, indicateurs B3 du cadre volontaire européen. Rapport à 89 € envisagé ; simulation en revue.",
   keywords: [
     "bilan carbone entreprise",
     "bilan carbone PME",
@@ -29,9 +29,9 @@ export const metadata: Metadata = {
     "indicateur CO2e",
     "screening ESG fournisseur",
     "VSME PME",
-    "GHG Protocol spend-based",
+    "GHG Protocol scopes 1 et 2",
     "références carbone PME",
-    "méthode spend-based carbone",
+    "méthode physique émissions carbone",
     "attestation carbone PME",
   ],
   alternates: {
@@ -41,9 +41,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     title:
-      "Bilan carbone entreprise (PME) : attestation CO₂e indicative | Certif-Scope",
+      "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
     description:
-      "Indicateur CO₂e indicatif (spend-based) + attestation standardisée et vérifiable. Utile pour appels d’offres, fournisseurs, banques, assurances et screening ESG. Références officielles VSME/EFRAG et GHG Protocol Scope 3.",
+       "Simulation gratuite de vos consommations et émissions des scopes 1 et 2. Bilan carbone simplifié et limites méthodologiques.",
     url: "https://www.certif-scope.com/fr/",
     siteName: "Certif-Scope",
     locale: "fr_FR",
@@ -51,9 +51,9 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title:
-      "Bilan carbone entreprise (PME) : attestation CO₂e indicative | Certif-Scope",
+      "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
     description:
-      "Indicateur CO₂e indicatif (spend-based) + attestation vérifiable pour appels d’offres, fournisseurs, banques et screening ESG. Méthode inspirée du GHG Protocol Scope 3.",
+       "Bilan carbone simplifié pour PME et TPE : énergie, scopes 1 et 2, cadre volontaire européen B3.",
   },
   robots: {
     index: true,
@@ -69,7 +69,7 @@ export default function HomeFR() {
     "@type": "Organization",
     name: "Certif-Scope",
     url: "https://www.certif-scope.com",
-    logo: "https://www.certif-scope.com/assets/logo.png",
+    logo: "https://www.certif-scope.com/logo.png",
   };
 
   const jsonLdWebSite = {
@@ -83,10 +83,10 @@ export default function HomeFR() {
   const jsonLdWebPage = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "Bilan carbone entreprise (PME) : attestation CO₂e indicative | Certif-Scope",
+    name: "Bilan carbone simplifié PME — scopes 1 et 2 | Certif-Scope",
     url: pageUrl,
     description:
-      "Accueil France : indicateur CO₂e indicatif (spend-based) + attestation standardisée et vérifiable, pour screening appels d’offres, fournisseurs, banque et assurance. Méthode inspirée du GHG Protocol Scope 3, avec références officielles VSME/EFRAG. Non audit, non bilan GES réglementaire, non reporting CSRD/ESRS.",
+       "Bilan carbone simplifié, simulation gratuite de l’énergie et des scopes 1 et 2, inspirée des indicateurs B3 de la norme volontaire européenne. Rapport non commercialisé dans cet aperçu.",
     isPartOf: {
       "@type": "WebSite",
       name: "Certif-Scope",

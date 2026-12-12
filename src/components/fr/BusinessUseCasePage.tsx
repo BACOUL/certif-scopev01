@@ -40,32 +40,25 @@ type BusinessUseCasePageProps = {
   relatedLinks?: RelatedLink[];
 };
 
-const requiredReminder =
-  "L’attestation Certif-Scope est indicative, non auditée, non réglementaire, non CSRD/ESRS, et ne remplace pas un bilan carbone complet, un inventaire GES ou une vérification externe.";
-
-const standardLimits = [
-  "Elle dépend des informations fournies par l’utilisateur.",
-  "Elle convient aux demandes documentaires simples.",
-  "Elle ne garantit pas l’acceptation par un client, une banque, un assureur, un acheteur ou une plateforme.",
-  "Si une méthode obligatoire est imposée, l’entreprise doit suivre cette méthode.",
-];
+const simplifiedReminder = "Bilan carbone simplifié déclaratif et non audité, limité à l’énergie et aux scopes 1 et 2. Scope 3, inventaire exhaustif et rapport de durabilité complet exclus. La délivrance commerciale reste à valider.";
+const simplifiedLimits = ["Les résultats dépendent des données déclarées et des facteurs utilisés.", "Vérifiez que le destinataire accepte le périmètre énergie et scopes 1 et 2.", "Aucune garantie d’acceptation ou de bénéfice financier.", "La simulation est gratuite ; le rapport prévu à 89 € n’est pas encore ouvert à l’achat."];
 
 function PrimaryCtas() {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       <Link
-        href="/fr/generate"
+        href="/fr/generate/#simulation-fournisseur"
         className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#0B3A63] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0B3A63]/90 focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
       >
-        Générer mon attestation — 89 €
+        Calculer gratuitement mon bilan
       </Link>
       <Link
-        href="/api/sample"
+        href="/fr/fiche-carbone-fournisseur/specimen/"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-[#0B3A63] bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
       >
-        Télécharger un exemple gratuit
+        Télécharger le spécimen PDF (4 pages)
       </Link>
     </div>
   );
@@ -131,15 +124,9 @@ export default function BusinessUseCasePage({
       url: "https://www.certif-scope.com/fr/",
     },
     areaServed: "FR",
-    serviceType: "Attestation CO₂e indicative spend-based",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description: serviceDescription,
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/generate",
-    },
+
   };
 
   const jsonLdFAQ = {
@@ -200,7 +187,7 @@ export default function BusinessUseCasePage({
                 Document Certif-Scope
               </p>
               <div className="mt-5 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-                {["Prix fixe 89 €", "PDF vérifiable", "Sans abonnement"].map(
+                {["Simulation gratuite", "Rapport prévu à 89 €", "Scopes 1 et 2"].map(
                   (badge) => (
                     <div
                       key={badge}
@@ -214,7 +201,7 @@ export default function BusinessUseCasePage({
               </div>
               <div className="mt-5 rounded-lg border border-[#0B3A63]/10 bg-white p-4">
                 <p className="text-sm leading-relaxed text-[#0B3A63]/80">
-                  {requiredReminder}
+                  {simplifiedReminder}
                 </p>
               </div>
             </aside>
@@ -258,7 +245,7 @@ export default function BusinessUseCasePage({
                 Comparatif
               </p>
               <h2 className="mt-3 text-3xl font-extrabold text-[#0B3A63]">
-                Bilan carbone complet ou attestation CO₂e indicative ?
+                Bilan carbone complet ou bilan simplifié ?
               </h2>
             </div>
             <div className="mt-8 overflow-x-auto rounded-lg border border-[#0B3A63]/10 bg-white">
@@ -272,7 +259,7 @@ export default function BusinessUseCasePage({
                       Bilan carbone complet
                     </th>
                     <th className="p-4 text-left font-bold text-[#0B3A63]">
-                      Attestation CO₂e indicative Certif-Scope
+                      Bilan carbone simplifié Certif-Scope
                     </th>
                   </tr>
                 </thead>
@@ -301,7 +288,7 @@ export default function BusinessUseCasePage({
         <div className="mx-auto grid max-w-7xl gap-8 px-6 lg:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
-              Ce que Certif-Scope peut fournir
+              Contenu prévu du rapport
             </p>
             <h2 className="mt-3 text-3xl font-extrabold">
               Un PDF standardisé pour une demande documentaire simple
@@ -360,7 +347,7 @@ export default function BusinessUseCasePage({
                 Exemple de formulation
               </p>
               <h2 className="mt-3 text-2xl font-extrabold text-[#0B3A63]">
-                Message court à joindre au document
+                Message à adresser au destinataire avant la commande
               </h2>
               <blockquote className="mt-5 rounded-lg border-l-4 border-[#1FB6C1] bg-[#F8FAFC] p-5 text-base leading-relaxed text-[#0B3A63]/80">
                 “{formulation}”
@@ -375,10 +362,10 @@ export default function BusinessUseCasePage({
                 Limites à connaître avant transmission
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-[#0B3A63]/80">
-                {requiredReminder}
+                {simplifiedReminder}
               </p>
               <ul className="mt-4 space-y-2">
-                {standardLimits.map((item) => (
+                {simplifiedLimits.map((item) => (
                   <li
                     key={item}
                     className="text-sm leading-relaxed text-[#0B3A63]/75"
@@ -451,36 +438,35 @@ export default function BusinessUseCasePage({
         <div className="mx-auto grid max-w-7xl gap-6 px-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
-              PDF vérifiable · prix fixe · sans abonnement
+              Simulation gratuite · énergie · scopes 1 et 2
             </p>
             <h2 className="mt-3 text-3xl font-extrabold">
               Préparer une réponse carbone simple
             </h2>
             <p className="mt-4 max-w-3xl text-sm leading-relaxed text-white/80 md:text-base">
-              Générez une attestation CO₂e indicative à transmettre dans un
-              dossier documentaire, avec méthode déclarée et limites visibles.
+              Estimez gratuitement vos consommations et vos émissions des scopes 1 et 2. Le rapport prévu à 89 € reste soumis à validation avant ouverture des commandes.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
             <Link
-              href="/fr/generate"
+              href="/fr/generate/#simulation-fournisseur"
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
             >
-              Générer mon attestation — 89 €
+              Calculer gratuitement mon bilan
             </Link>
             <Link
-              href="/api/sample"
+              href="/fr/fiche-carbone-fournisseur/specimen/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
             >
-              Télécharger un exemple gratuit
+              Télécharger le spécimen PDF (4 pages)
             </Link>
             <Link
               href="/fr/verify/"
               className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-white/25 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
             >
-              Vérifier une attestation
+              Vérifier un document existant
             </Link>
           </div>
         </div>

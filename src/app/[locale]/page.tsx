@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { V2_INTL_REVIEW } from "@/lib/v2-international-review";
 import EuropeanLanding from "@/components/international/EuropeanLanding";
 import {
-  EU_HOME_COPY,
   EU_HOME_LOCALES,
   EU_OG_LOCALES,
   HOME_LANGUAGE_ALTERNATES,
@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isEuHomeLocale(locale) || FULL_PRODUCT_LOCALES.has(locale)) return {};
 
-  const copy = EU_HOME_COPY[locale as keyof typeof EU_HOME_COPY];
+  const [title, description, availability] = V2_INTL_REVIEW[locale as keyof typeof V2_INTL_REVIEW];
+  const copy = { title, description: description + " " + availability };
   const canonical = `https://www.certif-scope.com/${locale}/`;
 
   return {
@@ -43,10 +44,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       locale: EU_OG_LOCALES[locale],
       images: [
         {
-          url: "https://www.certif-scope.com/og-image.png",
-          width: 1200,
-          height: 630,
-          alt: "Certif-Scope CO₂e attestation",
+          url: "https://www.certif-scope.com/specimens/bilan-carbone-fr-page-1.png",
+          width: 1191,
+          height: 1684,
+          alt: copy.title,
         },
       ],
     },
@@ -54,7 +55,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       card: "summary_large_image",
       title: `${copy.title} | Certif-Scope`,
       description: copy.description,
-      images: ["https://www.certif-scope.com/og-image.png"],
+      images: ["https://www.certif-scope.com/specimens/bilan-carbone-fr-page-1.png"],
     },
     robots: { index: true, follow: true },
   };
