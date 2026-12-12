@@ -6,6 +6,8 @@ on:
       - refonte/conserver-site-existant-20261114
     paths:
       - '.github/workflows/b03-ademe-physical-factors.yml'
+      - 'scripts/b03-check-rte-hourly.py'
+      - 'scripts/b03-compare-ademe-export.py'
 permissions:
   contents: read
 jobs:
