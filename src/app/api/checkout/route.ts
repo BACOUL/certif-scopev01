@@ -13,6 +13,7 @@ import { CarbonRequestError, MAX_ASSESSMENT_BYTES, recalculateOnServer } from "@
 
 import { isLocalReviewCheckoutRequest, localReviewCheckoutEnabled, LOCAL_REVIEW_IDENTITY } from "@/lib/local-review-checkout";
 import { hostedReviewLegacyTarget } from "@/lib/review-order-trial-state";
+import { simulationCsv } from "@/lib/b3-preview-reporting";
 
 export const runtime = "nodejs";
 
@@ -120,8 +121,13 @@ async function legacyPOST(req: Request) {
         mode: "local_review",
         amountCents: 8900,
         year: a.year,
+        scope1T: calculation.report.scope1.value,
         scope2T: calculation.report.scope2.value,
+        totalT: calculation.report.total.value,
         energyMwh: calculation.report.energy.value,
+        // Exact anonymous CSV from the same recalculation: every line, factor,
+        // coverage state and B3 indicator must match the browser export.
+        simulationCsv: simulationCsv(calculation),
       }, {headers: {"Cache-Control": "no-store"}});
     }
     if (Object.prototype.hasOwnProperty.call(body, "productVersion")) {

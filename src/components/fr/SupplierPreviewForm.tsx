@@ -332,7 +332,9 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
       });
       const test = await response.json();
       if (!response.ok || test.mode !== "local_review" || test.amountCents !== 8900 || test.year !== computed.year
-        || test.scope2T !== result.report.scope2.value || test.energyMwh !== result.report.energy.value) throw Error("LOCAL_CHECKOUT_REJECTED");
+        || test.scope1T !== result.report.scope1.value || test.scope2T !== result.report.scope2.value
+        || test.totalT !== result.report.total.value || test.energyMwh !== result.report.energy.value
+        || test.simulationCsv !== simulationCsv(result)) throw Error("LOCAL_CHECKOUT_REJECTED");
       setCheckoutNote(t("Commande fictive vérifiée : 89 € (aucun débit). Le serveur a retrouvé les valeurs du diagnostic."));
     } catch {
       setCheckoutNote(t("La commande fictive n’a pas pu être vérifiée. Aucun paiement lancé."));

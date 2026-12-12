@@ -7,7 +7,8 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
  try{
  for(const width of [390,1280]){
   const page=await browser.newPage();await page.setViewport({width,height:900});
-  const errors=[],api=[],checkoutRequests=[];page.on("pageerror",e=>errors.push(e.message));
+  const errors=[],api=[],checkoutRequests=[],checkoutResponses=[];page.on("pageerror",e=>errors.push(e.message));
+  page.on("response",response=>{if(localCheckout&&response.url()===origin+"/api/checkout/"&&response.request().method()==="POST"&&response.ok())checkoutResponses.push(response.json());});
   await page.setRequestInterception(true);
   page.on("request",async q=>{try{const u=new URL(q.url());if(localCheckout&&u.origin===origin&&q.method()==="POST"&&u.pathname==="/api/checkout/"){checkoutRequests.push(q.postData());await q.continue();return;}if(u.origin===origin&&(!["GET","HEAD"].includes(q.method())||u.pathname.startsWith("/api/")))api.push(q.method()+" "+u.pathname);if(["data:","blob:"].includes(u.protocol)||(u.origin===origin&&["GET","HEAD"].includes(q.method())&&!u.pathname.startsWith("/api/")))await q.continue();else await q.abort();}catch{}});
   const home=await page.goto(origin+"/fr/",{waitUntil:"networkidle2"});assert.equal(home.status(),200);
@@ -210,6 +211,14 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
    assert.equal(request.assessment.identifier,"000000000");
    assert.equal(request.assessment.activities[0].quantity,12000);
    assert.equal(Object.keys(request).sort().join(","),"assessment,productVersion");
+   assert.equal(checkoutResponses.length,1);
+   const recalculated=await checkoutResponses[0];
+   assert.equal(recalculated.scope1T,0);
+   assert.equal(recalculated.scope2T,0.42);
+   assert.equal(recalculated.totalT,0.42);
+   assert.equal(recalculated.energyMwh,12);
+   assert.equal(recalculated.simulationCsv,fs.readFileSync(csvDir+"/"+downloaded,"utf8"));
+   assert.doesNotMatch(recalculated.simulationCsv,/Entreprise fictive|Déclarant fictif|000000000/);
    for(const headers of [{},{origin:"https://example.invalid"}]){
     const rejected=await fetch(origin+"/api/checkout/",{method:"POST",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify(request)});
     assert.equal(rejected.status,403);
