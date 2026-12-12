@@ -214,8 +214,8 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
    assert.equal(checkoutResponses.length,1);
    const recalculated=await checkoutResponses[0];
    assert.equal(recalculated.scope1T,0);
-   assert.equal(recalculated.scope2T,0.42);
-   assert.equal(recalculated.totalT,0.42);
+   assert.ok(Math.abs(recalculated.scope2T-0.42)<1e-12);
+   assert.ok(Math.abs(recalculated.totalT-0.42)<1e-12);
    assert.equal(recalculated.energyMwh,12);
    assert.equal(recalculated.simulationCsv,fs.readFileSync(csvDir+"/"+downloaded,"utf8"));
    assert.doesNotMatch(recalculated.simulationCsv,/Entreprise fictive|Déclarant fictif|000000000/);
@@ -337,6 +337,27 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   assert.doesNotMatch(verifyHtml,/data-verification-record/);
   assert.match(draft.body,/3,0235/);
   assert.match(draft.body,/24,573/);
+  // Compare the actual anonymous CSV download with the same four-page
+  // report for a mixed electricity/gas/diesel case; no server or payment.
+  await page.click(root+" [data-download-diagnostic-csv]");
+  const mixedCsvName="certif-scope-simulation-2025.csv";
+  const mixedCsvEnd=Date.now()+5000;
+  while(!fs.existsSync(csvDir+"/"+mixedCsvName)&&Date.now()<mixedCsvEnd){
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(fs.existsSync(csvDir+"/"+mixedCsvName),"CSV 2025 absent");
+  const mixedCsv=fs.readFileSync(csvDir+"/"+mixedCsvName,"utf8");
+  const csvRows=mixedCsv.replace(/^\uFEFF/,"").trimEnd().split("\r\n").map(row=>row.split(";"));
+  const csvHeader=csvRows.shift();
+  const col=name=>{const index=csvHeader.indexOf(name);assert.ok(index>=0,"CSV header "+name);return index;};
+  const summary=csvRows.find(row=>row[0]==="resume");
+  assert.equal(Number(summary[col("emissions_tco2e")]),3.0235);
+  assert.equal(Number(summary[col("energie_totale_mwh")]),24.573);
+  const indicator=name=>csvRows.find(row=>row[0]==="indicateur_b3"&&row[col("indicateur_b3")]===name);
+  assert.equal(Number(indicator("scope1")[col("valeur_n")]),2.7835);
+  assert.equal(Number(indicator("scope2")[col("valeur_n")]),0.24);
+  assert.doesNotMatch(mixedCsv,/Entreprise fictive|Déclarant fictif|000000000/);
+
   const draftPage=await browser.newPage();
   try{
    await draftPage.setRequestInterception(true);
