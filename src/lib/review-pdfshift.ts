@@ -1,0 +1,54 @@
+import "server-only";
+
+const ENDPOINT = "https://api.pdfshift.io/v3/convert/pdf";
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
+
+// This is deliberately separate from historical issuance and always sends a
+// watermarked test document, anonymously and without using production credits.
+export async function renderReviewPdfWithPdfShift(html: string, fetcher: typeof fetch = fetch): Promise<Uint8Array> {
+  const markers = [
+    ['<html lang="fr">', "SPÉCIMEN • DONNÉES FICTIVES • NON VALABLE"],
+    ['<html lang="en">', "SPECIMEN • FICTIONAL DATA • NOT VALID"],
+    ['<html lang="de">', "MUSTER • FIKTIVE DATEN • UNGÜLTIG"],
+  ] as const;
+  if (!markers.some(([lang, marker]) => html.includes(lang) && html.split(marker).length === 5)) {
+    throw new Error("FICTIONAL_PDF_REQUIRED");
+  }
+  if (!html.includes("</head>")) throw new Error("FICTIONAL_PDF_REQUIRED");
+  // The provider adds a watermark element after the last section. Do not rely
+  // on :last-child to suppress the final break, and never crop pages blindly.
+  // Its sandbox badge also covers the normal top-right QR position; shift
+  // just the test QR into clear header space, without changing the model.
+  const source = html.replace("</head>", "<style>@media print { section.page:nth-of-type(4) { page-break-after: auto !important; break-after: auto !important; } section.page:first-of-type .slot:has(> img.qr) { left: 315pt !important; } }</style></head>");
+  const response = await fetcher(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({source, format: "A4", use_print: true, sandbox: true}),
+    redirect: "error",
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!response.ok || !response.headers.get("content-type")?.toLowerCase().startsWith("application/pdf") || !response.body) {
+    await response.body?.cancel();
+    throw new Error("PDFSHIFT_SANDBOX_FAILED");
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      size += chunk.value.length;
+      if (size > MAX_PDF_BYTES) {
+        await reader.cancel();
+        throw new Error("PDFSHIFT_SANDBOX_PDF_TOO_LARGE");
+      }
+      chunks.push(chunk.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const result = Buffer.concat(chunks, size);
+  if (!result.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw new Error("PDFSHIFT_SANDBOX_INVALID_PDF");
+  return result;
+}

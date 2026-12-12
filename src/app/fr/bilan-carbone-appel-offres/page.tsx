@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Bilan carbone appel d’offres : quel document CO₂e joindre ?",
     description:
-      "Répondre à un appel d’offres avec une attestation CO₂e indicative, datée, limitée et transmissible lorsque le dossier ne demande pas un audit complet.",
+      "Répondre à un appel d’offres : vérifier si le périmètre énergie et scopes 1 et 2 est accepté. Simulation gratuite.",
     url: "https://www.certif-scope.com/fr/bilan-carbone-appel-offres/",
     siteName: "Certif-Scope",
     type: "website",
@@ -35,10 +35,10 @@ const directAnswers = [
   },
   {
     title: "Que joindre rapidement ?",
-    text: "Une attestation CO₂e indicative peut être une pièce complémentaire uniquement si son périmètre et son format répondent à la demande de l’acheteur ; confirmer le besoin avant achat.",
+    text: "Un bilan simplifié peut servir de pièce complémentaire uniquement si l’acheteur accepte ses indicateurs énergie et scopes 1 et 2, sa méthode et son format.",
   },
   {
-    title: "Quand l’attestation ne suffit pas ?",
+    title: "Quand le bilan simplifié ne suffit-il pas ?",
     text: "Si le cahier des charges exige un audit, un inventaire GES complet, une vérification externe ou un format réglementaire, il faut respecter cette exigence.",
   },
 ];
@@ -72,13 +72,13 @@ const tenderScenarios = [
 ];
 
 const expectedItems = [
-  "Résultat CO₂e agrégé en tCO₂e",
+  "Énergie en MWh et émissions des scopes 1 et 2 en tCO₂e",
   "Année couverte par l’estimation",
   "Méthode déclarée et lisible",
   "Limites méthodologiques explicites",
   "PDF daté, archivable et transmissible",
-  "Référence ou ID vérifiable",
-  "Mention : document indicatif, non audit",
+  "Référence documentaire ; vérification du nouveau rapport à finaliser",
+  "Mention : données déclaratives non auditées, scope 3 exclu",
   "Périmètre d’usage clairement indiqué",
 ];
 
@@ -86,7 +86,7 @@ const decisionRows = [
   {
     demand: "Le dossier demande un indicateur carbone sans méthode imposée",
     answer:
-      "Une attestation CO₂e indicative peut être proposée comme complément documentaire, après vérification du périmètre et de son acceptation par le destinataire.",
+      "Un bilan simplifié peut être proposé comme complément après confirmation du périmètre énergie et scopes 1 et 2 et du format par le destinataire.",
   },
   {
     demand: "Le mémoire technique demande une information RSE ou CO₂e",
@@ -96,7 +96,7 @@ const decisionRows = [
   {
     demand: "Le cahier des charges impose une norme, un périmètre ou une vérification",
     answer:
-      "Il faut suivre l’exigence imposée. Une attestation indicative ne remplace pas un audit, une vérification externe ou un inventaire GES complet.",
+      "Respecter l’exigence imposée. Le bilan simplifié ne remplace pas un audit, une vérification externe ou un inventaire complet.",
   },
   {
     demand: "Le délai de dépôt est court",
@@ -113,12 +113,12 @@ const comparisonRows = [
   },
   {
     topic: "Délai",
-    indicative: "Quelques minutes lorsque les dépenses sont disponibles.",
+    indicative: "Simulation en quelques étapes lorsque les consommations sont disponibles.",
     full: "Plusieurs semaines selon la collecte, le périmètre et l’accompagnement.",
   },
   {
     topic: "Coût",
-    indicative: "Prix fixe : 89 €, sans abonnement.",
+    indicative: "Tarif prévu : 89 € par rapport, sans abonnement ; simulation gratuite.",
     full: "Variable selon cabinet, taille de l’entreprise, périmètre et niveau d’analyse.",
   },
   {
@@ -128,7 +128,7 @@ const comparisonRows = [
   },
   {
     topic: "Limite",
-    indicative: "Indicatif, non audit, non inventaire complet Scope 1/2/3, non CSRD/ESRS.",
+    indicative: "Scopes 1 et 2 seulement, données déclaratives non auditées ; scope 3 et rapport de durabilité complet exclus.",
     full: "Plus complet mais plus long, plus coûteux et plus lourd à produire.",
   },
 ];
@@ -163,11 +163,11 @@ const processSteps = [
   },
   {
     title: "Joindre un PDF clair",
-    text: "Fournir un document daté, archivable, avec ID vérifiable et explicite sur sa méthode et ses limites.",
+    text: "Préparer les consommations et conserver les justificatifs ; présenter la méthode et les limites du calcul.",
   },
   {
     title: "Citer le document dans la réponse",
-    text: "Mentionner clairement dans le mémoire technique que le document est indicatif et préciser son périmètre.",
+    text: "Mentionner clairement le périmètre énergie et scopes 1 et 2 et le caractère déclaratif non audité.",
   },
 ];
 
@@ -200,7 +200,7 @@ const relatedPages = [
   },
   {
     title: "Attestation CO₂e PME",
-    text: "Comprendre ce qu’est une attestation indicative et dans quels cas elle peut être utile.",
+    text: "Comprendre les demandes d’attestation CO₂e et distinguer le document historique du bilan simplifié.",
     href: "/fr/attestation-co2-pme/",
   },
   {
@@ -209,13 +209,13 @@ const relatedPages = [
     href: "/fr/bilan-carbone-pme/exemple/",
   },
   {
-    title: "Prix attestation CO₂e",
-    text: "Voir le prix d’un document CO₂e indicatif sans abonnement.",
+    title: "Prix du bilan carbone simplifié",
+    text: "Consulter le tarif prévu de 89 €, sans abonnement.",
     href: "/fr/pricing/",
   },
   {
     title: "Méthodologie Certif-Scope",
-    text: "Comprendre l’approche spend-based, son périmètre et ses limites.",
+    text: "Comprendre le calcul physique, ses facteurs et ses limites.",
     href: "/fr/product/methodology/",
   },
 ];
@@ -227,11 +227,11 @@ const faq = [
   },
   {
     q: "Que joindre si le dossier demande un bilan carbone sans précision ?",
-    a: "Clarifier d’abord l’exigence auprès de l’acheteur. Un document CO₂e indicatif, daté et vérifiable peut être proposé comme complément seulement si le périmètre, la méthode et le format sont acceptés.",
+    a: "Clarifiez l’exigence auprès de l’acheteur. Un bilan simplifié ne peut servir de complément que si le périmètre énergie et scopes 1 et 2, la méthode et le format sont acceptés.",
   },
   {
-    q: "L’attestation Certif-Scope remplace-t-elle un audit carbone ?",
-    a: "Non. Certif-Scope produit une attestation CO₂e indicative, non auditée, non réglementaire et non assimilable à un inventaire GES complet ou à un reporting CSRD/ESRS.",
+    q: "Le bilan simplifié Certif-Scope remplace-t-il un audit carbone ?",
+    a: "Non. Il repose sur des données déclaratives non auditées, exclut le scope 3 et ne constitue ni un BEGES réglementaire ni un rapport VSME complet.",
   },
   {
     q: "Le document est-il utilisable dans un mémoire technique ?",
@@ -239,19 +239,19 @@ const faq = [
   },
   {
     q: "Combien coûte une réponse CO₂e indicative pour appel d’offres ?",
-    a: "Certif-Scope propose une attestation CO₂e indicative à 89 €, sans abonnement. Ce prix ne correspond pas à un audit ou à une mission de conseil carbone complète.",
+    a: "Le tarif prévu du rapport est de 89 €, sans abonnement. La simulation est gratuite ; les commandes restent fermées dans cette prévisualisation.",
   },
   {
     q: "Quelles données faut-il préparer ?",
-    a: "Pour une attestation indicative Certif-Scope, il faut notamment les dépenses annuelles par grandes catégories. Le modèle ne remplace pas une collecte physique détaillée.",
+    a: "Préparez les relevés d’énergie, quantités de combustibles, autres sources directes pertinentes, exercice et périmètre. Une donnée inconnue ne vaut pas zéro.",
   },
   {
     q: "Que faire si l’acheteur exige une norme carbone précise ?",
-    a: "Il faut suivre l’exigence indiquée dans le cahier des charges. Une attestation indicative ne doit pas être utilisée pour remplacer une norme, un audit ou une vérification externe explicitement demandée.",
+    a: "Respectez le cahier des charges. Le bilan simplifié ne remplace pas une norme, un audit ou une vérification externe exigés.",
   },
   {
-    q: "L’attestation peut-elle améliorer la qualité perçue du dossier ?",
-    a: "Elle peut aider à éviter une absence de réponse carbone lorsque la demande est générale. Elle apporte une pièce claire, datée et limitée, mais ne garantit pas la notation ou l’acceptation du dossier.",
+    q: "Le bilan simplifié garantit-il une meilleure notation du dossier ?",
+    a: "Non. Il peut constituer une pièce complémentaire si son périmètre est accepté, mais ne garantit ni la notation ni l’acceptation du dossier.",
   },
   {
     q: "Peut-on utiliser ce document pour un appel d’offres public ?",
@@ -259,7 +259,7 @@ const faq = [
   },
   {
     q: "Certif-Scope calcule-t-il les Scopes 1, 2 et 3 complets ?",
-    a: "Non. Certif-Scope repose sur une estimation indicative basée sur les dépenses agrégées. Le document ne constitue pas un inventaire complet des Scopes 1, 2 et 3.",
+    a: "Non. Le bilan simplifié estime l’énergie et les émissions des scopes 1 et 2 lorsque les sources sont couvertes. Le scope 3 est exclu.",
   },
 ];
 
@@ -270,7 +270,7 @@ export default function BilanCarboneAppelOffresFR() {
     name: "Bilan carbone appel d’offres : quel document CO₂e joindre ?",
     url: pageUrl,
     description:
-      "Guide PME pour répondre à une demande de bilan carbone ou de document CO₂e dans un appel d’offres, avec une attestation indicative lorsque le dossier ne demande pas un audit complet.",
+      "Guide PME sur les demandes de bilan carbone dans les appels d’offres, le périmètre énergie et scopes 1 et 2 et les limites du bilan simplifié.",
     isPartOf: {
       "@type": "WebSite",
       name: "Certif-Scope",
@@ -301,23 +301,16 @@ export default function BilanCarboneAppelOffresFR() {
   const jsonLdService = {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Attestation CO₂e indicative pour appel d’offres",
+    name: "Bilan carbone simplifié pour appel d’offres",
     provider: {
       "@type": "Organization",
       name: "Certif-Scope",
       url: "https://www.certif-scope.com/fr/",
     },
     areaServed: "FR",
-    serviceType: "Attestation CO₂e indicative spend-based",
+    serviceType: "Bilan carbone simplifié — énergie et scopes 1 et 2",
     description:
-      "Service de génération d’un document CO₂e indicatif pour les dossiers clients, fournisseurs, banques, assurances et appels d’offres.",
-    offers: {
-      "@type": "Offer",
-      price: "89",
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-      url: "https://www.certif-scope.com/fr/pricing/",
-    },
+      "Simulation gratuite des indicateurs énergie et émissions des scopes 1 et 2.",
   };
 
   const jsonLdHowTo = {
@@ -394,7 +387,7 @@ export default function BilanCarboneAppelOffresFR() {
             </p>
 
             <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-[#64748B] md:text-base">
-              Cette page explique comment décider quoi joindre, quand une attestation CO₂e indicative peut suffire, comment l’utiliser dans un mémoire technique et quand il faut suivre une exigence plus formelle.
+              Cette page explique comment vérifier le périmètre attendu, quand un bilan simplifié peut convenir et quand une exigence plus formelle impose une autre démarche.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -402,7 +395,7 @@ export default function BilanCarboneAppelOffresFR() {
                 href="/fr/generate/"
                 className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-[#0B3A63] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#082C4B]"
               >
-                Générer une attestation pour mon dossier
+                Calculer gratuitement mon bilan
               </Link>
               <Link
                 href="/fr/pricing/"
@@ -417,7 +410,7 @@ export default function BilanCarboneAppelOffresFR() {
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0C8996]">Actualité réglementaire · Novembre 2026</p>
             <h2 className="mt-3 text-2xl font-extrabold text-[#0B3A63]">Marchés publics : les critères environnementaux évoluent depuis août 2026</h2>
             <p className="mt-3 text-base leading-8 text-[#475569]">
-              Les règles d'attribution des nouveaux marchés prennent désormais en compte les caractéristiques environnementales de l'offre. Cela ne rend pas un bilan carbone d'entreprise obligatoire dans chaque dossier et ne garantit pas l'acceptation d'une attestation indicative.
+              Une exigence environnementale dans un marché ne signifie pas automatiquement que le bilan carbone de l’entreprise est obligatoire. Lisez le dossier de consultation et confirmez les indicateurs attendus ; aucun document Certif-Scope ne garantit l’acceptation.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/fr/marches-publics-2026-obligations-environnementales/" className="rounded-xl bg-[#0B3A63] px-5 py-3 text-sm font-semibold text-white">Comprendre les règles 2026</Link>
@@ -433,7 +426,7 @@ export default function BilanCarboneAppelOffresFR() {
               Que joindre si un appel d’offres demande un bilan carbone ?
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#475569] md:text-lg">
-              Si le dossier ne précise pas de norme, de périmètre détaillé ou d’audit, une PME peut joindre une attestation CO₂e indicative comme pièce documentaire. Elle doit rester claire sur son caractère indicatif, sa méthode, son année, son résultat agrégé et ses limites.
+              Confirmez auprès de l’acheteur si les indicateurs énergie et scopes 1 et 2 sont acceptés. Le rapport doit préciser son exercice, son périmètre, ses facteurs et ses limites. Respectez toute exigence particulière du dossier.
             </p>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {directAnswers.map((item) => (
@@ -599,7 +592,7 @@ export default function BilanCarboneAppelOffresFR() {
               Comparatif
             </p>
             <h2 className="mt-4 text-3xl font-extrabold leading-tight text-[#0B3A63] md:text-4xl">
-              Attestation CO₂e indicative ou bilan carbone complet ?
+              Bilan carbone simplifié ou inventaire complet ?
             </h2>
             <p className="mt-5 text-base leading-relaxed text-[#475569] md:text-lg">
               Les deux réponses n’ont pas le même usage. La première répond à un besoin documentaire simple. Le second sert à une analyse carbone complète ou à une exigence formelle.
@@ -611,7 +604,7 @@ export default function BilanCarboneAppelOffresFR() {
               <thead>
                 <tr className="border-b border-[#0B3A63]/10">
                   <th className="p-5 text-left font-semibold text-[#0B3A63]">Sujet</th>
-                  <th className="p-5 text-left font-semibold text-[#0B3A63]">Attestation CO₂e indicative</th>
+                  <th className="p-5 text-left font-semibold text-[#0B3A63]">Bilan carbone simplifié</th>
                   <th className="p-5 text-left font-semibold text-[#0B3A63]">Bilan carbone complet</th>
                 </tr>
               </thead>
@@ -705,13 +698,13 @@ export default function BilanCarboneAppelOffresFR() {
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-                  Appel d’offres · PDF avec ID vérifiable · sans abonnement
+                  Simulation gratuite · énergie · scopes 1 et 2
                 </p>
                 <h2 className="mt-4 text-3xl font-extrabold leading-tight md:text-4xl">
                   Besoin d’une pièce carbone pour un dossier ?
                 </h2>
                 <p className="mt-5 max-w-3xl text-base leading-relaxed text-white/85 md:text-lg">
-                  Générez une attestation CO₂e indicative à 89 €, avec méthode déclarée, limites visibles et format PDF transmissible.
+                  Estimez gratuitement vos consommations et vos émissions des scopes 1 et 2. Le rapport prévu à 89 € reste soumis à validation avant ouverture des commandes.
                 </p>
               </div>
 
@@ -720,7 +713,7 @@ export default function BilanCarboneAppelOffresFR() {
                   href="/fr/generate/"
                   className="inline-flex min-h-[50px] items-center justify-center rounded-xl bg-white px-6 py-3 text-sm font-semibold text-[#0B3A63] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/90"
                 >
-                  Générer mon attestation
+                  Calculer gratuitement mon bilan
                 </Link>
                 <Link
                   href="/fr/pricing/"
@@ -733,7 +726,7 @@ export default function BilanCarboneAppelOffresFR() {
           </div>
 
           <p className="mx-auto mt-8 max-w-4xl text-center text-xs leading-relaxed text-[#64748B] md:text-sm">
-            Certif-Scope produit une attestation CO₂e indicative basée sur les dépenses. Le document ne constitue pas un audit carbone, un inventaire GES complet, une vérification externe, ni un reporting CSRD/ESRS.
+            Estimation déclarative limitée aux scopes 1 et 2, non auditée. Scope 3 et rapport de durabilité complet exclus ; les facteurs et la délivrance commerciale restent à valider.
           </p>
         </div>
       </section>

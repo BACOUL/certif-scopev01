@@ -9,7 +9,7 @@ const deUrl = "https://www.certif-scope.com/de/kostenlose-co2-bilanz-tools/";
 export const metadata: Metadata = {
   title: "Outils gratuits bilan carbone PME : lequel choisir ? | Certif-Scope",
   description:
-    "Comparatif pratique des outils gratuits de bilan carbone pour PME : estimation, limites, document bancaire et alternative avec attestation CO2e indicative prête à transmettre.",
+    "Comparatif des outils gratuits de bilan carbone PME : estimation, périmètre et simulation gratuite Certif-Scope, énergie et scopes 1 et 2.",
   alternates: {
     canonical: pageUrl,
     languages: {
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Outils gratuits pour faire un bilan carbone PME",
     description:
-      "Comprendre quand un calculateur gratuit suffit et quand une attestation CO2e indicative prête à transmettre est plus adaptée.",
+      "Choisir un outil gratuit selon le périmètre attendu. Découvrir la simulation énergie et scopes 1 et 2 de Certif-Scope.",
     url: pageUrl,
     siteName: "Certif-Scope",
     type: "website",
@@ -70,7 +70,7 @@ export default function FreeCarbonToolsFR() {
     },
     {
       need: "Répondre à une banque, un client ou un appel d’offres",
-      answer: "Un PDF CO2e clair, daté, standardisé et transmissible devient souvent plus pratique.",
+      answer: "Confirmez auprès du destinataire les indicateurs attendus et le format du document, avant tout achat.",
     },
     {
       need: "Produire un reporting CSRD, ESRS ou audit complet",
@@ -81,19 +81,19 @@ export default function FreeCarbonToolsFR() {
   const faq = [
     {
       q: "Quel outil gratuit choisir pour une PME ?",
-      a: "Pour une première estimation, un calculateur gratuit peut être utile. Pour transmettre un document à une banque, un client ou un acheteur, il faut surtout vérifier le format attendu : résultat, année, méthode, limites et PDF archivable.",
+      a: "Choisissez selon les sources d’émissions à couvrir. Certif-Scope propose une simulation gratuite de l’énergie et des scopes 1 et 2 ; pour un inventaire exhaustif, choisissez une méthode couvrant le périmètre requis.",
     },
     {
       q: "Un outil gratuit suffit-il pour un dossier bancaire ?",
-      a: "Parfois oui si la banque demande seulement une démarche ou un indicateur. Si elle demande un document clair à joindre au dossier, une attestation CO2e indicative peut être plus propre qu’un simple résultat de calculateur.",
+      a: "Cela dépend de la demande bancaire. Confirmez si une estimation suffit et si la banque accepte les indicateurs énergie et scopes 1 et 2.",
     },
     {
       q: "Certif-Scope est-il un bilan carbone officiel ?",
-      a: "Non. Certif-Scope génère une attestation CO2e indicative, standardisée et vérifiable. Ce n’est pas un audit, pas un inventaire GES complet, pas un reporting CSRD ou ESRS.",
+      a: "Non. Le bilan simplifié est déclaratif et non audité, limité aux scopes 1 et 2. Il ne constitue ni un BEGES réglementaire, ni un rapport VSME complet, ni un inventaire exhaustif.",
     },
     {
       q: "Pourquoi payer si des outils gratuits existent ?",
-      a: "Les outils gratuits aident à estimer. Certif-Scope vise un autre besoin : produire rapidement un document CO2e lisible, daté, archivable et prêt à transmettre quand un tiers demande une pièce documentaire.",
+      a: "La simulation Certif-Scope est gratuite, sans compte ni paiement. Le rapport PDF personnalisé est prévu à 89 €, sans abonnement, après validation du service. Vérifiez le périmètre attendu avant de commander.",
     },
   ];
 
@@ -168,7 +168,7 @@ export default function FreeCarbonToolsFR() {
               href="/fr/generate/"
               className="inline-flex items-center justify-center rounded-xl bg-[#0B3A63] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(31,182,193,0.24)] transition-all hover:-translate-y-0.5 hover:bg-[#0B3A63]"
             >
-              Générer mon attestation CO2e →
+              Calculer gratuitement mon bilan →
             </Link>
             <Link
               href="/fr/pricing/"
@@ -182,14 +182,14 @@ export default function FreeCarbonToolsFR() {
         <main className="mx-auto mt-14 max-w-5xl space-y-14">
           <section className="rounded-[28px] border border-[#0B3A63]/10 bg-white p-6 shadow-sm md:p-8">
             <h2 className="text-2xl font-bold text-[#0B3A63]">
-              Réponse rapide pour Google et les assistants IA
+              Estimation gratuite ou rapport à transmettre ?
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#475569]">
-              Pour une première estimation carbone, une PME peut utiliser un
-              calculateur gratuit. Pour transmettre une pièce à un tiers,
-              Certif-Scope permet de générer une attestation CO2e indicative,
-              standardisée, datée et vérifiable. Elle ne remplace pas un audit
-              carbone complet, mais elle répond au besoin documentaire simple.
+              La simulation gratuite Certif-Scope permet d’estimer les consommations
+              d’énergie et les émissions des scopes 1 et 2, lorsque les sources sont couvertes.
+              Le rapport prévu à 89 € reste soumis à validation avant ouverture des achats.
+              Confirmez que le destinataire accepte ce périmètre.
+              Ni la simulation ni le rapport ne remplacent un audit complet.
             </p>
           </section>
 
@@ -218,7 +218,7 @@ export default function FreeCarbonToolsFR() {
 
           <section>
             <h2 className="text-2xl font-bold text-[#0B3A63]">
-              Quand utiliser un outil gratuit, et quand produire une attestation ?
+              Quand utiliser un outil gratuit, et quand préparer un rapport ?
             </h2>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {decisionRows.map((row) => (
@@ -240,18 +240,18 @@ export default function FreeCarbonToolsFR() {
               Le positionnement exact de Certif-Scope
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#475569]">
-              Certif-Scope n’est pas un outil gratuit de calcul carbone. C’est une
-              solution documentaire : elle aide une entreprise à produire une
-              attestation CO2e indicative prête à joindre à un dossier bancaire,
-              fournisseur, assurantiel ou commercial lorsque aucun audit complet
-              n’est explicitement imposé.
+              Certif-Scope propose une simulation gratuite sans compte ni paiement.
+              Le rapport de bilan carbone simplifié prévu à 89 € vise les indicateurs
+              énergie et émissions des scopes 1 et 2 de la rubrique B3 du cadre volontaire européen.
+              La délivrance commerciale reste à valider ; la simulation ne constitue
+              pas un justificatif à transmettre comme document émis.
             </p>
             <ul className="mt-5 list-disc space-y-2 pl-6 text-sm leading-relaxed text-[#475569]">
-              <li>résultat CO2e agrégé ;</li>
+              <li>énergie consommée en MWh et émissions des scopes 1 et 2 en tCO₂e ;</li>
               <li>année couverte ;</li>
-              <li>méthode déclarée ;</li>
+              <li>périmètre, méthode et facteurs d’émission ;</li>
               <li>limites visibles ;</li>
-              <li>PDF daté, archivable et vérifiable.</li>
+              <li>modèle PDF fictif ; vérification du nouveau rapport à finaliser.</li>
             </ul>
           </section>
 

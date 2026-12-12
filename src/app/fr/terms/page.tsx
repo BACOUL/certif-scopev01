@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Conditions d’utilisation — Certif-Scope",
     description:
-      "Conditions contractuelles encadrant l’usage de Certif-Scope et l’émission d’attestations CO₂e indicatives spend-based.",
+      "Conditions d’utilisation du site Certif-Scope et informations sur le futur bilan carbone simplifié.",
     url: "https://www.certif-scope.com/fr/terms/",
     siteName: "Certif-Scope",
     type: "website",
@@ -50,7 +50,7 @@ export default function TermsPageFR() {
             name: "Conditions d’utilisation",
             url: "https://www.certif-scope.com/fr/terms/",
             description:
-              "Conditions d’utilisation encadrant l’usage de Certif-Scope et l’émission d’attestations CO₂e.",
+              "Conditions d’utilisation du site, projet de vente du bilan carbone et droits des anciens clients.",
             isPartOf: {
               "@type": "WebSite",
               name: "Certif-Scope",
@@ -91,7 +91,7 @@ export default function TermsPageFR() {
       {/* EN-TÊTE CANONIQUE */}
       <header className="mb-8 md:mb-14">
         <p className="uppercase text-xs tracking-wider text-[#64748B] mb-3">
-          Attestation CO₂e — Cadre légal
+          Certif-Scope — Cadre légal
         </p>
 
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#0B3A63] mb-6">
@@ -99,14 +99,30 @@ export default function TermsPageFR() {
         </h1>
 
         <p className="text-lg text-gray-700 leading-relaxed max-w-3xl">
-          Les présentes Conditions d’utilisation encadrent l’usage de Certif-Scope
-          et l’émission d’Attestations CO₂e standardisées. En générant une Attestation,
-          l’utilisateur reconnaît avoir lu et accepté ces Conditions dans leur intégralité.
+          Cette page distingue le nouveau bilan carbone simplifié en cours de préparation des documents historiques déjà délivrés. Aucun achat du nouveau bilan n’est possible dans cet aperçu.
         </p>
 
         <div className="w-20 h-[2px] bg-gray-300 mt-10" />
       </header>
 
+      <section className="mb-12 rounded-2xl border border-slate-200 bg-slate-50 p-6 max-w-4xl" aria-label="Projet de conditions du bilan carbone">
+        <h2 className="text-xl font-bold text-[#0B3A63]">Nouveau bilan carbone simplifié — projet de conditions</h2>
+        <p className="mt-3">Le service envisagé comporte une simulation gratuite et un rapport PDF personnalisé à 89 €, sans abonnement. Le périmètre couvre les consommations d’énergie et les émissions des scopes 1 et 2, selon la méthode et les facteurs documentés. Les résultats déclaratifs ne constituent ni un audit, ni une certification, ni un BEGES réglementaire, ni un rapport VSME complet.</p>
+        <p className="mt-3">Le QR code permettra de consulter le statut documentaire et les informations d’identification du bilan ; le contrôle facultatif du fichier PDF vérifiera son intégrité, pas les données déclarées.</p>
+        <div className="mt-4 space-y-3">
+          <h3 className="font-bold">Conditions de vente proposées — clients professionnels</h3>
+          <p>La simulation est gratuite et ne vaut pas commande. Le bilan unitaire est proposé à 89 €, les packs de 5, 10 et 50 bilans à 349 €, 590 € et 2 450 €. Le prix total, les taxes applicables, le délai de délivrance et les conditions du pack seront communiqués avant validation de la commande. Aucun abonnement ni renouvellement automatique.</p>
+          <p>Le paiement est exigible à la commande par Stripe. Une confirmation de paiement et une facture seront mises à disposition. En cas d'incident, le support vérifiera la commande avant tout nouvel achat. Pour les sommes professionnelles exigibles restées impayées, le projet prévoit des pénalités au taux de refinancement de la BCE majoré de dix points, exigibles sans rappel dès le lendemain de l'échéance, et l'indemnité forfaitaire légale de 40 € pour frais de recouvrement. Cette clause reste soumise à validation avant ouverture.</p>
+          <p>Chaque crédit donne droit à un document dans le périmètre et selon les conditions acceptées lors de l'achat. Les anciens crédits conservent leurs droits acquis, leur solde et leur échéance. Aucun nouveau paiement ne sera demandé pour résoudre un simple problème technique de clé. Le passage au nouveau format ne sera pas imposé aux anciens clients. Une ancienne clé ne doit pas être échangée ou désactivée sans rapprochement de son solde et de son échéance ; le support traitera les cas particuliers sans nouvelle facturation du droit déjà acquis.</p>
+          <p>En cas de non-délivrance imputable au service, le support proposera une correction, une nouvelle délivrance ou, si nécessaire, le remboursement de la prestation non exécutée. Une correction des données déclarées n'est pas assimilée à une panne du service. Les droits impératifs de l'acheteur restent applicables.</p>
+          <p>Le service est destiné aux professionnels agissant pour leur activité. Les règles impératives de protection des consommateurs et les exceptions légales applicables à certains professionnels ne sont pas écartées. Aucun renoncement automatique à un droit de rétractation n'est présumé.</p>
+          <p>Le rapport peut être communiqué aux destinataires professionnels choisis par le client. Il ne garantit pas son acceptation par un tiers. La vérification du document ne certifie pas les données déclarées. Contact : <a className="underline" href="mailto:contact@certif-scope.com">contact@certif-scope.com</a>.</p>
+          <p className="font-semibold">Projet non contractuel : achat fermé. Fiscalité, durée et conditions des nouveaux packs, délai de délivrance et clauses définitives à valider avant activation.</p>
+        </div>
+        <a href="/fr/product/methodology/" className="mt-3 inline-block underline text-[#0B3A63]">Méthode et périmètre</a>
+      </section>
+      <h2 className="mb-6 text-xl font-bold text-[#0B3A63]">Conditions historiques — ancienne attestation CO₂e</h2>
+      <p className="mb-6 text-sm text-gray-700">Le texte ci-dessous décrit l’ancien service. Il ne constitue pas les conditions contractuelles du nouveau bilan et n’altère pas les droits acquis des anciens clients.</p>
       {/* CONTENU */}
       <div className="max-w-4xl mx-auto space-y-14">
         <section>
@@ -184,11 +200,10 @@ export default function TermsPageFR() {
 
         <section>
           <h2 className="text-2xl font-bold text-[#0B3A63] mb-4">
-            6. Absence de droit de rétractation
+            6. Droit de rétractation et droits impératifs
           </h2>
           <p className="text-gray-700 leading-relaxed">
-            Conformément à la directive (UE) 2011/83/UE, le droit de rétractation
-            ne s’applique pas aux services numériques pleinement exécutés.
+            Les dispositions impératives applicables au contrat prévalent. Lorsqu’un droit de rétractation existe, la fourniture immédiate d’un service ou d’un contenu numérique ne suffit pas à le supprimer : les conditions légales, notamment les accords exprès et confirmations requis, doivent être respectées.
           </p>
         </section>
 

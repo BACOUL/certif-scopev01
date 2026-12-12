@@ -242,7 +242,7 @@ export default async function VerifyPageFR({ searchParams }: VerifyPageProps) {
       {!hasQrVerification && (
         <header className="mb-14 rounded-3xl border border-[#E2E8F0] bg-gradient-to-br from-white via-[#F8FAFC] to-[#EEF8FA] px-6 py-10 md:px-10 md:py-14 shadow-sm">
           <p className="uppercase text-xs tracking-[0.22em] text-[#64748B] mb-4">
-            Attestation CO₂e — Vérification
+            Ancienne attestation CO₂e — Vérification
           </p>
 
           <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
@@ -254,10 +254,11 @@ export default async function VerifyPageFR({ searchParams }: VerifyPageProps) {
               <p className="text-lg text-gray-700 leading-relaxed max-w-3xl">
                 Scannez le QR code présent sur une attestation Certif-Scope pour
                 ouvrir cette page avec les éléments de vérification du document.
-                La vérification avancée du PDF signé reste disponible plus bas.
+                La vérification avancée du PDF signé reste disponible plus bas pour les anciennes attestations.
                 Le QR code permet de lire les informations transmises. Cette lecture ne vérifie pas la signature ni l’authenticité du PDF.
               </p>
 
+              <p className="mt-5"><a href="/fr/verify/bilan/" className="font-semibold underline text-[#0B3A63]">Vérifier un nouveau bilan carbone simplifié</a></p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <span className="inline-flex items-center rounded-full border border-[#D7E7EC] bg-white px-4 py-2 text-sm font-medium text-[#0B3A63]">
                   QR code de vérification

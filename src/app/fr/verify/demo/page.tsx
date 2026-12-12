@@ -156,24 +156,24 @@ export default function VerifyDemoPageFR() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Link
-                  href="/api/sample"
+                  href="/fr/verify/bilan/?id=CS-SPECIMEN-2023-0001"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-[#0B3A63] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0B3A63]/90 focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
                 >
-                  Télécharger un exemple gratuit
+                  Voir la vérification du nouveau spécimen
                 </Link>
                 <Link
                   href="/fr/verify/"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-[#0B3A63] bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-white/80 focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
                 >
-                  Vérifier une attestation réelle
+                  Vérifier un document déjà délivré
                 </Link>
                 <Link
-                  href="/fr/generate"
+                  href="/fr/generate/#simulation-fournisseur"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-[#0B3A63] bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-white/80 focus:outline-none focus:ring-2 focus:ring-[#0B3A63] focus:ring-offset-2"
                 >
-                  Générer mon attestation — 89 €
+                  Essayer le diagnostic gratuit
                 </Link>
               </div>
             </header>
@@ -300,7 +300,7 @@ export default function VerifyDemoPageFR() {
             <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
-                  Exemple gratuit · Vérification réelle · attestation 89 €
+                  Spécimen fictif · Vérification des anciens documents · Diagnostic gratuit
                 </p>
                 <h2 className="mt-3 text-3xl font-extrabold">
                   Tester le parcours ou produire votre document
@@ -308,24 +308,24 @@ export default function VerifyDemoPageFR() {
               </div>
               <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
                 <Link
-                  href="/api/sample"
+                  href="/fr/verify/bilan/?id=CS-SPECIMEN-2023-0001"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#0B3A63] transition hover:bg-[#F8FAFC] focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
                 >
-                  Télécharger un exemple gratuit
+                  Voir la vérification du nouveau spécimen
                 </Link>
                 <Link
                   href="/fr/verify/"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
                 >
-                  Vérifier une attestation réelle
+                  Vérifier un document déjà délivré
                 </Link>
                 <Link
-                  href="/fr/generate"
+                  href="/fr/generate/#simulation-fournisseur"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-lg border border-white/40 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-[#0B3A63]"
                 >
-                  Générer mon attestation — 89 €
+                  Essayer le diagnostic gratuit
                 </Link>
               </div>
             </div>
