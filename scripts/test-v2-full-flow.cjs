@@ -108,7 +108,39 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
   };
  // Explicit opt-in; regular CI uses only its local browser and no provider.
  const renderPdf=process.env.CS_PDFSHIFT_SANDBOX==="1"?load("review-pdfshift").renderReviewPdfWithPdfShift:render;
+ let authenticatedAdapterTested=false;
  const providerRender=async html=>{
+  if(!authenticatedAdapterTested){
+   authenticatedAdapterTested=true;
+   const {renderCleanFictionalPdfWithPdfShift}=load("review-pdfshift");
+   const key="sk_FICTIONAL_TEST_KEY_ONLY";
+   const calls=[];
+   const fake=async(url,options)=>{
+    calls.push({url,options});
+    assert.equal(options.headers["X-API-Key"],key);
+    assert.equal(options.redirect,"error");
+    if(options.method==="GET")return new Response("{}",{headers:{"content-type":"application/json"}});
+    assert.equal(url,"https://api.pdfshift.io/v3/convert/pdf");
+    const payload=JSON.parse(options.body);
+    assert.equal(payload.sandbox,false);
+    assert.equal(payload.source,html);
+    assert.equal(payload.format,"A4");
+    assert.equal(payload.use_print,true);
+    return new Response("%PDF-fixture",{headers:{"content-type":"application/pdf"}});
+   };
+   assert.equal(Buffer.from(await renderCleanFictionalPdfWithPdfShift(html,key,fake)).toString(),"%PDF-fixture");
+   assert.equal(calls.length,2);
+   assert.equal(calls[0].url,"https://api.pdfshift.io/v3/credits/usage");
+   assert.equal(calls[0].options.method,"GET");
+   let failedCalls=0;
+   await assert.rejects(renderCleanFictionalPdfWithPdfShift(html,key,async()=>{
+    failedCalls++;return new Response(null,{status:401});
+   }),/PDFSHIFT_REVIEW_AUTHENTICATION_FAILED/);
+   assert.equal(failedCalls,1);
+   await assert.rejects(renderCleanFictionalPdfWithPdfShift("<html>real data</html>",key,()=>{throw Error("must not contact provider")}),/FICTIONAL_PDF_REQUIRED/);
+   await assert.rejects(renderCleanFictionalPdfWithPdfShift(html,"",()=>{throw Error("must not contact provider")}),/PDFSHIFT_REVIEW_KEY_REQUIRED/);
+   console.log("PASS authenticated PDFShift adapter: original specimen HTML, no sandbox flag enabled, authentication failure stops conversion; mocked HTTP only.");
+  }
   if(renderPdf===render)return render(html);
   renders++;
   return renderPdf(html);

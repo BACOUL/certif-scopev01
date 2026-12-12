@@ -2,6 +2,12 @@
 Mis en place le 26 novembre 2026 après l'annonce par le propriétaire de la deuxième vente organique de l'attestation à 89 €.
 
 
+## PDFShift — préparation du mode sans filigrane
+
+Documentation fournisseur : https://help.pdfshift.io/why-the-watermark-is-present-when-sandbox-is-set-to-false et https://pdfshift.io/pricing/. Offre gratuite annoncée à 50 crédits mensuels (1 crédit par tranche de 5 Mo), conversion authentifiée hors sandbox. Le projet historique possède déjà une variable PDFSHIFT_API_KEY chiffrée ; son activité et le quota du compte n'ont pas été vérifiés. Aucune clé PDFShift dans le projet de revue au moment du contrôle. Ne pas lire, copier ou modifier les clés historiques.
+
+Le nouvel adaptateur de revue authentifié accepte exclusivement un HTML fictif marqué sur les quatre pages et une clé fournie explicitement. Il vérifie d'abord l'authentification avec GET /v3/credits/usage, puis envoie le HTML d'origine avec sandbox:false ; aucun déplacement du QR destiné au filigrane de test. L'authentification seule ne confirme pas un quota gratuit disponible. Aucune route n'appelle cet adaptateur à ce stade ; les essais historiques restent anonymes, sans crédits et inchangés. Tests de transport avec réponses simulées, aucune requête réelle payante. Après vérification du forfait et du quota, prévoir un essai distinct avec clé dédiée, contrôler les quatre pages et le QR ; ne jamais remplacer le PDF déjà enregistré par un rendu différent ni modifier son empreinte.
+
 ## Point de reprise — recette hébergée réussie le 12 décembre 2026 à 23 h 03 (Paris)
 
 - Déploiement isolé Vercel `dpl_HChuSJmMSLp6w2xewEdvDKfgx1JN`, SHA `1a32f87517317360e367cdc35f09580276df6118`, READY ; quatre suites applicatives réussies. Le contrôle hébergé en lecture seule a confirmé registre et catalogue Stripe.
