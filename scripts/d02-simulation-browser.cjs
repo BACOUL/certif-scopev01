@@ -352,7 +352,10 @@ const out="artifacts/d02-simulation";fs.mkdirSync(out,{recursive:true});
   const col=name=>{const index=csvHeader.indexOf(name);assert.ok(index>=0,"CSV header "+name);return index;};
   const summary=csvRows.find(row=>row[0]==="resume");
   assert.equal(Number(summary[col("emissions_tco2e")]),3.0235);
-  assert.equal(Number(summary[col("energie_totale_mwh")]),24.573);
+  // The CSV retains full precision; the PDF displays energy to 3 decimals.
+  const energyMwh=Number(summary[col("energie_totale_mwh")]);
+  assert.ok(Math.abs(energyMwh-24.5726666666667)<1e-12);
+  assert.equal(energyMwh.toFixed(3),"24.573");
   const indicator=name=>csvRows.find(row=>row[0]==="indicateur_b3"&&row[col("indicateur_b3")]===name);
   assert.equal(Number(indicator("scope1")[col("valeur_n")]),2.7835);
   assert.equal(Number(indicator("scope2")[col("valeur_n")]),0.24);
