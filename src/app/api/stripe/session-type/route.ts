@@ -34,6 +34,13 @@ export async function GET(req: Request) {
     // ✅ CAS STRIPE
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
+    if (session.payment_status !== "paid") {
+      return NextResponse.json(
+        { error: "PAYMENT_NOT_COMPLETED" },
+        { status: 403 }
+      );
+    }
+
     const product = session.metadata?.product;
 
     if (product === "certif-scope-pack") {
