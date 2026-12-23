@@ -5,28 +5,11 @@ import { useEffect, useState } from "react";
 type SuccessType = "loading" | "attestation" | "pack" | "error";
 
 export default function SuccessClient({
-  sessionId: initialSessionId,
+  sessionId,
 }: {
   sessionId: string | null;
 }) {
-  const [sessionId, setSessionId] = useState<string | null>(
-    initialSessionId
-  );
   const [type, setType] = useState<SuccessType>("loading");
-
-  // ======================================================
-  // SESSION ID RESOLUTION (SERVER → CLIENT FALLBACK)
-  // ======================================================
-  useEffect(() => {
-    if (sessionId) return;
-
-    const params = new URLSearchParams(window.location.search);
-    const sid = params.get("session_id");
-
-    if (sid) {
-      setSessionId(sid);
-    }
-  }, [sessionId]);
 
   // ======================================================
   // STRIPE SESSION TYPE RESOLUTION (STRICT)
@@ -39,7 +22,7 @@ export default function SuccessClient({
     (async () => {
       try {
         const res = await fetch(
-          `/api/stripe/session-type?session_id=${sessionId}`
+          `/api/stripe/session-type?session_id=${encodeURIComponent(sessionId)}`
         );
 
         if (!res.ok) throw new Error();
@@ -64,7 +47,7 @@ export default function SuccessClient({
   // ======================================================
   const handleDownload = () => {
     if (!sessionId) return;
-    window.location.href = `/api/attestation/issue?session_id=${sessionId}`;
+    window.location.href = `/api/attestation/issue?session_id=${encodeURIComponent(sessionId)}`;
   };
 
   // ======================================================
@@ -73,10 +56,16 @@ export default function SuccessClient({
   return (
     <section className="max-w-xl w-full bg-white border border-gray-200 rounded-2xl shadow-sm p-10 text-center space-y-6">
       <h1 className="text-3xl font-extrabold text-[#0B3A63]">
-        Payment successful
+        {sessionId && (type === "attestation" || type === "pack")
+          ? "Payment successful"
+          : "Order status"}
       </h1>
 
-      {type === "loading" && (
+      {!sessionId && (
+        <p className="text-sm text-red-600">Missing order reference.</p>
+      )}
+
+      {sessionId && type === "loading" && (
         <p className="text-gray-600">
           Finalizing your order…
         </p>
@@ -89,9 +78,7 @@ export default function SuccessClient({
           </p>
 
           <p className="text-sm text-gray-500">
-            This attestation can only be generated once.
-            <br />
-            Please download and store it immediately.
+            Download and keep a copy for your records.
           </p>
 
           <button
@@ -106,11 +93,11 @@ export default function SuccessClient({
       {type === "pack" && (
         <>
           <p className="text-gray-600 text-lg">
-            Your access keys have been generated.
+            Your pack payment is confirmed.
           </p>
 
           <p className="text-sm text-gray-500 leading-relaxed">
-            Your keys were sent by email immediately after payment.
+            Access keys are delivered by email.
             <br />
             Please check your inbox and store them securely.
           </p>
