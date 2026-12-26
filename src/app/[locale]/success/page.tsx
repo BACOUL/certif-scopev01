@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import EuFlowShell from "@/components/international/EuFlowShell";
 import EuSuccess from "@/components/international/EuSuccess";
-import { getEuFlowCopy, isEuNonCoreLocale } from "@/lib/eu-flow";
+import { isEuNonCoreLocale } from "@/lib/eu-flow";
 
 type Params = Promise<{ locale: string }>;
 type Search = Promise<{ session_id?: string }>;
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isEuNonCoreLocale(locale)) return {};
   return {
-    title: `${getEuFlowCopy(locale).success.title} | Certif-Scope`,
+    title: "Certif-Scope",
     robots: { index: false, follow: false },
   };
 }

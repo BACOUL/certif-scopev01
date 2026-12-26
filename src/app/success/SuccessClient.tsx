@@ -1,13 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-type SuccessType =
-  | "loading"
-  | "attestation"
-  | "pack"
-  | "missing-session"
-  | "error";
+import Link from "next/link";
+import { useState } from "react";
+import { ReturnNotice, useCheckoutReturn } from "@/components/CheckoutReturn";
 
 const nextSteps = [
   "Téléchargez votre PDF.",
@@ -17,69 +12,16 @@ const nextSteps = [
 ];
 
 export default function SuccessClient({
-  sessionId: initialSessionId,
+  sessionId,
 }: {
   sessionId: string | null;
 }) {
-  const [sessionId, setSessionId] = useState<string | null>(
-    initialSessionId
-  );
+  const { type, retry } = useCheckoutReturn(sessionId);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
-  const [type, setType] = useState<SuccessType>("loading");
 
-  // ======================================================
-  // SESSION ID RESOLUTION (SERVER → CLIENT FALLBACK)
-  // ======================================================
-  useEffect(() => {
-    if (sessionId) return;
-
-    const params = new URLSearchParams(window.location.search);
-    const sid = params.get("session_id");
-
-    if (sid) {
-      setSessionId(sid);
-    } else {
-      setType("missing-session");
-    }
-  }, [sessionId]);
-
-  // ======================================================
-  // STRIPE SESSION TYPE RESOLUTION (STRICT)
-  // ======================================================
-  useEffect(() => {
-    if (!sessionId) return;
-
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const res = await fetch(
-          `/api/stripe/session-type?session_id=${sessionId}`
-        );
-
-        if (!res.ok) throw new Error();
-
-        const data = await res.json();
-
-        if (!cancelled) {
-          setType(data.type === "pack" ? "pack" : "attestation");
-        }
-      } catch {
-        if (!cancelled) setType("error");
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionId]);
-
-  // ======================================================
-  // DOWNLOAD HANDLER — STRIPE ONLY
-  // ======================================================
   const handleDownload = async () => {
-    if (!sessionId || downloading) return;
+    if (type !== "attestation" || !sessionId || downloading) return;
     setDownloading(true);
     setDownloadError("");
     try {
@@ -107,20 +49,16 @@ export default function SuccessClient({
       <div className="rounded-2xl border border-[#0B3A63]/10 bg-white p-6 text-center shadow-sm md:p-10">
         <div className="mx-auto mb-5 h-1.5 w-16 rounded-full bg-[#1FB6C1]" />
 
-        <h1 className="text-3xl font-extrabold text-[#0B3A63] md:text-4xl">
-          {type === "attestation" || type === "pack" ? "Commande retrouvée" : "Vérification de votre commande"}
+        <h1 aria-live="polite" className="text-3xl font-extrabold text-[#0B3A63] md:text-4xl">
+          {type === "attestation" || type === "pack" ? "Commande retrouvée" : "Suivi de votre commande"}
         </h1>
 
-        {type === "loading" && (
-          <p className="mt-4 text-[#0B3A63]/75">
-            Préparation de votre attestation…
-          </p>
-        )}
+        <ReturnNotice locale="fr" type={type} retry={retry} />
 
         {type === "attestation" && (
           <>
             <p className="mt-4 text-lg font-semibold text-[#0B3A63]">
-              Votre attestation CO₂e est prête.
+              Votre paiement est confirmé. Vous pouvez demander le téléchargement du PDF.
             </p>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#0B3A63]/75">
@@ -156,26 +94,13 @@ export default function SuccessClient({
               Les clés d’accès sont envoyées par email après confirmation du paiement. Chaque clé permet de générer un document et doit être utilisée dans les 365 jours suivant sa création. Vérifiez les courriers indésirables puis contactez le support si l’email n’arrive pas, sans racheter le pack.
             </p>
 
-            <a
-              href="/fr/generate"
+            <Link
+              href="/fr/generate/"
               className="mt-7 inline-flex w-full items-center justify-center rounded-xl bg-[#0B3A63] px-8 py-3 font-semibold text-white transition hover:opacity-90 sm:w-auto"
             >
               Générer une autre attestation
-            </a>
+            </Link>
           </>
-        )}
-
-        {type === "missing-session" && (
-          <p className="mx-auto mt-5 max-w-xl text-sm font-semibold leading-relaxed text-[#0B3A63]">
-            Impossible de retrouver cette session de paiement.
-          </p>
-        )}
-
-        {type === "error" && (
-          <p className="mx-auto mt-5 max-w-xl text-sm font-semibold leading-relaxed text-[#0B3A63]">
-            Le document n’est pas disponible. Vérifiez que le paiement a bien
-            été confirmé.
-          </p>
         )}
       </div>
 
@@ -218,33 +143,26 @@ export default function SuccessClient({
         </p>
 
         <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
-          <a
+          <Link
             href="/fr/"
             className="inline-flex w-full items-center justify-center rounded-xl border border-[#0B3A63]/20 px-6 py-3 text-sm font-semibold text-[#0B3A63] transition hover:bg-[#F8FAFC] sm:w-auto"
           >
             Retour à l’accueil
-          </a>
+          </Link>
 
-          {type !== "pack" && (
-            <a
-              href="/fr/generate"
+          {type === "attestation" && (
+            <Link
+              href="/fr/generate/"
               className="inline-flex w-full items-center justify-center rounded-xl border border-[#0B3A63]/20 px-6 py-3 text-sm font-semibold text-[#0B3A63] transition hover:bg-[#F8FAFC] sm:w-auto"
             >
               Générer une autre attestation
-            </a>
+            </Link>
           )}
         </div>
       </div>
 
-      {(type === "error" || type === "missing-session" || type === "pack") && (
+      {(type !== "loading" && type !== "attestation") && (
         <p className="text-center text-sm text-[#0B3A63]"><a href="mailto:support@certif-scope.com" className="font-semibold underline">Contacter le support avec la référence de commande</a> · Ne repassez pas commande pour résoudre un incident.</p>
-      )}
-
-      {type === "error" && (
-        <p className="text-center text-sm leading-relaxed text-[#0B3A63]/70">
-          Le téléchargement n’a pas pu être lancé. Veuillez réessayer depuis
-          cette page.
-        </p>
       )}
     </section>
   );

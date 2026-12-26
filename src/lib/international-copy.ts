@@ -261,7 +261,7 @@ export const internationalCopy = {
     success: {
       loading: "Checking your order",
       found: "Order found",
-      ready: "Your indicative CO₂e attestation is ready.",
+      ready: "Payment confirmed. You can now request your PDF.",
       preparing: "Preparing…",
       download: "Download my PDF",
       archive:
@@ -540,7 +540,7 @@ export const internationalCopy = {
     success: {
       loading: "Ihre Bestellung wird geprüft",
       found: "Bestellung gefunden",
-      ready: "Ihre indikative CO₂e-Bescheinigung ist bereit.",
+      ready: "Zahlung bestätigt. Sie können Ihr PDF jetzt anfordern.",
       preparing: "Vorbereitung…",
       download: "Mein PDF herunterladen",
       archive:

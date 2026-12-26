@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useCheckoutReturn } from "@/components/CheckoutReturn";
 import { getEuFlowCopy, type EuNonCoreLocale } from "@/lib/eu-flow";
 
 export default function EuSuccess({
@@ -12,11 +13,12 @@ export default function EuSuccess({
   sessionId: string | null;
 }) {
   const c = getEuFlowCopy(locale).success;
+  const { type } = useCheckoutReturn(sessionId);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
 
   async function download() {
-    if (!sessionId || downloading) return;
+    if (type !== "attestation" || !sessionId || downloading) return;
     setDownloading(true);
     setError("");
     try {
@@ -47,9 +49,13 @@ export default function EuSuccess({
   return (
     <section className="mx-auto max-w-3xl px-6 py-12 md:px-8 md:py-16">
       <div className="rounded-3xl border border-[#0B3A63]/10 bg-white p-7 text-center shadow-sm md:p-10">
-        <h1 className="text-3xl font-extrabold text-[#0B3A63]">{c.title}</h1>
-        {!sessionId ? (
-          <p className="mt-5 text-[#475569]">{c.missing}</p>
+        <h1 aria-live="polite" className="text-3xl font-extrabold text-[#0B3A63]">
+          {type === "attestation" ? c.title : "Certif-Scope"}
+        </h1>
+        {type !== "attestation" ? (
+          <p role="status" className="mt-5 text-[#475569]">
+            {type === "loading" ? c.preparing : type === "missing" ? c.missing : c.error}
+          </p>
         ) : (
           <>
             <p className="mt-5 text-lg font-semibold text-[#0B3A63]">{c.ready}</p>
@@ -65,11 +71,13 @@ export default function EuSuccess({
           </>
         )}
         {error && <p role="alert" className="mt-5 text-sm text-red-700">{error}</p>}
-        <div className="mt-7">
-          <Link className="font-semibold text-[#0B3A63] underline" href={`/${locale}/generate/`}>
-            {c.another}
-          </Link>
-        </div>
+        {type === "attestation" && (
+          <div className="mt-7">
+            <Link className="font-semibold text-[#0B3A63] underline" href={`/${locale}/generate/`}>
+              {c.another}
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   );

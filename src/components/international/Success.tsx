@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { ReturnNotice, useCheckoutReturn } from "@/components/CheckoutReturn";
 import Link from "next/link";
 import { internationalCopy } from "@/lib/international-copy";
 import { paths } from "@/lib/site-locales";
@@ -11,32 +12,11 @@ export default function Success({
   sessionId: string | null;
 }) {
   const c = internationalCopy[locale].success;
-  const [type, setType] = useState<
-    "loading" | "attestation" | "pack" | "error" | "missing"
-  >(sessionId ? "loading" : "missing");
+  const { type, retry } = useCheckoutReturn(sessionId);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    if (!sessionId) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch(
-          `/api/stripe/session-type?session_id=${encodeURIComponent(sessionId)}`,
-        );
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        if (!cancelled) setType(data.type === "pack" ? "pack" : "attestation");
-      } catch {
-        if (!cancelled) setType("error");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionId]);
   async function download() {
-    if (!sessionId || downloading) return;
+    if (type !== "attestation" || !sessionId || downloading) return;
     setDownloading(true);
     setError("");
     try {
@@ -65,12 +45,10 @@ export default function Success({
   return (
     <section className="mx-auto max-w-3xl px-6 py-12">
       <div className="rounded-2xl border p-6 text-center shadow-sm md:p-10">
-        <h1 className="text-3xl font-extrabold text-[#0B3A63]">
-          {type === "attestation" || type === "pack" ? c.found : c.loading}
+        <h1 aria-live="polite" className="text-3xl font-extrabold text-[#0B3A63]">
+          {type === "attestation" || type === "pack" ? c.found : internationalCopy[locale].nav.success}
         </h1>
-        {type === "loading" && <p className="mt-4">{c.preparing}</p>}
-        {type === "missing" && <p className="mt-4">{c.missing}</p>}
-        {type === "error" && <p className="mt-4">{c.error}</p>}
+        <ReturnNotice locale={locale} type={type} retry={retry} />
         {type === "pack" && (
           <p className="mt-4 leading-relaxed text-[#475569]">{c.pack}</p>
         )}
@@ -102,12 +80,14 @@ export default function Success({
           </p>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-5">
-          <Link
-            className="font-semibold text-[#0B3A63] underline"
-            href={paths[locale].generate}
-          >
-            {c.another}
-          </Link>
+          {(type === "attestation" || type === "pack") && (
+            <Link
+              className="font-semibold text-[#0B3A63] underline"
+              href={paths[locale].generate}
+            >
+              {c.another}
+            </Link>
+          )}
           <Link
             className="font-semibold text-[#0B3A63] underline"
             href={paths[locale].contact}
