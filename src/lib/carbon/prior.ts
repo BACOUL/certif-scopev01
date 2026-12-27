@@ -1,3 +1,5 @@
+import type { Calculation } from "./calculate";
+
 export const priorMetrics = ["energy","scope1","scope2","electricityRenewable","electricityNonRenewable","electricityTotal","fuelsRenewable","fuelsNonRenewable","fuelsTotal","thermalRenewable","thermalNonRenewable","thermalTotal","energyRenewable","energyNonRenewable"] as const;
 export type Metric = typeof priorMetrics[number];
 export type Prior = { state:"first" } | {state:"unavailable"} | {state:"provided"; values:Partial<Record<Metric,number>>; comparable:Partial<Record<Metric,boolean>>; firstMetrics?:Metric[]};
@@ -22,4 +24,33 @@ export function validatePrior(p:Prior){
 
 export function isPrior(p:unknown):p is Prior {
  try{validatePrior(p as Prior);return true;}catch{return false;}
+}
+
+// N-1 has declared values, but no independently verified factor version or
+// period. Keep the declaration intact, including zero and first disclosure.
+// A checkbox cannot resolve a known break in the electricity series.
+// See docs/refonte/ELECTRICITE_2025.md for the two method transitions.
+export function comparisonLimit(c: Calculation, key: Metric) {
+  const { year, start, end } = c.assessment;
+  if (start !== year + "-01-01" || end !== year + "-12-31") return "partial_period";
+  if (key !== "scope2") return null;
+  const grid = c.lines.find(line => line.kind === "electricity");
+  if (!grid) return null;
+  const factor = grid.factor;
+  if (factor.selection === "historical_demo_only" || factor.year !== year) return "proxy";
+  if (factor.selection === "annual_rte_candidate" || factor.id === "43642") return "method_change";
+  return null;
+}
+
+export function b3Comparison(c: Calculation, key: Metric, current: number | null,
+  previous: Prior | undefined = c.assessment.previous) {
+  if (previous?.state === "first" || (previous?.state === "provided" && previous.firstMetrics?.includes(key))) {
+    return { value: null, status: "premiere_publication" as const };
+  }
+  if (previous?.state !== "provided" || previous.values[key] === undefined) {
+    return { value: null, status: "non_disponible" as const };
+  }
+  const comparable = previous.comparable[key] === true && current !== null && comparisonLimit(c, key) === null;
+  return { value: previous.values[key],
+    status: comparable ? "comparable" as const : "comparabilite_non_etablie" as const };
 }

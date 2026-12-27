@@ -454,6 +454,22 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
     "en": "First disclosure",
     "de": "Erstveröffentlichung"
   },
+  "Pour un dossier mixte, isolez les sites de France continentale et précisez le périmètre ci-dessous. Si les consommations sont indissociables, demandez des relevés par site avant de continuer.": {
+    "en": "For a mixed portfolio, separate the mainland French sites and specify the boundary below. If you cannot separate consumption, request meter readings for each site before continuing.",
+    "de": "Erfassen Sie nur Standorte auf dem französischen Festland und geben Sie unten die Bilanzgrenze an. Lässt sich der Verbrauch nicht trennen, fordern Sie zunächst Messwerte je Standort an."
+  },
+  "La méthode de calcul de l’électricité a changé. Avant de comparer le scope 2, recalculez les deux exercices avec une méthode commune. Pour suivre votre consommation, comparez les kWh à périmètre constant.": {
+    "en": "The electricity calculation method has changed. Recalculate both years using the same method before comparing Scope 2. To track consumption, compare kWh within the same boundary.",
+    "de": "Die Berechnungsmethode für Strom hat sich geändert. Berechnen Sie beide Jahre nach derselben Methode, bevor Sie Scope 2 vergleichen. Vergleichen Sie den Verbrauch in kWh bei gleicher Bilanzgrenze."
+  },
+  "Cet exercice est incomplet. Pour comparer deux années, utilisez deux exercices complets couvrant le même périmètre.": {
+    "en": "This period covers only part of the year. For an annual comparison, use two full years with the same boundary.",
+    "de": "Dieser Zeitraum umfasst nur einen Teil des Jahres. Vergleichen Sie zwei vollständige Jahre mit derselben Bilanzgrenze."
+  },
+  "Le facteur électrique correspond à une autre année. Vérifiez le facteur de chaque exercice avant de comparer le scope 2.": {
+    "en": "The electricity factor is from another year. Check the factor for each year before comparing Scope 2.",
+    "de": "Der Stromfaktor stammt aus einem anderen Jahr. Prüfen Sie vor dem Vergleich von Scope 2 den Faktor für jedes Jahr."
+  },
   "Comparabilité déclarée": {
     "en": "Comparability declared",
     "de": "Vergleichbarkeit angegeben"
@@ -926,9 +942,9 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
     "en": "Other energy metrics (if previously disclosed)",
     "de": "Weitere Energiekennzahlen (falls bereits veröffentlicht)"
   },
-  "Je confirme que les valeurs renseignées sont comparables (périmètre et méthode). Sinon, elles seront signalées comme non comparables.": {
-    "en": "I confirm that values are comparable (boundary and method). Otherwise they will be marked non-comparable.",
-    "de": "Ich bestätige die Vergleichbarkeit (Bilanzgrenze und Methode). Sonst werden Werte als nicht vergleichbar markiert."
+  "Je confirme que le périmètre et la méthode sont identiques. Les écarts repérés par le simulateur resteront signalés.": {
+    "en": "I confirm that the boundary and method are the same. The simulator will still flag any differences it detects.",
+    "de": "Ich bestätige, dass Bilanzgrenze und Methode gleich sind. Erkannte Unterschiede werden weiterhin angezeigt."
   },
   "Je confirme mes réponses. Le résultat est une estimation, pas un audit.": {
     "en": "I confirm my answers. The result is an estimate, not an audit.",

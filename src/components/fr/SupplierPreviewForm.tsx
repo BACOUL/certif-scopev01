@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { diagnosticText, type DiagnosticLocale } from "@/lib/v2-international-form";
 import { canPreviewDiagnosticDraft, renderDiagnosticDraft } from "@/lib/review-diagnostic-print";
 import { LOCAL_REVIEW_IDENTITY, localReviewCheckoutEnabled } from "@/lib/local-review-checkout";
 import { calculate, type Calculation } from "@/lib/carbon/calculate";
-import { simulationCsv, currentB3Metrics, b3Comparison } from "@/lib/b3-preview-reporting";
+import { simulationCsv, currentB3Metrics } from "@/lib/b3-preview-reporting";
 import { assessmentSchema } from "@/lib/carbon/schema";
-import { priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
+import { b3Comparison, comparisonLimit, priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
 import { evaluateLaunch } from "@/lib/carbon/eligibility";
 import { reportingYears, reportingToday, reportingPeriod, REVIEW_GEOGRAPHY } from "@/lib/carbon/period";
 import {
@@ -351,6 +352,15 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
   }
 
   const unreviewed=CATEGORIES.filter(key=>sources[key]==="unreviewed");
+  const priorData = result?.assessment.previous;
+  const limit = result && priorData?.state === "provided" ? comparisonLimit(result, "scope2") : null;
+  let comparisonNote;
+  if (limit === "partial_period") {
+    comparisonNote = t("Cet exercice est incomplet. Pour comparer deux années, utilisez deux exercices complets couvrant le même périmètre.");
+  } else if (priorData?.state === "provided" && priorData.values.scope2 !== undefined) {
+    if (limit === "proxy") comparisonNote = t("Le facteur électrique correspond à une autre année. Vérifiez le facteur de chaque exercice avant de comparer le scope 2.");
+    if (limit === "method_change") comparisonNote = t("La méthode de calcul de l’électricité a changé. Avant de comparer le scope 2, recalculez les deux exercices avec une méthode commune. Pour suivre votre consommation, comparez les kWh à périmètre constant.");
+  }
   const rteElectricity=result?.lines.filter(line=>line.kind==="electricity"&&line.factor.selection==="annual_rte_candidate")??[];
   const rteKwh=rteElectricity.reduce((sum,line)=>sum+line.quantity,0);
   const rteKg=rteElectricity.reduce((sum,line)=>sum+line.kgCO2e,0);
@@ -550,7 +560,8 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                 onChange={(event) => editProfile("end", event.target.value)} />
             </label>
           </div></details>
-          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>{t("Les sites que je déclare sont en France continentale (hors Corse et outre-mer).")}</label>
+          <label className="mt-4 flex items-start gap-2 text-sm"><input required type="checkbox" aria-describedby="carbon-site-help" checked={geographyConfirmed} onChange={e=>{setGeographyConfirmed(e.target.checked);setResult(null);}}/>{t("Les sites que je déclare sont en France continentale (hors Corse et outre-mer).")}</label>
+          <p id="carbon-site-help" className="mt-2 text-sm text-[#475569]">{t("Pour un dossier mixte, isolez les sites de France continentale et précisez le périmètre ci-dessous. Si les consommations sont indissociables, demandez des relevés par site avant de continuer.")}</p>
           <fieldset className="mt-5 min-w-0 space-y-3">
             <legend className={labelClass}>{t("Quel périmètre souhaitez-vous couvrir ?")}</legend>
             <label className="flex items-start gap-3 rounded-xl border border-[#0B3A63]/15 p-3 text-sm">
@@ -659,7 +670,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                 <label className="mt-1 flex gap-2 text-xs"><input type="checkbox" checked={priorFirst.includes(k)} onChange={e=>{setPriorFirst(old=>e.target.checked?[...old,k]:old.filter(x=>x!==k));setConfirmed(false);}}/>{t("Première publication de cet indicateur")}</label>
               </div>)}</div>
             </details>
-            <label className="flex items-start gap-2 text-sm"><input type="checkbox" data-prior-comparable checked={priorComparable} onChange={e=>{setPriorComparable(e.target.checked);setConfirmed(false);}}/>{t("Je confirme que les valeurs renseignées sont comparables (périmètre et méthode). Sinon, elles seront signalées comme non comparables.")}</label>
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" data-prior-comparable checked={priorComparable} onChange={e=>{setPriorComparable(e.target.checked);setConfirmed(false);}}/>{t("Je confirme que le périmètre et la méthode sont identiques. Les écarts repérés par le simulateur resteront signalés.")}</label>
           </div>}
         </fieldset>
         <div className={panelClass}>
@@ -806,11 +817,12 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
               </div>
             )}
             <p className="mt-4 text-sm text-[#475569]">{t("Comparatifs annuels :")+" "}{result.assessment.previous?.state==="first"?t("première publication"):result.assessment.previous?.state==="provided"?t("données précédentes déclarées, conservées avec ce calcul"):t("historique non fourni")}{t(". Aucune transmission d’un ancien PDF.")}</p>
+            {comparisonNote && <p data-comparison-limit={limit} className="mt-2 text-sm text-[#475569]">{comparisonNote}</p>}
             {b3&&result.assessment.previous?.state==="provided"&&<details className="mt-3 rounded-xl border border-[#0B3A63]/15 p-4" data-b3-comparisons>
               <summary className="cursor-pointer font-semibold text-[#0B3A63]">{t("Voir les comparatifs")+" "}{result.assessment.year-1} / {result.assessment.year}</summary>
               <div className="mt-3 space-y-3">{priorMetrics.map(key=>{
-                const previous=b3Comparison(result.assessment.previous,key,b3[key]);
-                return <div key={key} className="border-b border-[#0B3A63]/10 pb-2 text-sm"><p className="font-semibold">{t(PRIOR_LABELS[key])}</p>
+                const previous=b3Comparison(result,key,b3[key]);
+                return <div key={key} data-comparison-metric={key} className="border-b border-[#0B3A63]/10 pb-2 text-sm"><p className="font-semibold">{t(PRIOR_LABELS[key])}</p>
                   <p>{result.assessment.year-1} : {previous.value==null?t("N/D"):fmt(previous.value)} · {result.assessment.year} : {b3[key]===null?t("N/D"):fmt(b3[key]!)}</p>
                   <p className="text-xs text-[#475569]">{previous.status==="premiere_publication"?t("Première publication"):previous.status==="comparable"?t("Comparabilité déclarée"):previous.status==="non_disponible"?t("Historique indisponible"):t("Comparabilité non établie")}</p></div>;
               })}</div>
@@ -857,7 +869,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                 <p className="mt-2 text-sm" role="status" data-local-checkout-status>{checkoutNote}</p>
               </> : hostedTrial && locale==="fr" ? (
                 <div className="mt-4 border-t border-[#0B3A63]/15 pt-3">
-                  <a href="/fr/commande-test/" data-hosted-trial className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0B3A63] p-3 font-semibold text-white">{t("Essayer la commande du bilan")}</a>
+                  <Link href="/fr/commande-test/" prefetch={false} data-hosted-trial className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0B3A63] p-3 font-semibold text-white">{t("Essayer la commande du bilan")}</Link>
                   <p className="mt-2 text-sm text-[#475569]">{t("Essai privé avec une entreprise fictive. Aucun débit réel.")}</p>
                 </div>
               ) : (

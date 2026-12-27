@@ -2,7 +2,7 @@
 import { category } from "./carbon/factors";
 import type { Calculation } from "./carbon/calculate";
 import { simulationCsv as legacySimulationCsv } from "./carbon/export";
-import { priorMetrics, type Prior, type Metric } from "./carbon/prior";
+import { b3Comparison, priorMetrics, type Metric } from "./carbon/prior";
 
 /** Common B3 display/export contract. The report's totals, not raw subtotals,
  * are the current values. Missing data remain null; declared absences may
@@ -17,13 +17,6 @@ export function currentB3Metrics(c:Calculation):Record<Metric,number|null>{
   energyRenewable:r.energy.value!==null&&s.total.complete?s.total.renewableMwh:null,energyNonRenewable:r.energy.value!==null&&s.total.complete?s.total.nonRenewableMwh:null
  };
 }
-export function b3Comparison(previous:Prior|undefined,key:Metric,current:number|null){
- const p=previous??{state:"unavailable"};
- if(p.state==="first"||(p.state==="provided"&&p.firstMetrics?.includes(key)))return {value:null,status:"premiere_publication" as const};
- if(p.state!=="provided"||p.values[key]===undefined)return {value:null,status:"non_disponible" as const};
- return {value:p.values[key],status:p.comparable[key]===true&&current!==null?"comparable" as const:"comparabilite_non_etablie" as const};
-}
-
 type Cell = string | number | boolean | null | undefined;
 const exportNumber = (value: number) => String(Number(value.toPrecision(15)));
 
@@ -68,7 +61,7 @@ export function simulationCsv(result:Calculation):string {
   const current=currentB3Metrics(result);
   const indicatorRows=priorMetrics.map(key=>{
     const value=current[key];
-    const previous=b3Comparison(result.assessment.previous,key,value);
+    const previous=b3Comparison(result,key,value);
     const unit=key==="scope1"||key==="scope2"?"tCO2e":"MWh";
     const scope=key==="scope1"?"1":key==="scope2"?"2":null;
     return [

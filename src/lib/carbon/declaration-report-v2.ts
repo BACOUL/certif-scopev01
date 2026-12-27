@@ -6,7 +6,7 @@ import { reportText } from "./declaration-report-v2-copy";
 // Geometry transcribed from the owner-approved 4-page A4 PDF (39pt margins).
 // Review only: no commercial issuance, signing, persistence or network calls.
 export const REPORT_TEMPLATE_V2 = "CS-B3-REPORT-FR-2";
-import { validatePrior, type Prior, type Metric } from "./prior";
+import { b3Comparison, validatePrior, type Prior, type Metric } from "./prior";
 export type ReportV2Context = {kind:"specimen"|"review"|"test"; reference:string; issuedDate:string; qrDataUrl?:string; previous?:Prior};
 const E=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
 const W=595.28,M=39,CW=W-2*M;
@@ -120,8 +120,9 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
   [t("Scope 1 (tCO₂e)"),["scope1"]],
   [t("Scope 2 (tCO₂e)"),["scope2"]]
  ] as [string,Metric[]][]).map(([label,keys])=>[label,keys.map(k=>current[k]===null?t("N/D"):N(current[k])).join(" / "),keys.map(k=>{
-  if(previous.firstMetrics?.includes(k))return t("1re");
-  const v=previous.values[k];return v===undefined?t("N/D"):N(v)+(previous.comparable[k]===true&&current[k]!==null?"":"*");
+  const prior=b3Comparison(c,k,current[k],previous);
+  if(prior.status==="premiere_publication")return t("1re");
+  return prior.value===null?t("N/D"):N(prior.value)+(prior.status==="comparable"?"":"*");
  }).join(" / ")]):[];
  const comp=previous.state==="first"?note(242,70,t("Première publication — année de référence"),t("Indicateurs publiés pour la première fois")+(demo?t(" dans ce scénario"):"")+t(" (§ 14). Aucun N-1 fourni ; aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats.")):previous.state==="unavailable"?note(242,70,t("Historique non fourni"),t("L’antériorité n’est pas établie ou les données précédentes ne sont pas disponibles. Aucun taux d’évolution calculé. L’entreprise conserve ses propres résultats.")):table(242,[t("Indicateur"),t("N"),t("N−1")],comparisonRows,[160,177,CW-337],20)+paragraph(397,25,t("Énergie : renouvelable / non renouvelable / total. N/D : non disponible ; 1re : première publication ; * : comparabilité non établie."),"tiny muted");
  const detailed=previous.state==="provided";

@@ -137,14 +137,27 @@ test("2025 and 2026 have distinct release blockers and neither can be purchased"
  }
 });
 test("archived v23.12 road fuels are explicitly blocked for commercial issuance",()=>{
- for(const kind of ["diesel_b7","petrol_e10"]){
-  const x={...base(),geography:REVIEW_GEOGRAPHY};
-  const result=calculate(add(x,kind,100));
+ for(const [kind,energyKwh,id] of [["diesel_b7",1000,"25775"],["petrol_e10",900,"13988"]]){
+  const x={...base(),geography:REVIEW_GEOGRAPHY,year:2025,start:"2025-01-01",end:"2025-12-31"};
+  // Synthetic meter values for 100 L. Reject incomplete inputs first,
+  // then reach the actual eligibility check with a documented quantity.
+  assert.throws(()=>calculate(add({...x,activities:[],sources:{...x.sources}},kind,100)),/FUEL_ENERGY_REQUIRED/);
+  const result=calculate(add(x,kind,100,{energyKwh}));
   const e=evaluateLaunch(result);
+  assert.equal(result.lines.length,1);
+  assert.equal(result.lines[0].factor.id,id);
+  assert.equal(e.dataBlockers.length,0);
   assert.ok(e.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR"));
   assert.equal(e.canPurchase,false);
-  assert.ok(result.lines.length===1);
  }
+});
+test("historical heating oil remains excluded from sale on a complete 2025 file",()=>{
+ const x={...base(),geography:REVIEW_GEOGRAPHY,year:2025,start:"2025-01-01",end:"2025-12-31"};
+ const result=calculate(add(x,"fuel_oil_pci",1000));
+ assert.equal(result.lines[0].factor.id,"14085");
+ assert.equal(result.lines[0].factor.selection,"historical_demo_only");
+ assert.ok(evaluateLaunch(result).releaseBlockers.includes("FACTORS_NOT_APPROVED"));
+ assert.equal(evaluateLaunch(result).canPurchase,false);
 });
 test("gas validity expiry is explicit and historical simulations are retained",()=>{
  for(const kind of ["gas_pcs","gas_pci"]){

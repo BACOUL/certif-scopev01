@@ -68,18 +68,29 @@ const targets = {
           assert.ok(found,"Missing translated button "+text);
         };
         await page.select(root+" form select","2024");
-        await page.click(root+" form input[type=checkbox]");
+        assert.match(await page.$eval("#carbon-site-help",el=>el.innerText),
+          locale==="en" ? /meter readings for each site/ : /Messwerte je Standort/);
+        await page.click(root+" input[aria-describedby=carbon-site-help]");
         await click(expected.next);
         await page.waitForSelector(root+" [data-source=electricity]",{visible:true});
         await page.select(root+" [data-source=electricity]","known");
         await page.select(root+" [data-source=gas]","unknown");
         await page.type(root+" [data-source-card=electricity] [data-quantity]","12000");
         await click(expected.other);
+        await page.select(root+" [data-prior-state]","provided");
+        await page.type(root+" [data-prior-metric=scope2]","0.4728");
+        await page.click(root+" [data-prior-comparable]");
         await page.click(root+" [data-confirm-assessment]");
         await click(expected.submit);
         await page.waitForSelector(root+" [data-diagnostic-total]",{visible:true});
         assert.match(await page.$eval(root+" [data-diagnostic-total]",el=>el.innerText),expected.total);
         assert.match(await page.$eval(root+" [data-diagnostic-partial]",el=>el.innerText),expected.partial);
+        assert.match(await page.$eval("[data-comparison-limit=method_change]",el=>el.innerText),
+          locale==="en" ? /same method/ : /derselben Methode/);
+        await page.click("[data-b3-comparisons] summary");
+        assert.match(await page.$eval("[data-comparison-metric=scope2]",el=>el.innerText),
+          locale==="en" ? /Comparability not established/ : /Vergleichbarkeit ungeklärt/);
+        assert.deepEqual(await layout(), { lang: locale, overflows: false });
         assert.ok(await page.$(root+" [data-download-diagnostic-csv]"));
         assert.equal(await page.$(root+" [data-local-checkout]"),null);
         assert.equal(await page.$(root+" [data-hosted-trial]"),null);
