@@ -1,9 +1,11 @@
 // src/app/fr/generate/page.tsx
 import type { Metadata } from "next";
+import Link from "next/link";
 import {connection} from "next/server";
 
 import {reviewOrderTrialOrigin} from "@/lib/review-order-trial-state";
 
+import BuyerRequestCheck from "@/components/fr/BuyerRequestCheck";
 import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 
 export const metadata: Metadata = {
@@ -50,10 +52,11 @@ export default async function GenerateFRPage() {
       </header>
 
       <div className="max-w-5xl">
+        <BuyerRequestCheck />
         <SupplierPreviewForm hostedTrial={reviewOrderTrialOrigin()!==null} />
       </div>
 
-      <p className="mt-8 text-sm text-[#475569]">Une question sur un document ou un crédit déjà acheté ? <a href="/fr/contact/" className="font-semibold underline">Contactez le support.</a></p>
+      <p className="mt-8 text-sm text-[#475569]">Une question sur un document ou un crédit déjà acheté ? <Link href="/fr/contact/" prefetch={false} className="font-semibold underline">Contactez le support.</Link></p>
     </section>
   );
 }

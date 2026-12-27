@@ -10,6 +10,7 @@ const documents = ["Specimen-2023.csv", "Specimen-2023.pdf", "Specimen-2025.csv"
 const checks = [
   "test-candidate-proof.cjs", "test-v2-order-snapshot.cjs", "test-checkout-return.cjs",
   "test-checkout-return-browser.cjs", "verify-legacy-preservation.cjs",
+  "test-buyer-request.cjs", "test-buyer-request-browser.cjs",
 ];
 const fullSha = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
 const requireThat = (ok, code) => { if (!ok) throw Error(code); };
