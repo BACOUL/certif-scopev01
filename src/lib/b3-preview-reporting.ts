@@ -1,6 +1,7 @@
 // B3 preview display and CSV adapter. The approved PDF source is unchanged.
 import { category } from "./carbon/factors";
 import type { Calculation } from "./carbon/calculate";
+import { combustionReview } from "./carbon/eligibility";
 import { simulationCsv as legacySimulationCsv } from "./carbon/export";
 import { b3Comparison, priorMetrics, type Metric } from "./carbon/prior";
 
@@ -55,7 +56,8 @@ function csvRow(cells: Cell[]): string {
  * the calculation or changing the legacy export itself. That export contains only
  * fixed codes, numbers and dates, never user-supplied text or embedded newlines. */
 export function simulationCsv(result:Calculation):string {
- const legacy=legacySimulationCsv(result).replace(/^\uFEFF/,"").trimEnd().split("\r\n");
+ const legacy=legacySimulationCsv(result, line=>combustionReview(line.factor.id,result.assessment.end))
+   .replace(/^\uFEFF/,"").trimEnd().split("\r\n");
  const header=legacy.shift()!;
  const datedRows=legacy.map(row=>normalizeSimulationMeasures(row)+";"+csvRow([result.assessment.start,result.assessment.end,null,null,null,null,null,null]));
   const current=currentB3Metrics(result);

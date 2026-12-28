@@ -807,10 +807,14 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                     ACTIVITY_NOT_DOCUMENTED:t("Consommations à documenter.")
                   })[code]}</li>)}
                 </ul>}
-                {(eligibility.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR") || eligibility.releaseBlockers.includes("GAS_FACTOR_VALIDITY_EXPIRED")) && (
+                {(eligibility.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR") ||
+                  eligibility.releaseBlockers.includes("GAS_FACTOR_VALIDITY_EXPIRED") ||
+                  eligibility.releaseBlockers.includes("HISTORICAL_HEATING_OIL_FACTOR")) && (
                   <div className="mt-3 space-y-2 border-l-2 border-amber-600 pl-3 text-amber-900" data-factor-review-notices role="note">
                     {eligibility.releaseBlockers.includes("ARCHIVED_ROAD_FUEL_FACTOR") && <p data-archived-road-fuel>{t("Au moins un facteur de carburant utilisé dans cette simulation (diesel B7 ou essence E10) est archivé par l’ADEME depuis le 18 juin 2026. Le résultat reste indicatif ; les nouveaux facteurs européens doivent être qualifiés avant toute délivrance payante.")}</p>}
                     {eligibility.releaseBlockers.includes("GAS_FACTOR_VALIDITY_EXPIRED") && <p data-expired-gas-factor>{t("Le facteur historique de gaz naturel utilisé dans cette simulation a une date de validité au 28 février 2025. Son application à cet exercice ultérieur n’est pas validée pour une attestation commerciale.")}</p>}
+                    {eligibility.releaseBlockers.includes("HISTORICAL_HEATING_OIL_FACTOR") && <p data-historical-fuel-oil>{t("Le facteur du fioul domestique date de 2017. Son utilisation pour cet exercice reste à valider. Si votre facture indique les kWh PCI, saisissez-les pour éviter une estimation à partir des litres.")}</p>}
+                    <p data-combustion-review>{t("Conservez le CSV gratuit. Avant de comparer le scope 1, vérifiez les facteurs des deux exercices et les unités des factures.")}</p>
                   </div>
                 )}
                 <p className="mt-2 font-semibold">{t("Commande indisponible : version de travail non commercialisée.")}</p>

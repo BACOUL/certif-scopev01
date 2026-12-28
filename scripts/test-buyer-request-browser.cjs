@@ -21,7 +21,7 @@ async function click(page, label, root = panel) {
   await button.asElement().click();
 }
 
-async function anonymousCsv(page) {
+async function downloadCsv(page) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "buyer-simulation-"));
   const session = await page.createCDPSession();
   try {
@@ -32,53 +32,57 @@ async function anonymousCsv(page) {
         if (state === "canceled") reject(Error("CSV download cancelled"));
       });
     });
-    assert.equal(await page.$eval(form + " input[placeholder='Ex. Dupont Services']", el => el.value), "");
-    await page.select(form + " form select", "2025");
-    const zone = form + " input[aria-describedby=carbon-site-help]";
-    assert.match(await page.$eval("#carbon-site-help", el => el.innerText), /relevés par site/);
-    await click(page, "Continuer vers mes consommations", form);
-    assert.equal(await page.$eval(zone, el => el.validity.valueMissing), true);
-    assert.equal(await page.$(form + " [data-source]"), null);
-    await page.focus(zone);
-    await page.keyboard.press("Space");
-    assert.equal(await page.$eval(zone, el => el.checked), true);
-    await click(page, "Continuer vers mes consommations", form);
-    const electricity = form + " [data-source=electricity]";
-    await page.waitForSelector(electricity);
-    await page.select(electricity, "known");
-    await page.type(form + " [data-source-card=electricity] [data-quantity]", "12000");
-    await click(page, "Les autres sources ne concernent pas mon entreprise", form);
-    await page.select(form + " [data-prior-state]", "provided");
-    await page.type(form + " [data-prior-metric=scope2]", "0.42");
-    await page.type(form + " [data-prior-metric=energy]", "12");
-    await page.click(form + " [data-prior-comparable]");
-    await page.click(form + " [data-confirm-assessment]");
-    await click(page, "Calculer ma simulation gratuite", form);
-    await page.waitForSelector("[data-diagnostic-total]");
-    assert.match(await page.$eval("[data-diagnostic-total]", el => el.innerText), /0,240? tCO₂e/);
-    assert.match(await page.$eval("[data-comparison-limit=method_change]", el => el.innerText), /méthode commune/);
-    await page.click("[data-b3-comparisons] summary");
-    const metric = key => page.$eval("[data-comparison-metric=" + key + "]", el => el.innerText);
-    assert.match(await metric("scope2"), /2024 : 0,42.*2025 : 0,24[\s\S]*Comparabilité non établie/);
-    assert.match(await metric("energy"), /Comparabilité déclarée/);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     await page.click("[data-download-diagnostic-csv]");
     await Promise.race([onDownload, new Promise((_, reject) =>
       setTimeout(() => reject(Error("CSV timeout")), 5000).unref())]);
     const files = fs.readdirSync(dir);
     assert.equal(files.length, 1);
     assert.match(files[0], /\.csv$/i);
-    const csv = fs.readFileSync(path.join(dir, files[0]), "utf8");
-    assert.match(csv, /^resume;2025;;1\+2;;;;0\.24;12;12;/m);
-    assert.match(csv, /SIMULATION_NON_CERTIFIEE/);
-    assert.match(csv, /;scope2;0\.24;declare;2024;0\.42;comparabilite_non_etablie$/m);
-    assert.match(csv, /;energy;12;declare;2024;12;comparable$/m);
-    assert.ok(!csv.includes(marker) && !csv.includes("Berlin"));
-    return csv;
+    return fs.readFileSync(path.join(dir, files[0]), "utf8");
   } finally {
     await session.detach();
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+async function anonymousCsv(page) {
+  assert.equal(await page.$eval(form + " input[placeholder='Ex. Dupont Services']", el => el.value), "");
+  await page.select(form + " form select", "2025");
+  const zone = form + " input[aria-describedby=carbon-site-help]";
+  assert.match(await page.$eval("#carbon-site-help", el => el.innerText), /relevés par site/);
+  await click(page, "Continuer vers mes consommations", form);
+  assert.equal(await page.$eval(zone, el => el.validity.valueMissing), true);
+  assert.equal(await page.$(form + " [data-source]"), null);
+  await page.focus(zone);
+  await page.keyboard.press("Space");
+  assert.equal(await page.$eval(zone, el => el.checked), true);
+  await click(page, "Continuer vers mes consommations", form);
+  const electricity = form + " [data-source=electricity]";
+  await page.waitForSelector(electricity);
+  await page.select(electricity, "known");
+  await page.type(form + " [data-source-card=electricity] [data-quantity]", "12000");
+  await click(page, "Les autres sources ne concernent pas mon entreprise", form);
+  await page.select(form + " [data-prior-state]", "provided");
+  await page.type(form + " [data-prior-metric=scope2]", "0.42");
+  await page.type(form + " [data-prior-metric=energy]", "12");
+  await page.click(form + " [data-prior-comparable]");
+  await page.click(form + " [data-confirm-assessment]");
+  await click(page, "Calculer ma simulation gratuite", form);
+  await page.waitForSelector("[data-diagnostic-total]");
+  assert.match(await page.$eval("[data-diagnostic-total]", el => el.innerText), /0,240? tCO₂e/);
+  assert.match(await page.$eval("[data-comparison-limit=method_change]", el => el.innerText), /méthode commune/);
+  await page.click("[data-b3-comparisons] summary");
+  const metric = key => page.$eval("[data-comparison-metric=" + key + "]", el => el.innerText);
+  assert.match(await metric("scope2"), /2024 : 0,42.*2025 : 0,24[\s\S]*Comparabilité non établie/);
+  assert.match(await metric("energy"), /Comparabilité déclarée/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  const csv = await downloadCsv(page);
+  assert.match(csv, /^resume;2025;;1\+2;;;;0\.24;12;12;/m);
+  assert.match(csv, /SIMULATION_NON_CERTIFIEE/);
+  assert.match(csv, /;scope2;0\.24;declare;2024;0\.42;comparabilite_non_etablie$/m);
+  assert.match(csv, /;energy;12;declare;2024;12;comparable$/m);
+  assert.ok(!csv.includes(marker) && !csv.includes("Berlin"));
+  return csv;
 }
 
 async function exercise(page, origin, width) {
@@ -219,6 +223,7 @@ async function run() {
     const mobile = await exercise(page, origin, 390);
     const desktop = await exercise(page, origin, 1280);
     assert.equal(mobile, desktop);
+    await require("./test-combustion-browser.cjs").checkFuels(page, origin, { click, downloadCsv });
     assert.deepEqual(incidents, []);
     console.log("CSV files match. No API calls, outgoing writes, marker in requests or console, or browser errors.");
   } finally {

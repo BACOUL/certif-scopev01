@@ -219,3 +219,35 @@ Questions résiduelles à adresser à base-empreinte@ademe.fr (adresse publique 
 3. Quelles conditions de réutilisation et attribution s'appliquent aux facteurs de l'export v23.12 dans un outil web commercial qui vend des rapports calculés sans redistribuer la base, y compris les facteurs dérivés GLEC ?
 
 Ne pas interpréter ce registre comme une approbation réglementaire, une validation ADEME de Certif-Scope ou une activation des ventes. Les quatre suites applicatives du dernier SHA sont également réussies : 48958640501, 48958640464, 48958640445, 48958640440. Aucun changement de production.
+
+## 20. Contrôle multisource de la simulation française · 28 décembre 2026
+
+**Décision pour 2025 en France continentale.** Les cinq postes de combustion historiques restent exclus de la vente. La simulation ne remplace aucun coefficient et conserve le CSV gratuit. Les précisions documentaires sur les sources, les millésimes et les droits des sections 17 à 19 restent à lever.
+
+Le contrôle de l’export privé v23.12 retrouve une seule ligne de combustion par identifiant, avec les mêmes valeurs, unités, zones et périodes de référence que les enregistrements archivés. Le comparateur lit les contributions des gaz en décimal exact, y compris les virgules et les exposants. Une case vide reste distincte d’un zéro. Les dates de modification ont changé. Les postes 25775 et 13988 sont désormais archivés. Les autres postes portent le statut générique de la base, qui ne suffit pas pour autoriser l’exercice 2025.
+
+| Lecture fictive | Poste et facteur direct en kgCO₂e par unité | Énergie (MWh) | Émissions (kgCO₂e) | Limite |
+|---|---|---:|---:|---|
+| Gaz, 10 000 kWh PCS | 37133 · 0,181 | 9 | 1 810 | Date source dépassée |
+| Fioul, 5 000 kWh PCI | 14085 · 0,272 | 5 | 1 360 | Référence de décembre 2017 |
+| Gazole B7, 100 L | 25775 · 2,49 | 1 | 249 | Archivé |
+| Essence E10, 100 L | 13988 · 2,19 | 0,9 | 219 | Archivé |
+| Électricité, 12 000 kWh | RTE 2025 · 0,020 | 12 | 240 | Méthode à qualifier |
+| **Total** | **3 638 kg en scope 1 et 240 kg en scope 2** | **27,9** | **3 878** | **Simulation** |
+
+Dans ce cas, les deux énergies routières sont fournies explicitement. Les émissions biogéniques des anciens postes restent séparées. La [conversion ADEME du PCS au PCI](https://prod-basecarbonesolo.ademe-dri.fr/documentation/UPLOAD_DOC_FR/passage_du_pcs_au_pci.htm) s’applique à l’énergie du gaz. Le facteur d’émission s’applique directement dans l’unité de la facture. Remplacer la ligne PCS par 9 000 kWh PCI au facteur 37132 de 0,201 donne 1 809 kg et 3,877 tCO₂e au total. L’écart de 1 kg vient de la précision des deux facteurs publiés. Il ne traduit aucune économie. Le moteur rejette deux lignes PCS et PCI portant la même référence de facture.
+
+Le second essai utilise le formulaire anonyme, 1 000 litres de fioul à la place des 5 000 kWh PCI et aucune énergie routière renseignée. Les [PCI et masses volumiques génériques de l’ADEME](https://prod-basecarbonesolo.ademe-dri.fr/documentation/UPLOAD_DOC_FR/pci_et_masse_volumique.htm) permettent seulement une estimation. Les consommations en litres sont multipliées par le PCI en MJ/kg et par la masse volumique en kg/L, puis divisées par 3,6. Les couples utilisés sont 42 et 0,845 pour le fioul, 42,6 et 0,832 pour le gazole, 44 et 0,747 pour l’essence. Le résultat arrondi est de 32,75587 MWh et 5,19947 tCO₂e. Le serveur requiert l’énergie des carburants et le fioul en kWh PCI. Il refuse des litres utilisés comme des kWh.
+
+**Interprétation.** La politique `CS-B3-P0-REVIEW-2` signale le gaz au-delà du 28 février 2025, le fioul historique et les deux carburants archivés. Le CSV B3 garde ses 25 colonnes et indique le motif sur chaque ligne concernée. Les mêmes limites figurent sur l’écran et en page 3 du projet de rapport. Pour ces facteurs, une déclaration de comparabilité du scope 1 ne suffit plus. La valeur de l’année précédente reste visible avec un astérisque en page 4. La comparaison des MWh repose toujours sur les déclarations de l’utilisateur, à périodes complètes, données disponibles et périmètre constant.
+
+**Reproduction locale** avec les dépendances du projet, Chromium et Poppler, sans appel de paiement
+
+```sh
+python3 scripts/b03-compare-ademe-export.py --self-test
+node --test --test-concurrency=1 scripts/test-combustion.cjs scripts/test-electricity.cjs
+npm run build -- --webpack
+node scripts/test-buyer-request-browser.cjs
+```
+
+Le contrôle direct du CSV ADEME nécessite l’export hors dépôt et la commande de la section 14. Le test automatisé public utilise les seules références déjà archivées. Les essais ne valent ni approbation des facteurs ni acceptation par un acheteur.

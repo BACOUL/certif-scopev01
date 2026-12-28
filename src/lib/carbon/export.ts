@@ -18,7 +18,8 @@ function csvRow(cells: Cell[]): string {
   }).join(";");
 }
 
-export function simulationCsv(result: Calculation): string {
+export function simulationCsv(result: Calculation,
+  detailWarning?: (line: Calculation["lines"][number]) => string | null): string {
   const report = result.report;
   const header = [
     "type_ligne", "exercice", "source", "scope", "quantite", "unite",
@@ -40,7 +41,8 @@ export function simulationCsv(result: Calculation): string {
       "detail", result.assessment.year, line.kind, line.factor.scope,
       line.quantity, line.unit, line.factor.value, line.kgCO2e / 1000,
       line.energyKwh / 1000, null, null, null, "source_declaree", "",
-      line.factor.version, result.methodology, line.factor.selection==="annual_rte_candidate"?"RTE_2025_METHOD_REVIEW_REQUIRED":"FACTEUR_NON_REVALIDE",
+      line.factor.version, result.methodology, detailWarning?.(line) ??
+        (line.factor.selection==="annual_rte_candidate"?"RTE_2025_METHOD_REVIEW_REQUIRED":"FACTEUR_NON_REVALIDE"),
     ]),
     ...result.assessment.thermalPurchases.map((line):Cell[]=>[
       "detail_energie",result.assessment.year,line.kind,"2",line.quantityKwh,"kWh",

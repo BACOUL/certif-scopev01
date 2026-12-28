@@ -5,7 +5,7 @@ The CSV version is supplied by the operator, not inferred from its contents.
 """
 import argparse
 import csv
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import hashlib
 import io
 import json
@@ -23,10 +23,11 @@ def norm(s):
 FIELDS = ("Identifiant_de_l'élément", "Type_Ligne", "Type_poste",
           "Localisation_géographique", "Unité_français",
           "Total_poste_non_décomposé", "Statut_de_l'élément")
+COMPONENTS = ("CO2f", "CH4f", "N2O", "CO2b", "CH4b", "Autres_GES")
 META = ("Nom_base_français", "Nom_attribut_français", "Nom_frontière_français",
         "Période_de_validité", "Date_de_modification", "Contributeur",
         "Type_de_l'élément", "Code_de_la_catégorie",
-        "Incertitude", "CO2f", "CH4f", "N2O", "CO2b", "CH4b", "Autres_GES")
+        "Incertitude") + COMPONENTS
 def field(row, key):
     value = row.get(norm(key))
     return "" if value is None else str(value).strip()
@@ -36,6 +37,16 @@ def number(s):
     if not n.is_finite() or n < 0:
         raise ValueError("Invalid emission factor")
     return n
+
+def same_metadata(key, a, b):
+    # CSV decimal commas and scientific notation can encode the same gas
+    # contribution as the API. No tolerance, no rescaling, no blank as zero.
+    if key not in COMPONENTS or not a or not b:
+        return a == b
+    try:
+        return number(a) == number(b)
+    except (InvalidOperation, ValueError):
+        return False
 
 def targets():
     archive = json.loads(ARCHIVE.read_text(encoding="utf-8"))
@@ -104,7 +115,7 @@ def analyze(raw, delimiter=";"):
             row = candidates[0]
             entry["current"] = {n:field(row,n) for n in FIELDS+META}
             changed = [n for n in FIELDS+META if n != "Total_poste_non_décomposé"
-                       and field(old,n) != field(row,n)]
+                       and not same_metadata(n, field(old,n), field(row,n))]
             value = number(field(row,"Total_poste_non_décomposé"))
             entry["value_changed"] = value != number(entry["archived_value"])
             entry["metadata_changed"] = changed
@@ -133,6 +144,16 @@ def self_test():
     legacy = fixture(rows).decode("utf-8").encode("cp1252")
     assert analyze(legacy)["encoding"] == "cp1252"
     assert all(r["status"] == "EXACT_MATCH" for r in analyze(legacy)["rows"])
+    formatted = [dict(r) for r in rows]
+    diesel = formatted[list(base).index("diesel_b7")]
+    diesel.update({"co2f": "2,47", "ch4f": "9,21E-04"})
+    assert all(r["status"] == "EXACT_MATCH" for r in analyze(fixture(formatted))["rows"])
+    for changed_gas in ["9,21001E-04", "0", "", "NaN", "unknown"]:
+        diesel["ch4f"] = changed_gas
+        result = analyze(fixture(formatted))["rows"][list(base).index("diesel_b7")]
+        assert result["status"] == "REVIEW_CHANGE" and result["metadata_changed"] == ["CH4f"]
+    assert not same_metadata("CO2b", "", "0")
+    assert not same_metadata("Période_de_validité", "2017", "2017.0")
     archived = dict(rows[0], **{norm("Statut_de_l'élément"):"Archivé"})
     assert analyze(fixture([archived]+rows[1:]))["rows"][0]["status"] == "REVIEW_CHANGE"
     candidate = dict(rows[0], **{norm(FIELDS[0]):"48823",norm("Type_poste"):"Combustion",norm("Localisation_géographique"):"Europe"})

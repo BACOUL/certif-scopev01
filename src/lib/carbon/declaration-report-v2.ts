@@ -1,5 +1,5 @@
 import type { Calculation } from "./calculate";
-import { LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
+import { combustionReview, LAUNCH_SOURCE_CANDIDATES } from "./eligibility";
 import { reportText } from "./declaration-report-v2-copy";
 
 // Approved FR v2 visual reference: 6b43c807c5c8abeb1c3629bc1d86bb3ba17170c2319d78a7ba1d0a78abcabe.
@@ -84,8 +84,21 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  const rows=displayed.map(l=>[name(l.kind)+" / "+t(l.unit),(Number.isInteger(l.quantity)?N(l.quantity,0):N(l.quantity,3)),N(l.factor.value,6),N(l.kgCO2e/1000,4)]);
  const totalRow=[t("Total"),"—","—",N(r.total.value,4)];
  const uncertain:Record<string,string>={"43273":"10 %","37132":"5 %","37133":"5 %"};
- const factors=displayed.map(l=>[name(l.kind),l.factor.id+" / "+l.factor.year,t(l.factor.boundary),uncertain[l.factor.id]??t("Non renseignée")]);
  const usesRte=displayed.some(l=>l.factor.selection==="annual_rte_candidate");
+ const reviews=new Set(displayed.map(l=>combustionReview(l.factor.id,a.end)));
+ const limits=[
+  reviews.has("GAS_FACTOR_VALIDITY_EXPIRED") && t("Gaz hors validité (28/02/2025)."),
+  reviews.has("HISTORICAL_HEATING_OIL_FACTOR") && t("Fioul historique (2017)."),
+  reviews.has("ARCHIVED_ROAD_FUEL_FACTOR") && t("Facteur routier archivé."),
+ ].filter(Boolean).join(" ");
+ // Keep full source IDs legible even with six rows in the fixed A4 grid.
+ const boundary=(l:Line)=>l.factor.selection==="annual_rte_candidate"
+  ? t("Mix consommé, échanges inclus")
+  : l.kind==="fuel_oil_pci" ? t("Combustion fixe") : t(l.factor.boundary);
+ const factors=displayed.map(l=>[name(l.kind),l.factor.id+" / "+l.factor.year,boundary(l),uncertain[l.factor.id]??t("Non renseignée")]);
+ const energyRule=displayed.some(l=>l.kind==="gas_pcs")
+  ?t("Gaz naturel en kWh PCS × 0,9 = kWh PCI. Énergie en MWh = kWh PCI ou électriques ÷ 1 000.")
+  :t("Énergie en MWh = quantité en kWh ÷ 1 000");
  const factorHeading=usesRte?t("Registre des facteurs : RTE et sources associées"):t("Registre des facteurs : ADEME Base Carbone");
  const methodReferences=usesRte
   ?t("UE 2026/1560, annexe I, B3 ; GHG Protocol. Électricité 2025 : RTE, Bilan électrique 2025, « Émissions », intensité directe de consommation. Référence annuelle de revue, non comparable par défaut au mix lissé ADEME.")
@@ -94,14 +107,16 @@ export function renderDeclarationV2(c:Calculation,logo:string,doc:ReportV2Contex
  const detailsY=factorY+29+rh*factors.length+10;
  const referenceCase=demo&&c.lines.length===2&&c.lines.some(l=>l.factor.id==="43273")&&c.lines.some(l=>l.factor.id==="37132");
  const quality=referenceCase?t("factures simulées pour les deux sources"):c.lines.every(l=>l.quality==="invoice")?t("factures déclarées"):t("factures, estimations ou déclarations selon les sources");
- const details=referenceCase?t("France continentale. Registre moteur : ADEME-V23.6 (libellé interne) ; archive API du 27/11/2026. Gaz : facteur historique 2022, validité source au 28/02/2025. Électricité : mix moyen 2023. Facteurs candidats, non approuvés pour émission commerciale."):t("France continentale. Versions et dates des facteurs : ")+[...new Set(c.lines.map(l=>l.factor.version+" / "+l.factor.retrieved))].join(" ; ")+t(". Facteurs candidats, non approuvés pour émission commerciale.");
+ const versions=[...new Set(c.lines.map(l=>l.factor.version+" / "+l.factor.retrieved))];
+ const details=limits ? t("France continentale. Vente exclue.")+" "+limits+" "+versions.join(" · ")
+  :referenceCase?t("France continentale. Registre moteur : ADEME-V23.6 (libellé interne) ; archive API du 27/11/2026. Gaz : facteur historique 2022, validité source au 28/02/2025. Électricité : mix moyen 2023. Facteurs candidats, non approuvés pour émission commerciale."):t("France continentale. Versions et dates des facteurs : ")+versions.join(" ; ")+t(". Facteurs candidats, non approuvés pour émission commerciale.");
  const p3=common(3,t("Méthodologie"),logo,doc)+title(t("Calculs et traçabilité"),t("Activités, facteurs, qualité des données et sources méthodologiques."))+
- heading(217,5,t("Principe méthodologique"))+box(M,242,CW,dense?43:51,text(t("Émissions (tCO₂e) = quantité × facteur ÷ 1 000"),"formula")+text(t("Énergie en MWh = quantité en kWh ÷ 1 000"),"small muted center"),"tint compact")+
+ heading(217,5,t("Principe méthodologique"))+box(M,242,CW,dense?43:51,text(t("Émissions (tCO₂e) = quantité × facteur ÷ 1 000"),"formula")+text(energyRule,"small muted center"),"tint compact")+
  paragraph(dense?289:306,20,t("Données d’activité et calculs"),"subheading")+
  table(dense?311:328,[t("Activité / unité"),t("Quantité"),t("Facteur¹"),"tCO₂e"],[...rows,totalRow],[192,91,100,CW-383],rh,true)+
  paragraph(dense?311+29+rh*(rows.length+1)+5:count===1?422:452,dense?32:35,t("¹ kgCO₂e par unité d’activité. Qualité déclarée : ")+quality+(displayed.length<c.lines.length?t(" ; relevés regroupés par facteur"):"")+t(" ; aucun justificatif contrôlé. PCI : pouvoir calorifique inférieur."),"small muted")+
  paragraph(factorY-23,20,factorHeading,"subheading")+
- table(factorY,[t("Activité"),t("ID / millésime"),t("Frontière"),t("Incertitude²")],factors,[130,119,166,CW-415],rh)+
+ table(factorY,[t("Activité"),t("ID / millésime"),t("Frontière"),t("Incertitude²")],factors,usesRte&&dense?[110,165,144,CW-419]:[130,119,166,CW-415],rh)+
  paragraph(detailsY,dense?42:51,details,"small")+
  paragraph(dense?detailsY+42:count===1?detailsY+56:667,dense?26:35,t("² Incertitudes des lignes sources, non une marge d’erreur globale. CO₂ biogénique séparé : ")+N(c.biogenicCO2T)+t(" tCO₂. Méthode ")+c.methodology+".","tiny muted")+
  heading(dense?detailsY+69:count===1?detailsY+100:712,6,t("Références méthodologiques"))+paragraph(dense?detailsY+92:count===1?detailsY+125:737,43,methodReferences,"small");

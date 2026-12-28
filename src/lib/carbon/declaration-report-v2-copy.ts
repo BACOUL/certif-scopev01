@@ -1,6 +1,34 @@
 // Localised report labels only; never translate customer input or source identifiers.
 export type ReportLanguage="fr"|"en"|"de";
 const COPY:Record<string,{en:string;de:string}>={
+  "Gaz hors validité (28/02/2025).": {
+    "en": "Gas validity ended 28 Feb 2025.",
+    "de": "Gas gültig bis 28.02.2025."
+  },
+  "Fioul historique (2017).": {
+    "en": "Historical heating oil factor (2017).",
+    "de": "Historischer Heizölfaktor (2017)."
+  },
+  "Facteur routier archivé.": {
+    "en": "Archived road fuel factor.",
+    "de": "Kraftstofffaktor archiviert."
+  },
+  "France continentale. Vente exclue.": {
+    "en": "Mainland France. Sale disabled.",
+    "de": "Französisches Festland. Kein Verkauf."
+  },
+  "Mix consommé, échanges inclus": {
+    "en": "Consumption mix incl. trade",
+    "de": "Verbrauchsmix inkl. Handel"
+  },
+  "Combustion fixe": {
+    "en": "Stationary combustion",
+    "de": "Stationäre Verbrennung"
+  },
+  "Gaz naturel en kWh PCS × 0,9 = kWh PCI. Énergie en MWh = kWh PCI ou électriques ÷ 1 000.": {
+    "en": "Natural gas in kWh GCV × 0.9 = kWh NCV. Energy in MWh = kWh (NCV or electricity) ÷ 1,000.",
+    "de": "Erdgas in kWh Hs × 0,9 = kWh Hi. Energie in MWh = kWh (Heizwert oder Strom) ÷ 1.000."
+  },
   "Non disponible": {
     "en": "Not available",
     "de": "Nicht verfügbar"

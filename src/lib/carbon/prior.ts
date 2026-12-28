@@ -1,4 +1,5 @@
 import type { Calculation } from "./calculate";
+import { combustionReview } from "./eligibility";
 
 export const priorMetrics = ["energy","scope1","scope2","electricityRenewable","electricityNonRenewable","electricityTotal","fuelsRenewable","fuelsNonRenewable","fuelsTotal","thermalRenewable","thermalNonRenewable","thermalTotal","energyRenewable","energyNonRenewable"] as const;
 export type Metric = typeof priorMetrics[number];
@@ -28,11 +29,13 @@ export function isPrior(p:unknown):p is Prior {
 
 // N-1 has declared values, but no independently verified factor version or
 // period. Keep the declaration intact, including zero and first disclosure.
-// A checkbox cannot resolve a known break in the electricity series.
+// A checkbox cannot resolve an unsuitable emissions factor. Do not
+// propagate that limitation to the physical energy readings themselves.
 // See docs/refonte/ELECTRICITE_2025.md for the two method transitions.
 export function comparisonLimit(c: Calculation, key: Metric) {
   const { year, start, end } = c.assessment;
   if (start !== year + "-01-01" || end !== year + "-12-31") return "partial_period";
+  if (key === "scope1" && c.lines.some(line => combustionReview(line.factor.id, end))) return "combustion_review";
   if (key !== "scope2") return null;
   const grid = c.lines.find(line => line.kind === "electricity");
   if (!grid) return null;

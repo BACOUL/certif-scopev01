@@ -11,7 +11,7 @@ const checks = [
   "test-candidate-proof.cjs", "test-v2-order-snapshot.cjs", "test-checkout-return.cjs",
   "test-checkout-return-browser.cjs", "verify-legacy-preservation.cjs",
   "test-buyer-request.cjs", "test-buyer-request-browser.cjs",
-  "test-electricity.cjs", "b03-b3-coverage-study.cjs",
+  "test-electricity.cjs", "test-combustion.cjs", "b03-b3-coverage-study.cjs",
 ];
 const fullSha = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
 const requireThat = (ok, code) => { if (!ok) throw Error(code); };

@@ -2,6 +2,14 @@
 // Machine-readable values, factor IDs and the CSV schema are deliberately unchanged.
 export type DiagnosticLocale="fr"|"en"|"de";
 export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
+  "Le facteur du fioul domestique date de 2017. Son utilisation pour cet exercice reste à valider. Si votre facture indique les kWh PCI, saisissez-les pour éviter une estimation à partir des litres.": {
+    "en": "The heating oil factor dates from 2017. Its use for this year still needs review. If your bill shows kWh NCV, enter that figure to avoid estimating energy from litres.",
+    "de": "Der Heizölfaktor stammt aus dem Jahr 2017. Seine Anwendung für dieses Jahr muss noch geprüft werden. Wenn Ihre Rechnung kWh Hi ausweist, geben Sie diesen Wert ein, um eine Schätzung aus Litern zu vermeiden."
+  },
+  "Conservez le CSV gratuit. Avant de comparer le scope 1, vérifiez les facteurs des deux exercices et les unités des factures.": {
+    "en": "Keep the free CSV. Before comparing Scope 1, check the factors for both years and the units on your bills.",
+    "de": "Bewahren Sie die kostenlose CSV-Datei auf. Prüfen Sie vor dem Vergleich von Scope 1 die Faktoren beider Jahre und die Einheiten auf den Rechnungen."
+  },
   "Énergie totale (MWh)": {
     "en": "Total energy (MWh)",
     "de": "Gesamtenergie (MWh)"
