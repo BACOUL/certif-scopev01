@@ -1128,6 +1128,10 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
     "en": "Free diagnostic and CSV",
     "de": "Kostenlose Diagnose und CSV"
   },
+  "Pour ouvrir le CSV dans un tableur, choisissez UTF-8, le point-virgule entre les colonnes et le point pour les décimales (0.24 = 0,24).": {
+    "en": "When importing the CSV into a spreadsheet, choose UTF-8, semicolons between columns and a decimal point (0.24).",
+    "de": "Wählen Sie beim CSV-Import in die Tabellenkalkulation UTF-8, das Semikolon als Spaltentrenner und den Punkt als Dezimalzeichen (0.24 = 0,24)."
+  },
   "Télécharger mon CSV gratuit": {
     "en": "Download my free CSV",
     "de": "Kostenlose CSV herunterladen"

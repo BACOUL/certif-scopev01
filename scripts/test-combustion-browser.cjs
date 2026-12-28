@@ -45,6 +45,9 @@ async function checkFuels(page, origin, { click, downloadCsv }) {
       assert.match(await text("[data-comparison-metric=scope1]"), limit);
       assert.equal(await page.$("[data-local-checkout]:enabled, [data-hosted-trial]:enabled"), null);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      const help = await text("#csv-import-help");
+      assert.match(help, { fr: /point-virgule/, en: /semicolons/, de: /Semikolon/ }[locale]);
+      assert.ok(help.includes("UTF-8") && help.includes("0.24"));
       const csv = await downloadCsv(page);
       const lines = csv.trim().split("\r\n").map(l => l.split(";"));
       assert.ok(lines.every(row => row.length === 25));

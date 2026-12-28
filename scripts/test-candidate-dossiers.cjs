@@ -189,7 +189,7 @@ async function run(out) {
   } finally { await browser.close(); }
 }
 
-module.exports = { run, load, fixture };
+module.exports = { run, load, fixture, verifySummary };
 if (require.main === module) {
   const out = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-dossiers-"));
   run(out).catch(err => { console.error(err); process.exitCode = 1; })

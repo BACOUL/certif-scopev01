@@ -1,0 +1,229 @@
+// Run separately from next build. Loopback-only, synthetic, no Stripe or mail.
+// node scripts/test-diagnostic-handoff.cjs [new directory for review files]
+const assert = require("node:assert/strict");
+const { spawn, execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { once } = require("node:events");
+const puppeteer = require("puppeteer-core");
+const { click, downloadCsv } = require("./test-buyer-request-browser.cjs");
+const { verifySummary } = require("./test-candidate-dossiers.cjs");
+const form = "#simulation-fournisseur";
+const status = "[data-local-checkout-status]";
+const checkout = "[data-local-checkout]";
+const endpoint = "/api/checkout/";
+const marker = "FICTIF742";
+const cases = [
+  { width: 390, company: "Atelier Tamaris", electricity: 12000, gas: 0, total: "0,240", assisted: true },
+  { width: 1280, company: "Bureau Nacre", electricity: 9000, gas: 10000, total: "1,990", assisted: false },
+];
+
+async function submit(page) {
+  await page.click(form + " [data-confirm-assessment]");
+  await click(page, "Calculer ma simulation gratuite", form);
+  await page.waitForSelector("[data-diagnostic-total]");
+}
+
+async function exercise(browser, origin, item, out) {
+  const page = await browser.newPage();
+  const problems = [], sent = [];
+  const { width, company, electricity, gas, assisted } = item;
+  const act = label => click(page, label, form);
+  page.setDefaultTimeout(9000);
+  await page.setViewport({ width, height: 850, isMobile: width < 600, hasTouch: width < 600 });
+  page.on("pageerror", e => problems.push(e.message));
+  await page.setRequestInterception(true);
+  page.on("request", r => {
+    const url = new URL(r.url());
+    if (url.hostname === "fonts.googleapis.com" || r.url() === "https://va.vercel-scripts.com/v1/script.debug.js") return r.abort();
+    if (url.protocol === "data:" || url.protocol === "blob:") return r.continue();
+    if (url.origin !== origin || [marker, ...cases.map(c => c.company)].some(value =>
+      decodeURI(r.url()).includes(value) || r.postData()?.includes(value))) {
+      problems.push("unexpected destination or identifying data");
+      return r.abort();
+    }
+    if (url.pathname === endpoint && r.method() === "POST") sent.push(JSON.parse(r.postData()));
+    else if (url.pathname.startsWith("/api/") || (r.method() !== "GET" && !url.pathname.startsWith("/_next/"))) {
+      problems.push("unexpected write or API");
+      return r.abort();
+    }
+    return r.continue();
+  });
+  const response = await page.goto(origin + "/fr/generate/", { waitUntil: "networkidle2", timeout: 90000 });
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()["x-robots-tag"], /noindex/);
+  await page.waitForFunction(() => Object.keys(document.querySelector("#simulation-fournisseur form") || {}).some(k => k.startsWith("__reactProps")));
+  if (assisted) {
+    await page.focus("#buyer-check > summary");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#buyer-request", { visible: true });
+    await page.focus("#buyer-request");
+    await page.keyboard.sendCharacter(marker + " Scopes 1, 2 et 3, usine de Berlin, empreinte par unité.");
+    await click(page, "Vérifier le périmètre");
+    await page.waitForSelector("#buyer-result");
+    const result = await page.$eval('[aria-labelledby="buyer-result"]', el => el.innerText);
+    for (const phrase of ["hors périmètre", "Scopes 1, 2 et 3", "usine de Berlin", "empreinte par unité"])
+      assert.ok(result.includes(phrase));
+    assert.equal(await page.$("#buyer-check a"), null);
+    await click(page, "Tout effacer");
+  }
+  await page.select(form + " form select", "2025");
+  await page.click(form + " input[aria-describedby=carbon-site-help]");
+  await act("Continuer vers mes consommations");
+  for (const [source, amount] of [["electricity", electricity], ["gas", gas]]) {
+    if (!amount) continue;
+    const card = form + " [data-source-card=" + source + "]";
+    await page.select(form + " [data-source=" + source + "]", "known");
+    await page.type(card + " [data-quantity]", String(amount + (source === "electricity" ? 1000 : 0)));
+    await page.click(card + " [data-reading-options] summary");
+    await page.select(card + " [data-quality]", "invoice");
+  }
+  await act("Les autres sources ne concernent pas mon entreprise");
+  await page.select(form + " [data-prior-state]", "provided");
+  await page.type(form + " [data-prior-metric=scope2]", "0.42");
+  await page.type(form + " [data-prior-metric=energy]", "12");
+  await page.click(form + " [data-prior-comparable]");
+  await submit(page);
+  const old = await downloadCsv(page);
+  assert.equal(sent.length, 0);
+  // Hold a real server response after parsing, even if the request is aborted later.
+  assert.ok(await page.$(checkout + ":enabled"), "first test unavailable");
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.fetch = async (...args) => {
+      const res = await original(...args);
+      if (args[0] === "/api/checkout/") {
+        window.fetch = original;
+        const body = await res.json();
+        res.json = () => new Promise(resolve => {
+          window.releaseOld = () => resolve(body);
+        });
+      }
+      return res;
+    };
+  });
+  await page.click(checkout);
+  await page.waitForFunction(() => !!window.releaseOld || !!document.querySelector("[data-local-checkout-status]").textContent, { timeout: 30000 });
+  assert.ok(await page.evaluate(() => !!window.releaseOld), "local recalculation unavailable");
+  await act("Modifier mes données");
+  await act("Retour");
+  await page.waitForSelector(form + " input[aria-describedby=carbon-site-help]");
+  await act("Continuer vers mes consommations");
+  const input = form + " [data-source-card=electricity] [data-quantity]";
+  await page.waitForSelector(input);
+  await page.focus(input);
+  await page.keyboard.down("Control");
+  await page.keyboard.press("a");
+  await page.keyboard.up("Control");
+  await page.keyboard.type(String(electricity));
+  await submit(page);
+  assert.ok(await page.$(checkout + ":enabled"), "correction blocked by old request");
+  await page.evaluate(() => {
+    window.releaseOld();
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+  });
+  assert.equal(await page.$eval(status, el => el.textContent), "", "stale confirmation after correction");
+  await page.type("[data-order-company]", company);
+  await page.type("[data-order-siren]", assisted ? "000000001" : "000000002");
+  await page.type("[data-order-declarant]", marker);
+  const csv = await downloadCsv(page);
+  assert.notEqual(csv, old);
+  assert.equal(sent.length, 1);
+  assert.ok(!csv.includes(company) && !csv.includes(marker));
+  const pending = page.waitForResponse(r => r.url() === origin + endpoint);
+  await page.click(checkout);
+  const reply = await pending;
+  assert.equal(reply.status(), 200);
+  assert.equal(reply.headers()["cache-control"], "no-store");
+  const body = await reply.json();
+  assert.equal(body.mode, "local_review");
+  assert.equal(body.amountCents, 8900);
+  assert.equal(body.simulationCsv, csv);
+  assert.equal(body.year, 2025);
+  assert.equal(body.energyMwh, gas ? 18 : 12);
+  assert.equal(body.scope1T, gas ? 1.81 : 0);
+  assert.equal(body.scope2T, electricity === 9000 ? 0.18 : 0.24);
+  assert.equal(body.totalT.toFixed(3).replace(".", ","), item.total);
+  await page.waitForFunction(s => document.querySelector(s)?.textContent.includes("aucun débit"), {}, status);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].productVersion, "b3-v2");
+  const quantities = a => Object.fromEntries(a.assessment.activities.map(l => [l.kind, l.quantity]));
+  assert.equal(quantities(sent[0]).electricity, electricity + 1000);
+  assert.deepEqual(quantities(sent[1]), gas ? { electricity, gas_pcs: gas } : { electricity });
+  assert.equal(sent[1].assessment.identifier, "000000000");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  const popup = once(page, "popup", { signal: AbortSignal.timeout(15000) });
+  await page.click("[data-preview-personal-report]");
+  const [draft] = await popup;
+  await draft.waitForSelector("[data-preview-qr-target]");
+  await draft.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map(img => img.decode()));
+  });
+  const base = path.join(out, String(width));
+  const pdf = base + ".pdf";
+  await draft.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true });
+  const pages = execFileSync("pdftotext", ["-layout", pdf, "-"], { encoding: "utf8" }).split("\f").filter(s => s.trim());
+  assert.equal(pages.length, 4);
+  assert.ok(pages.every(s => s.includes("NON VALABLE")));
+  assert.ok(pages[0].includes(company));
+  assert.ok(!pages.join("").includes(cases.find(c => c !== item).company));
+  assert.equal(verifySummary(csv, pages[0]), item.total);
+  assert.match(pages[0], /QR de démonstration/);
+  assert.match(pages[3], /comparabilité non établie/i);
+  const detail = pages[2].replace(/\s/g, "");
+  const rows = csv.split("\r\n").filter(r => r.startsWith("detail;"));
+  assert.equal(rows.length, gas ? 2 : 1);
+  for (const row of rows) {
+    const [, , kind, , quantity, unit, factor, emission] = row.split(";");
+    const label = { electricity: "Électricité", gas_pcs: "Gaz naturel PCS" }[kind];
+    const expected = label + "/" + unit + quantity + Number(factor).toFixed(6) + Number(emission).toFixed(4);
+    assert.ok(detail.includes(expected.replace(/\s/g, "").replaceAll(".", ",")), kind);
+  }
+  assert.throws(() => verifySummary(old, pages[0]), assert.AssertionError);
+  fs.writeFileSync(base + ".csv", csv);
+  await draft.close();
+  assert.deepEqual(problems, []);
+  await page.close();
+  console.log(width, company, item.total, "tCO2e, correction, anonymous CSV, local 8900 cents and PDF OK");
+  return { csv, front: pages[0] };
+}
+
+async function run(out) {
+  assert.ok(!fs.readdirSync(".").some(f => /^\.env($|\.)/.test(f)), "clean checkout required");
+  const chromium = (await import("@sparticuz/chromium")).default;
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || await chromium.executablePath(),
+    args: chromium.args.filter(flag => flag !== "--disable-web-security"), headless: true });
+  const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "dev", "--webpack", "-H", "127.0.0.1", "-p", "0"], {
+    env: { PATH: process.env.PATH, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT: "1" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  try {
+    let output = "";
+    const origin = await new Promise((resolve, reject) => {
+      setTimeout(() => reject(Error("Local dev server timeout")), 30000).unref();
+      server.once("exit", () => reject(Error("Dev server stopped")));
+      server.stdout.on("data", data => {
+        output += data;
+        const url = output.match(/http:\/\/127\.0\.0\.1:\d+/);
+        if (url && output.includes("Ready in")) resolve(url[0]);
+      });
+    });
+    const first = await exercise(browser, origin, cases[0], out);
+    const second = await exercise(browser, origin, cases[1], out);
+    assert.throws(() => verifySummary(first.csv, second.front), assert.AssertionError);
+    assert.throws(() => verifySummary(second.csv, first.front), assert.AssertionError);
+    console.log("Swapped CSVs rejected in both directions");
+  } finally {
+    if (server.exitCode === null && server.signalCode === null) {
+      const stopped = once(server, "exit");
+      server.kill("SIGTERM");
+      await stopped;
+    }
+    await browser.close();
+  }
+}
+const out = process.argv[2] ? path.resolve(process.argv[2]) : fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-handoff-"));
+if (process.argv[2]) fs.mkdirSync(out);
+run(out).catch(err => { console.error(err); process.exitCode = 1; })
+  .finally(() => { if (!process.argv[2]) fs.rmSync(out, { recursive: true, force: true }); });

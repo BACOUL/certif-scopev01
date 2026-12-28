@@ -181,6 +181,13 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
   const [result, setResult] = useState<Calculation | null>(null);
   const [error, setError] = useState("");
   const [checkoutChecking, setCheckoutChecking] = useState(false);
+  // A correction invalidates the previous calculation, even if its JSON
+  // has already arrived and the response handler is still pending.
+  const checkoutRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    checkoutRequest.current?.abort();
+    checkoutRequest.current = null;
+  }, [result]);
   const [draftError,setDraftError]=useState(false);
   async function openDraft(result:Calculation){
     setDraftError(false);
@@ -289,6 +296,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
         const issue = validation.error.issues[0];
         throw new Error(issue.message);
       }
+      setCheckoutChecking(false);
       setCheckoutNote("");
       setResult(calculate(validation.data));
       setStep(3);
@@ -316,6 +324,9 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
   })();
   async function checkLocalCheckout() {
     if (!localCheckout || !result || eligibility?.dataStatus !== "launch_candidate" || checkoutChecking) return;
+    if (checkoutRequest.current) return;
+    const controller = new AbortController();
+    checkoutRequest.current = controller;
     setCheckoutChecking(true);
     setCheckoutNote("");
     try {
@@ -328,19 +339,25 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
       };
       const response = await fetch("/api/checkout/", {
         method: "POST",
+        signal: controller.signal,
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({productVersion: "b3-v2", assessment}),
       });
       const test = await response.json();
+      if (controller.signal.aborted) return;
       if (!response.ok || test.mode !== "local_review" || test.amountCents !== 8900 || test.year !== computed.year
         || test.scope1T !== result.report.scope1.value || test.scope2T !== result.report.scope2.value
         || test.totalT !== result.report.total.value || test.energyMwh !== result.report.energy.value
         || test.simulationCsv !== simulationCsv(result)) throw Error("LOCAL_CHECKOUT_REJECTED");
       setCheckoutNote(t("Commande fictive vérifiée : 89 € (aucun débit). Le serveur a retrouvé les valeurs du diagnostic."));
     } catch {
+      if (controller.signal.aborted) return;
       setCheckoutNote(t("La commande fictive n’a pas pu être vérifiée. Aucun paiement lancé."));
     } finally {
-      setCheckoutChecking(false);
+      if (checkoutRequest.current === controller) {
+        checkoutRequest.current = null;
+        setCheckoutChecking(false);
+      }
     }
   }
 
@@ -835,10 +852,13 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
             <div className="mt-3 grid items-start gap-4 md:grid-cols-2" data-diagnostic-offers>
             <div className="min-w-0 rounded-2xl border border-[#0B3A63]/20 p-5">
               <h3 className="text-lg font-bold text-[#0B3A63]">{t("Diagnostic et CSV gratuits")}</h3>
-              <button type="button" data-download-diagnostic-csv onClick={() => downloadSimulationCsv(result)}
+              <button type="button" data-download-diagnostic-csv aria-describedby="csv-import-help" onClick={() => downloadSimulationCsv(result)}
                 className="mt-3 min-h-12 w-full rounded-xl bg-[#0B3A63] px-4 py-3 font-semibold text-white hover:bg-[#082C4B]">
                 {t("Télécharger mon CSV gratuit")}
               </button>
+              <p id="csv-import-help" className="mt-2 text-sm leading-relaxed text-[#475569]">
+                {t("Pour ouvrir le CSV dans un tableur, choisissez UTF-8, le point-virgule entre les colonnes et le point pour les décimales (0.24 = 0,24).")}
+              </p>
               <p className="mt-2 text-sm leading-relaxed text-[#475569]">
                 {t("Le CSV est généré localement, sans envoi au serveur. Il ne contient ni l’identité de l’entreprise, ni les références des justificatifs, ni un total énergétique inventé lorsque des sources sont inconnues. Il ne constitue pas la fiche PDF commerciale.")}
               </p>
