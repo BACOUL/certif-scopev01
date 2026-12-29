@@ -27,7 +27,7 @@ const stripeSdk=new Stripe("sk_test_offline_fixture_not_a_real_key");
  const gateway={getPrice:async()=>price,getSession:async id=>{assert.equal(id,session.id);retrieves++;return session;},createSession:async(params,options)=>{
   creates++;keys.push(options.idempotencyKey);
   assert.equal(params.line_items[0].price,price.id);assert.equal(params.line_items[0].quantity,1);
-  assert.equal(params.invoice_creation.enabled,true);assert.equal(params.mode,"payment");
+  assert.equal(params.invoice_creation.enabled,true);assert.equal(JSON.stringify(params.invoice_creation.invoice_data.metadata),JSON.stringify(metadata));assert.equal(params.mode,"payment");
   assert.equal(params.client_reference_id,order.id);assert.equal(JSON.stringify(params.metadata),JSON.stringify(metadata));
   assert.equal(params.success_url,"http://127.0.0.1:35874/fr/retour-commande-test/");
   assert.equal(params.cancel_url,"http://127.0.0.1:35874/fr/generate/#simulation-fournisseur");

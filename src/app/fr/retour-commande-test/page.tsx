@@ -28,6 +28,8 @@ export default async function ReviewCheckoutReturn() {
         <label htmlFor="cs-download-code" className="font-semibold">Code privé d’essai</label>
         <input type="password" id="cs-download-code" name="code" minLength={64} maxLength={64} autoComplete="off" required className="rounded-xl border p-3" />
         <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-4 font-semibold text-white">Télécharger le rapport fictif</button>
+        <button type="submit" formAction="/fr/commande-test/facture/" className="min-h-12 rounded-xl border border-[#0B3A63] px-4 font-semibold text-[#0B3A63]">Voir la facture de test sur Stripe</button>
+        <p className="text-sm text-[#475569]">La facture peut arriver après le rapport. Vous pouvez la demander à nouveau avec le même code pendant la période d’essai, sans repayer.</p>
       </form>}
       <Link href="/fr/generate/#simulation-fournisseur" className="mt-6 inline-block font-semibold text-[#0B3A63] underline">
         Revenir au diagnostic

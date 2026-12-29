@@ -48,7 +48,19 @@ export function stripeReviewGateway(stripe:Stripe):ReviewStripe{
 
 // The future hosted review can use a dedicated Stripe sandbox credential.
 // Reject live and public credentials before constructing an SDK client.
-export function createSandboxStripeGateway(key: unknown, createClient: (key:string)=>Stripe = value=>new Stripe(value)): ReviewStripe {
+function sandboxClient(key: unknown, createClient: (key:string)=>Stripe = value=>new Stripe(value)): Stripe {
  if(typeof key!=="string"||!/^(?:sk|rk)_test_[A-Za-z0-9_]+$/.test(key))throw Error("STRIPE_SANDBOX_CREDENTIAL_REQUIRED");
- return stripeReviewGateway(createClient(key));
+ return createClient(key);
+}
+
+export function createSandboxStripeGateway(key: unknown, createClient?: (key:string)=>Stripe): ReviewStripe {
+ return stripeReviewGateway(sandboxClient(key,createClient));
+}
+
+export function sandboxInvoiceReader(key:unknown, createClient?: (key:string)=>Stripe){
+ const stripe=sandboxClient(key,createClient);
+ return {
+   session:(id:string)=>stripe.checkout.sessions.retrieve(id),
+   invoice:(id:string)=>stripe.invoices.retrieve(id),
+ };
 }

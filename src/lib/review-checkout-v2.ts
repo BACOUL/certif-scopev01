@@ -50,7 +50,7 @@ export async function createTestCheckoutSession(stripe:ReviewStripe,o:{id:string
  if(existingSessionId!==null&&!/^cs_test_[A-Za-z0-9_]+$/.test(existingSessionId))throw Error("INVALID_CHECKOUT_SESSION");
  const session=existingSessionId!==null?await stripe.getSession(existingSessionId):await stripe.createSession({
   mode:"payment",line_items:[{price:price.id,quantity:1}],
-  customer_creation:"always",invoice_creation:{enabled:true},
+  customer_creation:"always",invoice_creation:{enabled:true,...(o.product==="single"?{invoice_data:{metadata}}:{})},
   locale:"fr",client_reference_id:o.id,metadata,
   // Do not send B3 testers to the historical success page or put a
   // session ID in the return URL. Only the webhook can confirm payment.
