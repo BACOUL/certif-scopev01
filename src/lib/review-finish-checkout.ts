@@ -22,7 +22,7 @@ function createPaidCompletion(options:CompletionOptions){
   const delivery=postgresReviewDeliveryStore(query);
   return async(orderId:string)=>{
     const document=await issuePaidReviewReport(query,render,makeQr,orderId,logo,issuedDate,origin);
-    const result=await deliverReviewReport(delivery,sender,orderId);
+    const result=await deliverReviewReport(delivery,sender,orderId,document);
     if(result.state==="sent")return {accepted:true,reference:document.reference,delivery:"sent"} as const;
     const rows=await query("SELECT state FROM cs_v2.delivery WHERE order_id=$1",[orderId]);
     if(rows.length===1&&rows[0].state==="sent")return {accepted:true,reference:document.reference,delivery:"already_sent"} as const;

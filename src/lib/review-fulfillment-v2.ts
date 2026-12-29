@@ -16,16 +16,19 @@ export async function issuePaidReviewReport(query:Query,render:Render,makeQr:Qr,
  if(a.identifier!=="TEST-ONLY"||!["fr","en","de"].includes(a.locale))throw Error("FICTIONAL_FIXTURE_REQUIRED");
  if(!/^\d{4}-\d{2}-\d{2}$/.test(issuedDate)||new Date(issuedDate).toISOString().slice(0,10)!==issuedDate||issuedDate<a.end)throw Error("INVALID_ISSUE_DATE");
  // If an earlier delivery already committed, reuse those exact bytes.
+ // The hash authenticates neither the order nor the reference. A complete
+ // row for a different order must fail before returning anything on a retry.
+ const reference="CS-TEST-"+id.slice(0,24).toUpperCase();
  const read=async()=>{
   const rows=await query("SELECT reference,token,pdf,pdf_sha256 FROM cs_v2.reports WHERE order_id=$1",[id]);
   if(!rows.length)return null;
   const r=rows[0];
-  if(rows.length!==1||typeof r.reference!=="string"||!/^CS-TEST-[A-Z0-9-]{1,40}$/.test(r.reference)||typeof r.token!=="string"||!/^[a-f0-9]{48}$/.test(r.token)||!Buffer.isBuffer(r.pdf)||typeof r.pdf_sha256!=="string"||!matchesReportPdf(r.pdf,r.pdf_sha256))throw Error("PERSISTED_REPORT_INVALID");
+  if(rows.length!==1||r.reference!==reference||typeof r.token!=="string"||!/^[a-f0-9]{48}$/.test(r.token)||!Buffer.isBuffer(r.pdf)||typeof r.pdf_sha256!=="string"||!matchesReportPdf(r.pdf,r.pdf_sha256))throw Error("PERSISTED_REPORT_INVALID");
   return {reference:r.reference,token:r.token,pdf:r.pdf,pdfSha256:r.pdf_sha256};
  };
  const previous=await read();
  if(previous)return previous;
- const token=createReportToken(),reference="CS-TEST-"+id.slice(0,24).toUpperCase();
+ const token=createReportToken();
  const qrUrl=origin+"/fr/verify/bilan/?id="+token;
  const qrDataUrl=await makeQr(qrUrl);
  const html=renderDeclarationV2(paid.record.calculation,logo,{kind:"test",reference,issuedDate,qrDataUrl});

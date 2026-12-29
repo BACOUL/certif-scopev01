@@ -27,11 +27,13 @@ export function postgresReviewDeliveryStore(query:Query):ReviewDeliveryStore{
 }
 // Only the persisted PDF can be delivered. Lease expiry allows recovery,
 // but the same stable provider key and exact message must be used every time.
-export async function deliverReviewReport(store:ReviewDeliveryStore,sender:ReviewSender,orderId:string){
+export async function deliverReviewReport(store:ReviewDeliveryStore,sender:ReviewSender,orderId:string,expected:Pick<Claim,"reference"|"pdfSha256">){
  const key="review:"+v2DeliveryKey(orderId);
  const claimId=createReportToken();
  const document=await store.claim(orderId,claimId);
  if(!document)return {state:"not_claimed"} as const;
+ // Bind the claimed bytes to the document already read for this order.
+ if(!expected||document.reference!==expected.reference||document.pdfSha256!==expected.pdfSha256)throw Error("DELIVERY_INTEGRITY_FAILURE");
  if(!/^CS-TEST-[A-Z0-9-]{1,40}$/.test(document.reference)||document.pdf.byteLength<5||document.pdf.byteLength>20*1024*1024||Buffer.from(document.pdf.subarray(0,5)).toString()!=="%PDF-"||!matchesReportPdf(document.pdf,document.pdfSha256))throw Error("DELIVERY_INTEGRITY_FAILURE");
  const messageId=await sender({reference:document.reference,pdf:document.pdf,idempotencyKey:key});
  if(typeof messageId!=="string"||!messageId.trim()||messageId.length>200)throw Error("PROVIDER_ACK_INVALID");

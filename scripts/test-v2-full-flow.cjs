@@ -303,7 +303,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
     const voucherReport=await issuePaidReviewReport(query,providerRender,makeQr,voucherOrder.id,logo,"2026-11-29",input.reviewOrigin);
     assert.equal(voucherReport.pdfSha256,pdfSha256(voucherReport.pdf));assert.notEqual(voucherReport.token,committed.token);
     let voucherSends=0;
-    assert.equal((await deliverReviewReport(delivery,async({pdf})=>{voucherSends++;assert.deepEqual(pdf,voucherReport.pdf);return "voucher-fixture-message-id"},voucherOrder.id)).state,"sent");
+    assert.equal((await deliverReviewReport(delivery,async({pdf})=>{voucherSends++;assert.deepEqual(pdf,voucherReport.pdf);return "voucher-fixture-message-id"},voucherOrder.id,voucherReport)).state,"sent");
     assert.equal(voucherSends,1);
    }
   }

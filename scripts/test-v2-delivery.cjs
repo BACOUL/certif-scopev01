@@ -10,6 +10,7 @@ const {deliverReviewReport,postgresReviewDeliveryStore,reviewResendSender,hosted
 const {pdfSha256}=load("report-verification-v2");
 (async()=>{
  const pdf=Buffer.from("%PDF-1.4\nfictional test bytes"),reference="CS-TEST-DELIVERY";
+ const expected={reference,pdfSha256:pdfSha256(pdf)};
  let available=true,finished=false,lastClaim,attempts=0,ackLost=true,requests=[];
  const store=postgresReviewDeliveryStore(async(sql,params)=>{
   if(sql.includes("claim_test_delivery")){
@@ -39,14 +40,14 @@ const {pdfSha256}=load("report-verification-v2");
   requests.push(JSON.stringify({body,key:init.headers["Idempotency-Key"]}));
   return {ok:true,json:async()=>({id:"fixture-email-id"})};
  });
- await assert.rejects(deliverReviewReport(store,sender,"order-fixture"),/DELIVERY_ACK_LOST/);
- assert.equal((await deliverReviewReport(store,sender,"order-fixture")).state,"not_claimed");
+ await assert.rejects(deliverReviewReport(store,sender,"order-fixture",expected),/DELIVERY_ACK_LOST/);
+ assert.equal((await deliverReviewReport(store,sender,"order-fixture",expected)).state,"not_claimed");
  available=true;
- assert.equal((await deliverReviewReport(store,sender,"order-fixture")).state,"sent");
+ assert.equal((await deliverReviewReport(store,sender,"order-fixture",expected)).state,"sent");
  assert.equal(requests.length,2);assert.equal(requests[0],requests[1]);
- assert.equal((await deliverReviewReport(store,sender,"order-fixture")).state,"not_claimed");
+ assert.equal((await deliverReviewReport(store,sender,"order-fixture",expected)).state,"not_claimed");
  const bad={claim:async()=>({reference,pdf,pdfSha256:"a".repeat(64),attempts:1}),finish:async()=>{throw Error("must not acknowledge")}};
- await assert.rejects(deliverReviewReport(bad,async()=>{throw Error("must not send")},"order-fixture"),/DELIVERY_INTEGRITY_FAILURE/);
+ await assert.rejects(deliverReviewReport(bad,async()=>{throw Error("must not send")},"order-fixture",expected),/DELIVERY_INTEGRITY_FAILURE/);
  await assert.rejects(reviewResendSender("re_fixture",async()=>({ok:false}))({reference,pdf,idempotencyKey:"review:cs-v2-delivery:order-fixture"}),/REVIEW_EMAIL_PROVIDER_FAILURE/);
  const env={VERCEL_ENV:"preview",VERCEL_URL:"certif-scope-revue-2026-fixture-jeason1.vercel.app",CS_REVIEW_HOSTED_WEBHOOK:"1"};
  const input={reference,pdf,idempotencyKey:"review:cs-v2-delivery:order-fixture"};

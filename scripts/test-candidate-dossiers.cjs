@@ -18,10 +18,10 @@ function load(name) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   });
   vm.runInNewContext(source.outputText, {
-    module: box, exports: box.exports, Buffer,
+    module: box, exports: box.exports, Buffer, URL,
     require(id) {
       if (id === "server-only") return {};
-      if (["zod", "node:buffer", "node:crypto"].includes(id)) return require(id);
+      if (["zod", "node:buffer", "node:crypto", "qrcode"].includes(id)) return require(id);
       assert.ok(id.startsWith("./"));
       return load(path.join(path.dirname(name), id));
     },
@@ -53,8 +53,8 @@ function fixture(year, company, kWh, gas) {
   };
 }
 
-function readQr(pdf) {
-  const png = execFileSync("pdftoppm", ["-f", "1", "-l", "1", "-r", "300", "-png", "-singlefile", pdf],
+function readQr(pdf, dpi = 300) {
+  const png = execFileSync("pdftoppm", ["-f", "1", "-l", "1", "-r", String(dpi), "-png", "-singlefile", pdf],
     { maxBuffer: 16 * 1024 * 1024 });
   try {
     return execFileSync("zbarimg", ["--quiet", "--raw", "-"], { input: png, encoding: "utf8" }).trim();
@@ -189,7 +189,7 @@ async function run(out) {
   } finally { await browser.close(); }
 }
 
-module.exports = { run, load, fixture, verifySummary };
+module.exports = { run, load, fixture, verifySummary, readQr };
 if (require.main === module) {
   const out = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-dossiers-"));
   run(out).catch(err => { console.error(err); process.exitCode = 1; })
