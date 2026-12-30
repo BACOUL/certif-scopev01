@@ -30,6 +30,10 @@ export default async function ReviewCheckoutReturn() {
         <button type="submit" className="min-h-12 rounded-xl bg-[#0B3A63] px-4 font-semibold text-white">Télécharger le rapport fictif</button>
         <button type="submit" formAction="/fr/commande-test/facture/" className="min-h-12 rounded-xl border border-[#0B3A63] px-4 font-semibold text-[#0B3A63]">Voir la facture de test sur Stripe</button>
         <p className="text-sm text-[#475569]">La facture peut arriver après le rapport. Vous pouvez la demander à nouveau avec le même code pendant la période d’essai, sans repayer.</p>
+        {process.env.CS_REVIEW_DELIVERY_MODE==="resend"&&<>
+          <p id="retry-help" className="text-sm text-[#475569]">Après le retrait du rapport, si le courriel de test reste en attente, patientez cinq minutes. La relance utilise le même rapport et la même destination de test.</p>
+          <button type="submit" formAction="/fr/commande-test/relance/" aria-describedby="retry-help" className="min-h-12 rounded-xl border border-[#0B3A63] px-4 font-semibold text-[#0B3A63]">Reprendre l’envoi de test en attente</button>
+        </>}
       </form>}
       <Link href="/fr/generate/#simulation-fournisseur" className="mt-6 inline-block font-semibold text-[#0B3A63] underline">
         Revenir au diagnostic

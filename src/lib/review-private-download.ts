@@ -37,7 +37,7 @@ export async function privateInvoice(query:CheckoutQuery,id:string,reader:Return
   return new Response(null,{status:303,headers:{...headers,Location:target.href}});
 }
 
-export async function privateReport(query:CheckoutQuery,id:string){
+export async function readPrivateReport(query:CheckoutQuery,id:string){
   if(!/^[a-f0-9]{48}$/.test(id))throw Error("REVIEW_DOWNLOAD_INVALID");
   const rows=await query("SELECT reference,token,pdf,pdf_sha256 FROM cs_v2.reports WHERE order_id=$1",[id]);
   const report=rows[0];
@@ -49,6 +49,11 @@ export async function privateReport(query:CheckoutQuery,id:string){
   if(check.state!=="found"||check.record.status!=="valid"||
      check.record.reference!==report.reference||check.record.pdfSha256!==report.pdf_sha256)
     throw Error("REVIEW_DOWNLOAD_INVALID");
+  return {reference:report.reference,pdfSha256:report.pdf_sha256,pdf:report.pdf};
+}
+
+export async function privateReport(query:CheckoutQuery,id:string){
+  const report=await readPrivateReport(query,id);
   return new Response(new Uint8Array(report.pdf),{headers:{
     ...headers,"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="'+report.reference+'.pdf"',
   }});

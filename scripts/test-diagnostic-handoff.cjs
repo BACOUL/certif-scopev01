@@ -13,6 +13,7 @@ const status = "[data-local-checkout-status]";
 const checkout = "[data-local-checkout]";
 const endpoint = "/api/checkout/";
 const marker = "FICTIF742";
+const crypto = require("node:crypto");
 const cases = [
   { width: 390, company: "Atelier Tamaris", electricity: 12000, gas: 0, total: "0,240", assisted: true },
   { width: 1280, company: "Bureau Nacre", electricity: 9000, gas: 10000, total: "1,990", assisted: false },
@@ -24,7 +25,9 @@ async function submit(page) {
   await page.waitForSelector("[data-diagnostic-total]");
 }
 
-async function exercise(browser, origin, item, out) {
+async function exercise(browser, origin, item, out, trial) {
+  const code = trial ? crypto.randomBytes(32).toString("hex") : null;
+  let formBody;
   const page = await browser.newPage();
   const problems = [], sent = [];
   const { width, company, electricity, gas, assisted } = item;
@@ -32,6 +35,18 @@ async function exercise(browser, origin, item, out) {
   page.setDefaultTimeout(9000);
   await page.setViewport({ width, height: 850, isMobile: width < 600, hasTouch: width < 600 });
   page.on("pageerror", e => problems.push(e.message));
+  // Local lab observations only. No analytics, production traffic or INP claim.
+  await page.evaluateOnNewDocument(() => {
+    const lab = window.diagnosticLab = { lcpMs: null, shiftSum: 0 };
+    if (PerformanceObserver.supportedEntryTypes.includes("largest-contentful-paint"))
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) lab.lcpMs = Math.round(entry.startTime);
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    if (PerformanceObserver.supportedEntryTypes.includes("layout-shift"))
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) if (!entry.hadRecentInput) lab.shiftSum += entry.value;
+      }).observe({ type: "layout-shift", buffered: true });
+  });
   await page.setRequestInterception(true);
   page.on("request", r => {
     const url = new URL(r.url());
@@ -41,6 +56,11 @@ async function exercise(browser, origin, item, out) {
       decodeURI(r.url()).includes(value) || r.postData()?.includes(value))) {
       problems.push("unexpected destination or identifying data");
       return r.abort();
+    }
+    if (trial && url.pathname === "/fr/commande-test/questionnaire/" && r.method() === "POST") {
+      if (formBody) problems.push("unexpected double submission");
+      formBody = r.postData();
+      return r.continue();
     }
     if (url.pathname === endpoint && r.method() === "POST") sent.push(JSON.parse(r.postData()));
     else if (url.pathname.startsWith("/api/") || (r.method() !== "GET" && !url.pathname.startsWith("/_next/"))) {
@@ -88,25 +108,30 @@ async function exercise(browser, origin, item, out) {
   await submit(page);
   const old = await downloadCsv(page);
   assert.equal(sent.length, 0);
-  // Hold a real server response after parsing, even if the request is aborted later.
-  assert.ok(await page.$(checkout + ":enabled"), "first test unavailable");
-  await page.evaluate(() => {
-    const original = window.fetch;
-    window.fetch = async (...args) => {
-      const res = await original(...args);
-      if (args[0] === "/api/checkout/") {
-        window.fetch = original;
-        const body = await res.json();
-        res.json = () => new Promise(resolve => {
-          window.releaseOld = () => resolve(body);
-        });
-      }
-      return res;
-    };
-  });
-  await page.click(checkout);
-  await page.waitForFunction(() => !!window.releaseOld || !!document.querySelector("[data-local-checkout-status]").textContent, { timeout: 30000 });
-  assert.ok(await page.evaluate(() => !!window.releaseOld), "local recalculation unavailable");
+  if (!trial) {
+    // Hold a real server response after parsing, even if the request is aborted later.
+    assert.ok(await page.$(checkout + ":enabled"), "first test unavailable");
+    await page.evaluate(() => {
+      const original = window.fetch;
+      window.fetch = async (...args) => {
+        const res = await original(...args);
+        if (args[0] === "/api/checkout/") {
+          window.fetch = original;
+          const body = await res.json();
+          res.json = () => new Promise(resolve => {
+            window.releaseOld = () => resolve(body);
+          });
+        }
+        return res;
+      };
+    });
+    await page.click(checkout);
+    await page.waitForFunction(() => !!window.releaseOld || !!document.querySelector("[data-local-checkout-status]").textContent, { timeout: 30000 });
+    assert.ok(await page.evaluate(() => !!window.releaseOld), "local recalculation unavailable");
+  } else {
+    await page.waitForSelector("[data-trial-unavailable]");
+    assert.equal(await page.$("[data-hosted-trial]"), null);
+  }
   await act("Modifier mes données");
   await act("Retour");
   await page.waitForSelector(form + " input[aria-describedby=carbon-site-help]");
@@ -118,43 +143,63 @@ async function exercise(browser, origin, item, out) {
   await page.keyboard.press("a");
   await page.keyboard.up("Control");
   await page.keyboard.type(String(electricity));
-  await submit(page);
-  assert.ok(await page.$(checkout + ":enabled"), "correction blocked by old request");
   await page.evaluate(() => {
-    window.releaseOld();
-    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+    document.querySelector("#simulation-fournisseur form").addEventListener("submit", () => {
+      window.diagnosticLab.submit = performance.now();
+    }, { once: true });
   });
-  assert.equal(await page.$eval(status, el => el.textContent), "", "stale confirmation after correction");
+  await submit(page);
+  const lab = await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const { lcpMs, shiftSum, submit } = window.diagnosticLab;
+    return { lcpMs, shiftSum: Number(shiftSum.toFixed(4)), submitToDisplayMs: Math.round(performance.now() - submit) };
+  });
+  assert.ok(Number.isFinite(lab.submitToDisplayMs) && lab.submitToDisplayMs >= 0);
+  console.log("LAB dev localhost", width, JSON.stringify(lab));
+  if (!trial) {
+    assert.ok(await page.$(checkout + ":enabled"), "correction blocked by old request");
+    await page.evaluate(() => {
+      window.releaseOld();
+      return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))));
+    });
+    assert.equal(await page.$eval(status, el => el.textContent), "", "stale confirmation after correction");
+  }
   await page.type("[data-order-company]", company);
   await page.type("[data-order-siren]", assisted ? "000000001" : "000000002");
   await page.type("[data-order-declarant]", marker);
   const csv = await downloadCsv(page);
   assert.notEqual(csv, old);
-  assert.equal(sent.length, 1);
+  assert.equal(sent.length, trial ? 0 : 1);
   assert.ok(!csv.includes(company) && !csv.includes(marker));
-  const pending = page.waitForResponse(r => r.url() === origin + endpoint);
-  const started = performance.now();
-  await page.click(checkout);
-  const reply = await pending;
-  assert.equal(reply.status(), 200);
-  assert.equal(reply.headers()["cache-control"], "no-store");
-  const body = await reply.json();
-  console.log(width, "px, local corrected checkout click to JSON (one dev run, ms)", Math.round(performance.now() - started));
-  assert.equal(body.mode, "local_review");
-  assert.equal(body.amountCents, 8900);
-  assert.equal(body.simulationCsv, csv);
-  assert.equal(body.year, 2025);
-  assert.equal(body.energyMwh, gas ? 18 : 12);
-  assert.equal(body.scope1T, gas ? 1.81 : 0);
-  assert.equal(body.scope2T, electricity === 9000 ? 0.18 : 0.24);
-  assert.equal(body.totalT.toFixed(3).replace(".", ","), item.total);
-  await page.waitForFunction(s => document.querySelector(s)?.textContent.includes("aucun débit"), {}, status);
-  assert.equal(sent.length, 2);
-  assert.equal(sent[1].productVersion, "b3-v2");
-  const quantities = a => Object.fromEntries(a.assessment.activities.map(l => [l.kind, l.quantity]));
-  assert.equal(quantities(sent[0]).electricity, electricity + 1000);
-  assert.deepEqual(quantities(sent[1]), gas ? { electricity, gas_pcs: gas } : { electricity });
-  assert.equal(sent[1].assessment.identifier, "000000000");
+  if (!trial) {
+    const pending = page.waitForResponse(r => r.url() === origin + endpoint);
+    const started = performance.now();
+    await page.click(checkout);
+    const reply = await pending;
+    assert.equal(reply.status(), 200);
+    assert.equal(reply.headers()["cache-control"], "no-store");
+    const body = await reply.json();
+    console.log(width, "px, local corrected checkout click to JSON (one dev run, ms)", Math.round(performance.now() - started));
+    assert.equal(body.mode, "local_review");
+    assert.equal(body.amountCents, 8900);
+    assert.equal(body.simulationCsv, csv);
+    assert.equal(body.year, 2025);
+    assert.equal(body.energyMwh, gas ? 18 : 12);
+    assert.equal(body.scope1T, gas ? 1.81 : 0);
+    assert.equal(body.scope2T, electricity === 9000 ? 0.18 : 0.24);
+    assert.equal(body.totalT.toFixed(3).replace(".", ","), item.total);
+    await page.waitForFunction(s => document.querySelector(s)?.textContent.includes("aucun débit"), {}, status);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].productVersion, "b3-v2");
+    const quantities = a => Object.fromEntries(a.assessment.activities.map(l => [l.kind, l.quantity]));
+    assert.equal(quantities(sent[0]).electricity, electricity + 1000);
+    assert.deepEqual(quantities(sent[1]), gas ? { electricity, gas_pcs: gas } : { electricity });
+    assert.equal(sent[1].assessment.identifier, "000000000");
+  } else {
+    await page.waitForSelector("[data-hosted-trial]");
+    assert.ok((await page.$eval("#trial-summary", el => el.textContent)).includes(company));
+    assert.equal(formBody, undefined);
+  }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   const popup = once(page, "popup", { signal: AbortSignal.timeout(15000) });
   await page.click("[data-preview-personal-report]");
@@ -172,11 +217,39 @@ async function exercise(browser, origin, item, out) {
   checkReport(pages, csv, old, item);
   fs.writeFileSync(base + ".csv", csv);
   await draft.close();
+  if (trial) {
+    await page.focus("#trial-operator");
+    await page.keyboard.sendCharacter(code);
+    const button = "[data-hosted-trial] button";
+    await page.click(button);
+    assert.ok(await page.$("[name=synthetic]:invalid"));
+    assert.equal(formBody, undefined);
+    await page.focus("[name=synthetic]");
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "trial-operator");
+    const [post] = await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.click(button)]);
+    // Do not weaken the origin guard to let localhost impersonate a hosted preview.
+    assert.equal(post.status(), 403);
+    assert.match(post.headers()["x-robots-tag"], /noindex/);
+    assert.match(await post.text(), /Accès refusé/);
+    const fields = new URLSearchParams(formBody);
+    assert.deepEqual([...fields.keys()].sort(), ["code", "csv", "dossier", "synthetic"]);
+    assert.ok(fields.get("code") === code);
+    assert.equal(fields.get("synthetic"), "yes");
+    assert.equal(fields.get("csv"), crypto.createHash("sha256").update(csv).digest("hex"));
+    const payload = fields.get("dossier");
+    assert.ok(![marker, company, "000000001", "000000002", "@"].some(v => payload.includes(v)));
+    assert.deepEqual(Object.fromEntries(JSON.parse(payload).activities.map(l => [l.kind, l.quantity])),
+      gas ? { electricity, gas_pcs: gas } : { electricity });
+    assert.equal(sent.length, 0);
+  }
   assert.deepEqual(problems, []);
   await page.close();
-  console.log(width, company, item.total, "tCO2e, correction, anonymous CSV, local 8900 cents and PDF OK");
+  console.log(width, company, item.total, "tCO2e, correction, anonymous CSV, draft PDF,",
+    trial ? "private form consent, CSV digest and loopback origin refusal OK" : "local 8900 cents OK");
   // Only for the in-process synthetic test. Never save a raw request.
-  return { csv, old, front: pages[0], assessment: sent[1].assessment, item };
+  return { csv, old, front: pages[0], item, ...(trial ? { code, formBody } : { assessment: sent[1].assessment }) };
 }
 
 function checkReport(pages, csv, old, item) {
@@ -200,13 +273,23 @@ function checkReport(pages, csv, old, item) {
   assert.throws(() => verifySummary(old, pages[0]), assert.AssertionError);
 }
 
-async function run(out) {
+async function run(out, trial = false) {
   assert.ok(!fs.readdirSync(".").some(f => /^\.env($|\.)/.test(f)), "clean checkout required");
   const chromium = (await import("@sparticuz/chromium")).default;
   const browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || await chromium.executablePath(),
     args: chromium.args.filter(flag => flag !== "--disable-web-security"), headless: true });
   const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "dev", "--webpack", "-H", "127.0.0.1", "-p", "0"], {
-    env: { PATH: process.env.PATH, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT: "1" },
+    env: { PATH: process.env.PATH, NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT: trial ? "0" : "1",
+      ...(trial ? {
+        VERCEL_ENV: "preview", VERCEL_URL: "certif-scope-revue-2026-fixture-jeason1.vercel.app",
+        CS_REVIEW_ORDER_TRIAL: "1", CS_REVIEW_ORDER_TRIAL_UNTIL: new Date(Date.now() + 3600000).toISOString(),
+        CS_REVIEW_HOSTED_WEBHOOK: "1", STRIPE_REVIEW_WEBHOOK_SECRET: "whsec_local_fixture_only",
+        CS_REVIEW_REGISTRY_URL: "https://ruuyieypopvyxmmylsyy.supabase.co",
+        CS_REVIEW_REGISTRY_PUBLISHABLE_KEY: "sb_publishable_fake-for-unit-tests",
+        CS_REVIEW_REGISTRY_ORDER_TOKEN: crypto.randomBytes(32).toString("hex"),
+        CS_REVIEW_RESEND_API_KEY: "re_fixture",
+        CS_REVIEW_ORDER_TRIAL_CODE: crypto.randomBytes(32).toString("hex"), CS_REVIEW_DELIVERY_MODE: "resend",
+      } : {}) },
     stdio: ["ignore", "pipe", "inherit"],
   });
   try {
@@ -220,11 +303,29 @@ async function run(out) {
         if (url && output.includes("Ready in")) resolve(url[0]);
       });
     });
-    const first = await exercise(browser, origin, cases[0], out);
-    const second = await exercise(browser, origin, cases[1], out);
+    if (trial) {
+      const page = await fetch(origin + "/fr/retour-commande-test/");
+      assert.equal(page.status, 200);
+      assert.match(page.headers.get("x-robots-tag"), /noindex/);
+      const html = await page.text();
+      for (const route of ["document", "facture", "relance", "autre"]) {
+        const path = "/fr/commande-test/" + route + "/";
+        if (route !== "autre") assert.ok(html.includes(path));
+        const res = await fetch(origin + path, { method: "POST", headers: { origin }, body: "code=bad" });
+        assert.equal(res.status, 403);
+        assert.match(res.headers.get("x-robots-tag"), /noindex/);
+        assert.match(await res.text(), route === "autre" ? /Preview de consultation uniquement/ : /Accès refusé/);
+      }
+      console.log("PASS actual Next proxy: document, invoice and retry reach origin check, unrelated POST remains blocked");
+    }
+    const first = await exercise(browser, origin, cases[0], out, trial);
+    const second = await exercise(browser, origin, cases[1], out, trial);
     assert.throws(() => verifySummary(first.csv, second.front), assert.AssertionError);
     assert.throws(() => verifySummary(second.csv, first.front), assert.AssertionError);
     console.log("Swapped CSVs rejected in both directions");
+    if (trial) execFileSync(process.execPath, [path.join(__dirname, "test-review-hosted-webhook-http.cjs")], {
+      stdio: "inherit", timeout: 90000, env: { PATH: process.env.PATH, CS_TRIAL_HTTP_LOCAL: origin },
+    });
     return [first, second];
   } finally {
     if (server.exitCode === null && server.signalCode === null) {

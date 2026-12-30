@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {connection} from "next/server";
 
-import {reviewOrderTrialOrigin} from "@/lib/review-order-trial-state";
+import {reviewOrderTrialOrigin,hostedReviewWebhookOrigin} from "@/lib/review-order-trial-state";
 
 import BuyerRequestCheck from "@/components/fr/BuyerRequestCheck";
 import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
@@ -53,7 +53,7 @@ export default async function GenerateFRPage() {
 
       <div className="max-w-5xl">
         <BuyerRequestCheck />
-        <SupplierPreviewForm hostedTrial={reviewOrderTrialOrigin()!==null} />
+        <SupplierPreviewForm hostedTrial={Boolean(reviewOrderTrialOrigin()&&hostedReviewWebhookOrigin()&&process.env.STRIPE_REVIEW_WEBHOOK_SECRET&&process.env.CS_REVIEW_ORDER_TRIAL_CODE)} />
       </div>
 
       <p className="mt-8 text-sm text-[#475569]">Une question sur un document ou un crédit déjà acheté ? <Link href="/fr/contact/" prefetch={false} className="font-semibold underline">Contactez le support.</Link></p>

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import ReviewTrialForm from "./ReviewTrialForm";
 import { useEffect, useRef, useState } from "react";
 import { diagnosticText, type DiagnosticLocale } from "@/lib/v2-international-form";
 import { canPreviewDiagnosticDraft, renderDiagnosticDraft } from "@/lib/review-diagnostic-print";
@@ -891,11 +891,8 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                   {checkoutChecking ? t("Vérification en cours…") : t("Tester la commande (sans paiement)")}
                 </button>
                 <p className="mt-2 text-sm" role="status" data-local-checkout-status>{checkoutNote}</p>
-              </> : hostedTrial && locale==="fr" ? (
-                <div className="mt-4 border-t border-[#0B3A63]/15 pt-3">
-                  <Link href="/fr/commande-test/" prefetch={false} data-hosted-trial className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0B3A63] p-3 font-semibold text-white">{t("Essayer la commande du bilan")}</Link>
-                  <p className="mt-2 text-sm text-[#475569]">{t("Essai privé avec une entreprise fictive. Aucun débit réel.")}</p>
-                </div>
+              </> : hostedTrial && locale==="fr" && eligibility?.dataStatus==="launch_candidate" ? (
+                <ReviewTrialForm result={result} />
               ) : (
                 <div data-order-unavailable className="mt-4 border-t border-[#0B3A63]/15 pt-3 text-sm text-[#475569]">
                   <p className="font-semibold text-[#0B3A63]">{t("Rapport personnalisé non disponible à la commande dans cet aperçu.")}</p>

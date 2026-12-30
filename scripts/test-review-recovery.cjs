@@ -55,8 +55,11 @@ async function exercise(cases, out) {
   let db = new PGlite(), browser, renders = 0, sessionReads = 0, current;
   const attempts = [], messages = new Map(), sessions = new Map();
   const waiting = Promise.withResolvers(), release = Promise.withResolvers();
-  const { env, origin, load, cache, post } = require("./review-route-test-utils.cjs")(transport);
+  const { env, origin, load, cache, post: send } = require("./review-route-test-utils.cjs")(transport);
+  const post = (kind, code = current.code) => send(kind, code);
+  const unknownCode = random();
   Object.assign(env, {
+    CS_REVIEW_ORDER_TRIAL_CODE: cases[0].code, CS_REVIEW_ORDER_TRIAL_SECOND_CODE: cases[1].code,
     CS_REVIEW_REGISTRY_URL: "https://ruuyieypopvyxmmylsyy.supabase.co",
     CS_REVIEW_REGISTRY_PUBLISHABLE_KEY: "sb_publishable_fake-for-unit-tests",
     CS_REVIEW_REGISTRY_ORDER_TOKEN: random(), STRIPE_REVIEW_WEBHOOK_SECRET: "whsec_" + random(),
@@ -147,18 +150,24 @@ async function exercise(cases, out) {
   adapters.sandboxInvoiceReader = () => reader;
   cache.set("lib/review-pdfshift", { renderReviewPdfWithPdfShift: render });
   const query = load("lib/review-hosted-orders").createHostedReviewOrderQuery();
-  const { startFictionalReviewCheckout } = load("lib/review-start-checkout");
-  const { createReviewTrialHandler } = load("lib/review-order-trial");
-  // The actual hosted start still uses its fixed fixture. Here only the test
-  // server supplies fictional identity, preserving all anonymous form values.
-  const start = createReviewTrialHandler(input => startFictionalReviewCheckout(query, gateway, {
-    ...input, rawAssessment: JSON.stringify({ ...current.assessment, company: current.item.company, identifier: "TEST-ONLY" }),
-  }));
-  function begin() {
-    const body = "code=" + env.CS_REVIEW_ORDER_TRIAL_CODE;
-    return start(new Request(origin + "/fr/commande-test/demarrer/", {
-      method: "POST", headers: { origin, "content-type": "application/x-www-form-urlencoded", "content-length": String(body.length) }, body,
+  // Replay the unmodified browser POST at the isolated origin in memory.
+  // Only service adapters are simulated. The route chooses the assessment.
+  function begin(body = current.formBody) {
+    return load("app/fr/commande-test/questionnaire/route").POST(new Request(origin + "/fr/commande-test/questionnaire/", {
+      method: "POST", headers: { origin, "content-type": "application/x-www-form-urlencoded",
+        "content-length": String(Buffer.byteLength(body)) }, body,
     }));
+  }
+  function change(body, name, value) {
+    const fields = new URLSearchParams(body);
+    fields.set(name, value);
+    return fields.toString();
+  }
+  async function restart() {
+    const backup = await db.dumpDataDir("none");
+    await db.close();
+    db = new PGlite({ loadDataDir: backup });
+    await setHeaders();
   }
   async function confirm(valid = true) {
     const eventId = ["evt", current.id, current.session.payment_status, current.session.amount_total].join("_");
@@ -199,22 +208,41 @@ async function exercise(cases, out) {
       args: chromium.args.filter(flag => flag !== "--disable-web-security") });
     for (const [i, dossier] of cases.entries()) {
       current = dossier;
-      env.CS_REVIEW_ORDER_TRIAL_CODE = current.code = random();
+      const body = current.formBody;
+      if (i === 0) {
+        for (const bad of [current.code, "short"]) {
+          env.CS_REVIEW_ORDER_TRIAL_SECOND_CODE = bad;
+          assert.equal((await begin()).status, 404);
+        }
+        env.CS_REVIEW_ORDER_TRIAL_SECOND_CODE = cases[1].code;
+        assert.equal((await post("demarrer", cases[1].code)).status, 403);
+      }
+      const fields = new URLSearchParams(body);
+      const altered = JSON.parse(fields.get("dossier"));
+      altered.activities[0].quantity++;
+      for (const [bad, status] of [
+        [change(body, "dossier", JSON.stringify(altered)), 422],
+        [change(body, "dossier", "{}"), 422],
+        [change(body, "csv", digest(cases[1-i].csv)), 422],
+        [change(body, "code", unknownCode), 403],
+        [change(body, "synthetic", "no"), 422],
+        [body + "&email=extra", 400], [body + "&csv=duplicate", 400],
+        ["code=" + current.code, 400], [body + "X".repeat(4096), 413],
+      ]) assert.equal((await begin(bad)).status, status);
+      assert.equal(sessions.size, i);
+      assert.deepEqual(await counts(), [i, i, i, i, i]);
       assert.equal((await begin()).status, 303);
       assert.equal((await begin()).headers.get("location"), current.session.url);
-      const changed = structuredClone(current.assessment);
-      changed.activities[0].quantity++;
-      await assert.rejects(startFictionalReviewCheckout(query, gateway, {
-        rawAssessment: JSON.stringify({ ...changed, company: current.item.company, identifier: "TEST-ONLY" }),
-        trustedOrderId: current.id, priceId: env.STRIPE_PRICE_ID, reviewOrigin: origin,
-      }), /SNAPSHOT_CONFLICT/);
+      assert.equal((await begin(change(cases[1-i].formBody, "code", current.code))).status, 409);
       assert.equal(sessions.size, i + 1);
-      assert.equal(await confirm(), 204);
+      console.log("PASS 9 invalid forms before persistence, duplicate reuses session, conflicting sample refused", i + 1);
+      if (i === 0) assert.equal(await confirm(), 204);
+      assert.equal((await post("relance")).status, 409);
       assert.equal((await post("document")).status, 409);
       Object.assign(current.session, { status: "complete", payment_status: "paid" });
-      assert.equal(await confirm(false), 400);
+      if (i === 0) assert.equal(await confirm(false), 400);
       current.session.amount_total = 8899;
-      assert.equal(await confirm(), 400);
+      if (i === 0) assert.equal(await confirm(), 400);
       assert.equal((await post("document")).status, 409);
       current.session.amount_total = 8900;
       assert.deepEqual(await counts(), [i + 1, i + 1, i, i, i]);
@@ -225,6 +253,7 @@ async function exercise(cases, out) {
           await Promise.race([waiting.promise, first.then(s => { throw Error("Early confirmation " + s); })]);
           assert.deepEqual(await delivery(), { state: "pending", attempts: 1 });
           assert.equal(await confirm(), 503);
+          assert.equal((await post("relance")).status, 409);
           const before = sessionReads;
           const [a, b] = await Promise.all([download(), download()]);
           assert.equal(sessionReads, before);
@@ -232,22 +261,44 @@ async function exercise(cases, out) {
           current.pdf = a;
         } finally { release.resolve(); assert.equal(await first, 204); }
       } else {
-        // Return before notification. A mail outage must not swallow a committed PDF.
+        // No webhook ever arrives for this order, even after the database restarts.
         current.pdf = await download();
         assert.deepEqual(await delivery(), { state: "pending", attempts: 1 });
-        assert.equal(await confirm(), 503);
-        assert.equal((await post("document", cases[0].code)).status, 403);
+        assert.equal((await post("relance")).status, 409);
+        assert.equal((await post("relance", unknownCode)).status, 403);
+        env.CS_REVIEW_DELIVERY_MODE = "download";
+        assert.equal((await post("relance")).status, 404);
+        env.CS_REVIEW_DELIVERY_MODE = "resend";
+        assert.equal((await post("document", unknownCode)).status, 403);
         // A pending delivery is never permission to serve a revoked report.
         await db.exec("BEGIN");
         try {
           await sql("SELECT cs_v2.change_test_status($1,'revoked')", [current.id]);
           assert.equal((await post("document")).status, 503);
+          assert.equal((await post("relance")).status, 503);
         } finally { await db.exec("ROLLBACK"); }
+        const before = [sessionReads, renders, sessions.size, attempts.length];
+        await restart();
+        assert.deepEqual(await delivery(), { state: "pending", attempts: 1 });
         assert.ok((await download()).equals(current.pdf));
         await sql("UPDATE cs_v2.delivery SET claimed_until=clock_timestamp()-interval '1 second' WHERE order_id=$1", [current.id]);
-        assert.equal(await confirm(), 204);
+        for (const limit of ["attempts=5", "first_attempt_at=clock_timestamp()-interval '13 hours'"]) {
+          await db.exec("BEGIN");
+          try {
+            await sql("UPDATE cs_v2.delivery SET " + limit + " WHERE order_id=$1", [current.id]);
+            assert.equal((await post("relance")).status, 409);
+          } finally { await db.exec("ROLLBACK"); }
+        }
+        assert.deepEqual([sessionReads, renders, sessions.size, attempts.length], before);
+        const retry = await post("relance");
+        assert.equal(retry.status, 200);
+        assert.match(retry.headers.get("cache-control"), /no-store/);
+        assert.match(await retry.text(), /confirmé la prise en charge/);
+        assert.deepEqual([sessionReads, renders, sessions.size], before.slice(0, 3));
+        console.log("PASS no webhook, lost mail ack, cold restore pending, retry caps, revoked PDF, no new payment lookup or render");
       }
-      assert.equal(await confirm(), 204);
+      if (i === 0) assert.equal(await confirm(), 204);
+      assert.match(await (await post("relance")).text(), /déjà traitée/);
       assert.deepEqual(await delivery(), { state: "sent", attempts: i + 1 });
       assert.equal((await post("facture")).status, 409);
       current.session.invoice = "in_" + current.id;
@@ -261,6 +312,9 @@ async function exercise(cases, out) {
       assert.equal(invoice.headers.get("location"), current.bill.hosted_invoice_url);
       const paid = await load("lib/review-order-snapshot").loadPaidFictionalReviewOrder(query, current.id);
       assert.equal(paid.record.eligibility.canPurchase, false);
+      current.assessment = paid.record.calculation.assessment;
+      assert.equal(load("lib/review-trial-payload").trialPayload(current.assessment), fields.get("dossier"));
+      assert.equal(current.assessment.identifier, "TEST-ONLY");
       assert.equal(load("lib/b3-preview-reporting").simulationCsv(paid.record.calculation), current.csv);
       const file = path.join(out, "issued-" + current.item.width + ".pdf");
       fs.writeFileSync(file, current.pdf);
@@ -294,20 +348,23 @@ async function exercise(cases, out) {
     // and a cold restart. Keep the two credit probes separate from the two purchases.
     await db.exec(fs.readFileSync("db/review/v2-packs.sql", "utf8"));
     const checkCredit = await prepareCreditCheck(load, sql, cases);
-    const backup = await db.dumpDataDir("none");
-    await db.close();
-    db = new PGlite({ loadDataDir: backup });
-    await setHeaders();
+    await restart();
     for (const [i, item] of cases.entries()) {
       current = item;
-      env.CS_REVIEW_ORDER_TRIAL_CODE = item.code;
-      assert.equal((await post("document", cases[1-i].code)).status, 403);
-      assert.equal((await post("facture", cases[1-i].code)).status, 403);
+      assert.equal((await post("document", unknownCode)).status, 403);
+      assert.equal((await post("facture", unknownCode)).status, 403);
       assert.ok((await download()).equals(item.pdf));
+      const other = await post("document", cases[1-i].code);
+      assert.equal(other.status, 200);
+      const otherPdf = Buffer.from(await other.arrayBuffer());
+      assert.ok(otherPdf.equals(cases[1-i].pdf) && !otherPdf.equals(item.pdf));
+      assert.equal((await post("document", item.code + "&orderId=" + cases[1-i].id)).status, 403);
       assert.equal((await post("facture")).headers.get("location"), item.bill.hosted_invoice_url);
-      assert.equal(await confirm(), 204);
+      if (i === 0) assert.equal(await confirm(), 204);
+      assert.equal((await post("relance")).status, 200);
       assert.deepEqual(await delivery(), { state: "sent", attempts: i + 1 });
     }
+    console.log("PASS two active codes, both PDFs isolated across restart, foreign order selection and unknown code denied");
     await checkCredit();
     assert.deepEqual(await counts(), [4, 4, 3, 2, 2]);
     assert.deepEqual([sessions.size, renders, messages.size, attempts.length], [2, 2, 2, 3]);
@@ -317,6 +374,6 @@ async function exercise(cases, out) {
 if (require.main === module) {
   const out = process.argv[2] ? path.resolve(process.argv[2]) : fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-recovery-"));
   if (process.argv[2]) fs.mkdirSync(out);
-  run(out).then(cases => exercise(cases, out)).catch(e => { console.error(e); process.exitCode = 1; })
+  run(out, true).then(cases => exercise(cases, out)).catch(e => { console.error(e); process.exitCode = 1; })
     .finally(() => { if (!process.argv[2]) fs.rmSync(out, { recursive: true, force: true }); });
 }
