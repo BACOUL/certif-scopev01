@@ -15,6 +15,11 @@ type CompletionOptions={
   issuedDate: string;
   sender: ReviewSender;
 };
+// Only errors raised after a verified, committed issue may signal this condition.
+// The signed webhook must still fail so the provider can retry delivery.
+export class ReviewDeliveryPending extends Error {
+  constructor(cause?:unknown){super("REVIEW_DELIVERY_PENDING",{cause});}
+}
 // Both verified payment paths share exactly the same document/delivery logic.
 function createPaidCompletion(options:CompletionOptions){
   const {query,render,makeQr,logo,issuedDate,sender}=options;
@@ -22,11 +27,14 @@ function createPaidCompletion(options:CompletionOptions){
   const delivery=postgresReviewDeliveryStore(query);
   return async(orderId:string)=>{
     const document=await issuePaidReviewReport(query,render,makeQr,orderId,logo,issuedDate,origin);
-    const result=await deliverReviewReport(delivery,sender,orderId,document);
+    const result=await deliverReviewReport(delivery,async message=>{
+      try{return await sender(message);}
+      catch(error){throw new ReviewDeliveryPending(error);}
+    },orderId,document);
     if(result.state==="sent")return {accepted:true,reference:document.reference,delivery:"sent"} as const;
     const rows=await query("SELECT state FROM cs_v2.delivery WHERE order_id=$1",[orderId]);
     if(rows.length===1&&rows[0].state==="sent")return {accepted:true,reference:document.reference,delivery:"already_sent"} as const;
-    throw Error("REVIEW_DELIVERY_PENDING");
+    throw new ReviewDeliveryPending();
   };
 }
 /** Existing signed webhook path: no live settings or public issuance. */

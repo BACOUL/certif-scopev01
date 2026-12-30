@@ -52,7 +52,9 @@ async function exercise(browser, origin, item, out) {
   const response = await page.goto(origin + "/fr/generate/", { waitUntil: "networkidle2", timeout: 90000 });
   assert.equal(response.status(), 200);
   assert.match(response.headers()["x-robots-tag"], /noindex/);
-  await page.waitForFunction(() => Object.keys(document.querySelector("#simulation-fournisseur form") || {}).some(k => k.startsWith("__reactProps")));
+  // Initial webpack hydration can outlast the interaction timeout on a cold checkout.
+  await page.waitForFunction(() => Object.keys(document.querySelector("#simulation-fournisseur form") || {})
+    .some(k => k.startsWith("__reactProps")), { timeout: 30000 });
   if (assisted) {
     await page.focus("#buyer-check > summary");
     await page.keyboard.press("Enter");
@@ -131,11 +133,13 @@ async function exercise(browser, origin, item, out) {
   assert.equal(sent.length, 1);
   assert.ok(!csv.includes(company) && !csv.includes(marker));
   const pending = page.waitForResponse(r => r.url() === origin + endpoint);
+  const started = performance.now();
   await page.click(checkout);
   const reply = await pending;
   assert.equal(reply.status(), 200);
   assert.equal(reply.headers()["cache-control"], "no-store");
   const body = await reply.json();
+  console.log(width, "px, local corrected checkout click to JSON (one dev run, ms)", Math.round(performance.now() - started));
   assert.equal(body.mode, "local_review");
   assert.equal(body.amountCents, 8900);
   assert.equal(body.simulationCsv, csv);
@@ -164,12 +168,25 @@ async function exercise(browser, origin, item, out) {
   const pdf = base + ".pdf";
   await draft.pdf({ path: pdf, preferCSSPageSize: true, printBackground: true });
   const pages = execFileSync("pdftotext", ["-layout", pdf, "-"], { encoding: "utf8" }).split("\f").filter(s => s.trim());
+  assert.match(pages[0], /QR de démonstration/);
+  checkReport(pages, csv, old, item);
+  fs.writeFileSync(base + ".csv", csv);
+  await draft.close();
+  assert.deepEqual(problems, []);
+  await page.close();
+  console.log(width, company, item.total, "tCO2e, correction, anonymous CSV, local 8900 cents and PDF OK");
+  // Only for the in-process synthetic test. Never save a raw request.
+  return { csv, old, front: pages[0], assessment: sent[1].assessment, item };
+}
+
+function checkReport(pages, csv, old, item) {
+  const { company, gas } = item;
   assert.equal(pages.length, 4);
   assert.ok(pages.every(s => s.includes("NON VALABLE")));
   assert.ok(pages[0].includes(company));
-  assert.ok(!pages.join("").includes(cases.find(c => c !== item).company));
+  assert.ok(!pages.join("").includes(cases.find(c => c.company !== company).company));
   assert.equal(verifySummary(csv, pages[0]), item.total);
-  assert.match(pages[0], /QR de démonstration/);
+
   assert.match(pages[3], /comparabilité non établie/i);
   const detail = pages[2].replace(/\s/g, "");
   const rows = csv.split("\r\n").filter(r => r.startsWith("detail;"));
@@ -181,12 +198,6 @@ async function exercise(browser, origin, item, out) {
     assert.ok(detail.includes(expected.replace(/\s/g, "").replaceAll(".", ",")), kind);
   }
   assert.throws(() => verifySummary(old, pages[0]), assert.AssertionError);
-  fs.writeFileSync(base + ".csv", csv);
-  await draft.close();
-  assert.deepEqual(problems, []);
-  await page.close();
-  console.log(width, company, item.total, "tCO2e, correction, anonymous CSV, local 8900 cents and PDF OK");
-  return { csv, front: pages[0] };
 }
 
 async function run(out) {
@@ -214,6 +225,7 @@ async function run(out) {
     assert.throws(() => verifySummary(first.csv, second.front), assert.AssertionError);
     assert.throws(() => verifySummary(second.csv, first.front), assert.AssertionError);
     console.log("Swapped CSVs rejected in both directions");
+    return [first, second];
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
       const stopped = once(server, "exit");
@@ -223,7 +235,10 @@ async function run(out) {
     await browser.close();
   }
 }
-const out = process.argv[2] ? path.resolve(process.argv[2]) : fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-handoff-"));
-if (process.argv[2]) fs.mkdirSync(out);
-run(out).catch(err => { console.error(err); process.exitCode = 1; })
-  .finally(() => { if (!process.argv[2]) fs.rmSync(out, { recursive: true, force: true }); });
+module.exports = { run, checkReport };
+if (require.main === module) {
+  const out = process.argv[2] ? path.resolve(process.argv[2]) : fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-handoff-"));
+  if (process.argv[2]) fs.mkdirSync(out);
+  run(out).catch(err => { console.error(err); process.exitCode = 1; })
+    .finally(() => { if (!process.argv[2]) fs.rmSync(out, { recursive: true, force: true }); });
+}
