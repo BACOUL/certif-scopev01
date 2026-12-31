@@ -6,6 +6,7 @@ const { load, fixture } = require("./test-candidate-dossiers.cjs");
 const { selectReviewFactor } = load("carbon/factors");
 const { calculate } = load("carbon/calculate");
 const { recalculateOnServer, prepareDeclarationOrder } = load("carbon/server-calculation");
+const { reviewDeclarationOrder } = load("b3-order-review");
 const { simulationCsv } = load("b3-preview-reporting");
 const { renderDeclarationV2 } = load("carbon/declaration-report-v2");
 const { createReviewSnapshot, replayReviewArithmetic } = load("carbon/snapshot");
@@ -157,4 +158,52 @@ test("sum meter readings before display rounding and do not infer missing energy
   assert.equal(partial.report.scope2.value, null);
   assert.equal(partial.report.total.value, null);
   assert.equal(indicators(partial).scope2.valeur_n, "");
+});
+
+test("rounded RTE totals do not determine the weighting of hourly intensities", () => {
+  // Hypothesis only: a common annual boundary and a quotient of totals.
+  const minTWh = 9050 / 20.05, maxTWh = 9150 / 19.95;
+  assert.equal(minTWh.toFixed(2), "451.37");
+  assert.equal(maxTWh.toFixed(2), "458.65");
+  assert.ok(446.15 < minTWh && minTWh < 454.2 && 455.2 < maxTWh);
+  // Countercheck on production, independent of the consumption figure.
+  assert.equal((10900 / 547.5).toFixed(2), "19.91");
+  assert.ok(10850 / 547.55 > 19.65);
+  // Two synthetic hours: identical intensity series, different weights.
+  assert.equal((10 + 30) / 2, 20);
+  assert.equal((10 * 1 + 30 * 3) / (1 + 3), 25);
+});
+
+test("order scope checks all meters, geography, versions and periods independently of issuance", () => {
+  const { assessOrderScope } = load("b3-order-scope");
+  for (const [year, expected] of [[2023, "reference_matched"], [2024, "reference_matched"],
+      [2025, "annual_rte_review"], [2026, "year_unavailable"]]) {
+    const d = input(year, 5000);
+    d.activities.push({ ...d.activities[0], id: "second", quantity: 7000 });
+    assert.throws(() => reviewDeclarationOrder(JSON.stringify(d)), /INVALID_ASSESSMENT/);
+    d.activities[1].evidence = "FACTURE-FICTIVE-2";
+    const raw = JSON.stringify(d);
+    const { orderScope, calculation, eligibility } = reviewDeclarationOrder(raw);
+    assert.equal(orderScope, expected);
+    assert.equal(eligibility.canPurchase, false);
+    assert.throws(() => prepareDeclarationOrder(raw), /ISSUANCE_DISABLED/);
+    if (expected !== "reference_matched") continue;
+    for (const [key, value] of Object.entries({ id: "other", row: "other", year: 2022,
+      geography: "DE", version: "future", source: "other", selection: "historical_demo_only",
+      scope: 1, unit: "MWh", value: 0.02, boundary: "other", energy: 0, biogenic: 1 })) {
+      const altered = structuredClone(calculation);
+      altered.lines[1].factor[key] = value;
+      assert.equal(assessOrderScope(altered), "reference_mismatch", key);
+    }
+    assert.equal(assessOrderScope({ ...calculation, methodology: "future" }), "reference_mismatch");
+    for (const change of [{ end: year + "-11-30" }, { exclusions: "Autre site" },
+      { sources: { ...d.sources, gas: "unknown" } },
+      { activities: [{ ...d.activities[0], quality: "estimate" }] }]) {
+      assert.equal(reviewDeclarationOrder(JSON.stringify({ ...d, ...change })).orderScope, "needs_review");
+    }
+    for (const extra of [{ orderScope: expected }, { canPurchase: true }, { scope3: true },
+      { perProduct: true }, { geography: "FR-CORSE" }, { country: "DE" }]) {
+      assert.throws(() => reviewDeclarationOrder(JSON.stringify({ ...d, ...extra })), /INVALID_ASSESSMENT/);
+    }
+  }
 });

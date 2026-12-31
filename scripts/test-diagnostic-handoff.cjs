@@ -74,7 +74,11 @@ async function exercise(browser, origin, item, out, trial) {
   assert.match(response.headers()["x-robots-tag"], /noindex/);
   // Initial webpack hydration can outlast the interaction timeout on a cold checkout.
   await page.waitForFunction(() => Object.keys(document.querySelector("#simulation-fournisseur form") || {})
-    .some(k => k.startsWith("__reactProps")), { timeout: 30000 });
+    .some(k => k.startsWith("__reactProps")), { timeout: 30000 }).catch(async error => {
+      // Only report local fixture diagnostics, never the entered data or a URL.
+      const hasForm = !!(await page.$("#simulation-fournisseur form"));
+      throw Error("Diagnostic not interactive. Form present=" + hasForm + ", page incidents=" + problems.length, { cause: error });
+    });
   if (assisted) {
     await page.focus("#buyer-check > summary");
     await page.keyboard.press("Enter");
@@ -106,6 +110,9 @@ async function exercise(browser, origin, item, out, trial) {
   await page.type(form + " [data-prior-metric=energy]", "12");
   await page.click(form + " [data-prior-comparable]");
   await submit(page);
+  const expectedScope = gas ? "combustion_excluded" : "annual_rte_review";
+  const scope = () => page.$eval("[data-order-scope]", el => el.dataset.orderScope);
+  assert.equal(await scope(), expectedScope);
   const old = await downloadCsv(page);
   assert.equal(sent.length, 0);
   if (!trial) {
@@ -181,6 +188,10 @@ async function exercise(browser, origin, item, out, trial) {
     const body = await reply.json();
     console.log(width, "px, local corrected checkout click to JSON (one dev run, ms)", Math.round(performance.now() - started));
     assert.equal(body.mode, "local_review");
+    assert.equal(body.canPurchase, false);
+    assert.equal(body.orderScope, expectedScope);
+    assert.equal(await scope(), expectedScope);
+    console.log("PASS local corrected checkout", width, body.orderScope, "canPurchase", body.canPurchase);
     assert.equal(body.amountCents, 8900);
     assert.equal(body.simulationCsv, csv);
     assert.equal(body.year, 2025);
@@ -195,6 +206,26 @@ async function exercise(browser, origin, item, out, trial) {
     assert.equal(quantities(sent[0]).electricity, electricity + 1000);
     assert.deepEqual(quantities(sent[1]), gas ? { electricity, gas_pcs: gas } : { electricity });
     assert.equal(sent[1].assessment.identifier, "000000000");
+    if (!gas) {
+      // Same readings, prior calendar year, no prior data. Exercise the real
+      // loopback endpoint. No purchase option exists even for a matched row.
+      const { previous, ...data } = sent[1].assessment;
+      const assessment = { ...data, year: 2024, start: "2024-01-01", end: "2024-12-31" };
+      const post = input => fetch(origin + endpoint, { method: "POST", redirect: "error",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ productVersion: "b3-v2", assessment: input }) });
+      const response = await post(assessment);
+      assert.equal(response.status, 200);
+      const witness = await response.json();
+      assert.equal(witness.orderScope, "reference_matched");
+      assert.equal(witness.canPurchase, false);
+      assert.equal(witness.energyMwh, 12);
+      assert.equal(witness.totalT.toFixed(3), "0.420");
+      assert.equal(witness.url, undefined);
+      assert.equal((await post({ ...assessment, geography: "DE" })).status, 400);
+      assert.equal((await post({ ...assessment, orderScope: "reference_matched" })).status, 400);
+      console.log("PASS HTTP 2024 12 MWh 0.420 t reference only, no purchase, invalid zone and supplied decision rejected");
+    }
   } else {
     await page.waitForSelector("[data-hosted-trial]");
     assert.ok((await page.$eval("#trial-summary", el => el.textContent)).includes(company));

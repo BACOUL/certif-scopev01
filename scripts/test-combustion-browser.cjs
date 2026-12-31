@@ -37,6 +37,13 @@ async function checkFuels(page, origin, { click, downloadCsv }) {
       await page.waitForSelector("[data-diagnostic-total]");
       const text = selector => page.$eval(selector, el => el.innerText);
       assert.match(await text("[data-diagnostic-total]"), locale === "en" ? /5\.19947 tCO₂e/ : /5,19947 tCO₂e/);
+      assert.match(await text("[data-order-scope=combustion_excluded]"),
+        { fr: /gaz.*carburants.*fioul.*CSV gratuit/, en: /gas.*motor fuels.*heating oil.*free CSV/,
+          de: /Gas.*Kraftstoffe.*Heizöl.*kostenlosen CSV/ }[locale]);
+      await page.click("[data-rte-electricity-note] summary");
+      assert.match(await text("[data-rte-electricity-note]"),
+        { fr: /inclut la Corse.*exclut.*horaire/, en: /includes Corsica.*excludes.*hourly/,
+          de: /Korsika.*nicht.*stündlichen/ }[locale]);
       assert.match(await text("[data-expired-gas-factor]"), /28.*2025/);
       assert.match(await text("[data-archived-road-fuel]"), /18.*2026/);
       assert.match(await text("[data-historical-fuel-oil]"), oil);

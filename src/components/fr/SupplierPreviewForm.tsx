@@ -9,6 +9,7 @@ import { calculate, type Calculation } from "@/lib/carbon/calculate";
 import { simulationCsv, currentB3Metrics } from "@/lib/b3-preview-reporting";
 import { assessmentSchema } from "@/lib/carbon/schema";
 import { b3Comparison, comparisonLimit, priorMetrics, isPrior, type Metric, type Prior } from "@/lib/carbon/prior";
+import { assessOrderScope } from "@/lib/b3-order-scope";
 import { evaluateLaunch } from "@/lib/carbon/eligibility";
 import { reportingYears, reportingToday, reportingPeriod, REVIEW_GEOGRAPHY } from "@/lib/carbon/period";
 import {
@@ -308,6 +309,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
   }
 
   const eligibility = result ? evaluateLaunch(result) : null;
+  const orderScope = result ? assessOrderScope(result) : null;
   const b3 = result ? currentB3Metrics(result) : null;
   // Reuse the diagnosis assessment, not a second consumption questionnaire.
   // Local review only: no endpoint, payment, storage or credit is invoked.
@@ -346,6 +348,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
       const test = await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok || test.mode !== "local_review" || test.amountCents !== 8900 || test.year !== computed.year
+        || test.orderScope !== orderScope || test.canPurchase !== false
         || test.scope1T !== result.report.scope1.value || test.scope2T !== result.report.scope2.value
         || test.totalT !== result.report.total.value || test.energyMwh !== result.report.energy.value
         || test.simulationCsv !== simulationCsv(result)) throw Error("LOCAL_CHECKOUT_REJECTED");
@@ -756,7 +759,7 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
                 <p className="mt-1">{t("On multiplie vos kWh par la moyenne française publiée par RTE : 20 g de CO₂e par kWh.")+" "}<strong>{fmt(rteKwh)} kWh → {fmt(rteKg)} kg de CO₂e</strong>{" "+t("pour l’électricité déclarée.")}</p>
                 <details className="mt-2">
                   <summary className="cursor-pointer font-semibold text-[#0B3A63]">{t("Source et limite de cette estimation")}</summary>
-                  <p className="mt-2">{t("Source :")+" "}<a className="underline" href="https://analysesetdonnees.rte-france.com/bilan-electrique-2025/emissions" target="_blank" rel="noopener noreferrer">{t("Bilan électrique 2025 de RTE")}</a>{t(". Cette moyenne annuelle de consommation tient compte des échanges d’électricité avec les autres pays. Le bilan RTE couvre la France métropolitaine, Corse incluse ; l’adéquation exacte de cet indicateur au périmètre continental du diagnostic reste à confirmer. Sa méthode diffère des facteurs ADEME historiques : une variation des émissions ne prouve pas une économie d’énergie. Son usage dans le rapport payant reste à valider.")}</p>
+                  <p className="mt-2">{t("Source :")+" "}<a className="underline" href="https://analysesetdonnees.rte-france.com/bilan-electrique-2025/emissions" target="_blank" rel="noopener noreferrer">{t("Bilan électrique 2025 de RTE")}</a>{t(". Cette moyenne annuelle de consommation tient compte des échanges d’électricité avec les autres pays. RTE inclut la Corse dans la consommation brute du bilan et l’exclut de sa série horaire continentale. Nous devons encore confirmer le périmètre de la moyenne annuelle. La méthode diffère de celle des facteurs ADEME historiques. Une variation des émissions ne prouve donc pas une économie d’énergie. Son usage dans le rapport payant reste à valider.")}</p>
                 </details>
               </div>
             )}
@@ -810,9 +813,14 @@ export default function SupplierPreviewForm({hostedTrial=false,locale="fr"}:{hos
             {eligibility && (
               <div className="mt-5 rounded-xl border border-[#0B3A63]/15 p-5 text-sm text-[#475569]">
                 <h3 className="font-bold text-[#0B3A63]">{t("Périmètre de votre bilan")}</h3>
-                <p className="mt-2">{eligibility.dataStatus==="launch_candidate"
-                  ? t("Vos données correspondent au périmètre de lancement envisagé. Les facteurs, comparatifs et contrôles de délivrance restent à valider.")
-                  : t("Votre simulation est disponible, mais certaines données ou sources nécessitent une vérification complémentaire.")}</p>
+                {orderScope && <p className="mt-2" data-order-scope={orderScope}>{({
+                  combustion_excluded: t("Le rapport payant ne couvre pas encore le gaz, les carburants, le fioul ou le bois. Gardez toutes vos consommations dans le CSV gratuit."),
+                  annual_rte_review: t("Pour 2025, le périmètre du facteur électrique reste à confirmer. Seule la simulation est disponible. Conservez le CSV gratuit."),
+                  year_unavailable: t("Aucun facteur électrique validé pour cet exercice. La simulation utilise une référence historique. Conservez le CSV gratuit."),
+                  reference_matched: t("La référence électrique correspond à votre exercice. La vente reste fermée en attendant la validation de la méthode. Conservez le CSV gratuit."),
+                  reference_mismatch: t("La référence électrique a changé et doit être vérifiée avant tout achat. Conservez le CSV gratuit."),
+                  needs_review: t("Vérifiez les données et les sources signalées avant tout achat. Conservez le CSV gratuit."),
+                })[orderScope]}</p>}
                 {eligibility.dataBlockers.length>0 && <ul className="mt-2 list-disc space-y-1 pl-5">
                   {eligibility.dataBlockers.map(code=><li key={code}>{({
                     GEOGRAPHY_UNCONFIRMED:t("Périmètre géographique à confirmer."),

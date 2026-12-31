@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const { load, fixture } = require("./test-candidate-dossiers.cjs");
 const { calculate } = load("carbon/calculate");
 const { recalculateOnServer, prepareDeclarationOrder } = load("carbon/server-calculation");
+const { reviewDeclarationOrder } = load("b3-order-review");
 const { simulationCsv } = load("b3-preview-reporting");
 const legacy = load("carbon/export");
 const { renderDeclarationV2 } = load("carbon/declaration-report-v2");
@@ -197,4 +198,49 @@ test("print — five sources and six distinct readings stay within the page 3 gr
       }
     }
   } finally { await browser.close(); }
+});
+
+// Each case starts with a matching electricity reference in 2023 and 2024.
+// Prove the exclusion is independent of gas validity and of the global lock.
+for (const kind of Object.keys(cases)) {
+  test(kind + " — order scope excludes mixed, reversed, zero and fuel-only dossiers", () => {
+    for (const year of [2023, 2024, 2025]) {
+      for (const variant of ["mixed", "reversed", "zero", "alone"]) {
+        const d = dossier([kind], year);
+        delete d.previous;
+        if (variant === "reversed") d.activities.reverse();
+        if (variant === "zero") {
+          d.activities[1].quantity = 0;
+          if (d.activities[1].energyKwh !== undefined) d.activities[1].energyKwh = 0;
+        }
+        if (variant === "alone") {
+          d.activities.shift();
+          d.sources.electricity = "not_applicable";
+        }
+        const raw = JSON.stringify(d);
+        const { orderScope, eligibility, calculation } = reviewDeclarationOrder(raw);
+        assert.equal(eligibility.dataStatus, "launch_candidate");
+        assert.equal(eligibility.canPurchase, false);
+        assert.equal(orderScope, "combustion_excluded");
+        assert.ok(csvRows(calculation)[kind]);
+        assert.throws(() => prepareDeclarationOrder(raw), /ISSUANCE_DISABLED/);
+      }
+    }
+  });
+}
+
+test("every additional fuel in the simulator stays out of the paid scope", () => {
+  const { FACTORS, category } = load("carbon/factors");
+  const extra = Object.keys(FACTORS).filter(k => category(k) === "other_fuels" && !(k in cases));
+  assert.deepEqual(extra.sort(), ["butane_pci", "propane_pci", "wood_commercial_pci", "wood_industrial_pci"]);
+  for (const kind of extra) {
+    const d = fixture(2024, "Atelier fictif", 12000, 0);
+    d.sources.other_fuels = "known";
+    d.activities.push({ id: "fuel", evidence: "FACTURE-FICTIVE-F", quality: "invoice",
+      kind, quantity: 500, unit: "kWh PCI" });
+    const { orderScope, eligibility, calculation } = reviewDeclarationOrder(JSON.stringify(d));
+    assert.equal(orderScope, "combustion_excluded");
+    assert.equal(eligibility.canPurchase, false);
+    assert.ok(csvRows(calculation)[kind]);
+  }
 });

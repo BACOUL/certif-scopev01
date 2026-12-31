@@ -64,14 +64,30 @@ const {REVIEW_GEOGRAPHY}=load("carbon/period");
  assert.equal(local.body.mode,"local_review");
  assert.equal(local.body.amountCents,8900);
  assert.equal(local.body.energyMwh,30);
+ assert.equal(local.body.canPurchase,false);
+ assert.equal(local.body.orderScope,"combustion_excluded");
+ const electricity={...assessment,sources:{...assessment.sources,gas:"not_applicable"},activities:assessment.activities.slice(0,1)};
+ const localElectric={...localBody,assessment:{...localBody.assessment,sources:electricity.sources,activities:electricity.activities}};
+ const witness=await publicCheckout(new Request(localRequest.url,{method:"POST",headers:localRequest.headers,body:JSON.stringify(localElectric)}));
+ assert.equal(witness.status,200);
+ assert.equal(witness.body.orderScope,"reference_matched");
+ assert.equal(witness.body.energyMwh,12);
+ assert.equal(witness.body.canPurchase,false);
  assert.equal(legacySessionCalls,0);
  delete fixtureEnv.NODE_ENV;delete fixtureEnv.NEXT_PUBLIC_CS_LOCAL_REVIEW_CHECKOUT;
- const check=async(body,status,error)=>{
+ const check=async(body,status,error,reason)=>{
    const response=await POST(request(body));
    assert.equal(response.status,status,JSON.stringify(response.body));
    assert.equal(response.body.error,error);
+   assert.equal(response.body.reason,reason);
  };
- await check(b3,503,"ISSUANCE_DISABLED");
+ await check(b3,422,"B3_SCOPE_EXCLUDED","combustion_excluded");
+ await check({...b3,assessment:electricity},503,"ISSUANCE_DISABLED");
+ for (const [year,reason] of [[2025,"annual_rte_review"],[2026,"year_unavailable"]]) {
+   await check({...b3,assessment:{...electricity,year,start:year+"-01-01",end:year+"-12-31"}},422,"B3_SCOPE_EXCLUDED",reason);
+ }
+ await check({...b3,orderScope:"reference_matched"},400,"INVALID_B3_REQUEST");
+ console.log("PASS B3: protected local scope control, no sale, offline mixed/2025/2026 refusals before issuance.");
  await check({...b3,totalCO2e:0},400,"INVALID_B3_REQUEST");
  await check({...b3,assessment:{...assessment,totalCO2e:0}},400,"INVALID_ASSESSMENT");
  await check({...b3,assessment:{...assessment,simulationOnly:true}},400,"INVALID_ASSESSMENT");

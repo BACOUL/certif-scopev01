@@ -410,13 +410,29 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
     "en": "unknown / unsupported",
     "de": "unbekannt / nicht belegt"
   },
-  "Vos données correspondent au périmètre de lancement envisagé. Les facteurs, comparatifs et contrôles de délivrance restent à valider.": {
-    "en": "Your data match the proposed launch scope. Factors, comparisons and issuance checks remain under review.",
-    "de": "Ihre Daten entsprechen dem geplanten Startumfang. Faktoren, Vergleiche und Ausstellung sind noch zu prüfen."
+  "Le rapport payant ne couvre pas encore le gaz, les carburants, le fioul ou le bois. Gardez toutes vos consommations dans le CSV gratuit.": {
+    "en": "The paid report does not yet cover gas, motor fuels, heating oil or wood. Keep all your consumption data in the free CSV.",
+    "de": "Der kostenpflichtige Bericht deckt Gas, Kraftstoffe, Heizöl und Holz noch nicht ab. Behalten Sie alle Verbrauchsdaten in der kostenlosen CSV-Datei."
   },
-  "Votre simulation est disponible, mais certaines données ou sources nécessitent une vérification complémentaire.": {
-    "en": "Your simulation is available, but some data or sources require further review.",
-    "de": "Ihre Simulation ist verfügbar; einige Daten oder Quellen müssen weiter geprüft werden."
+  "Pour 2025, le périmètre du facteur électrique reste à confirmer. Seule la simulation est disponible. Conservez le CSV gratuit.": {
+    "en": "For 2025, the scope of the electricity factor still needs confirmation. Only the simulation is available. Keep the free CSV.",
+    "de": "Für 2025 muss der Geltungsbereich des Stromfaktors noch bestätigt werden. Nur die Simulation ist verfügbar. Bewahren Sie die kostenlose CSV-Datei auf."
+  },
+  "Aucun facteur électrique validé pour cet exercice. La simulation utilise une référence historique. Conservez le CSV gratuit.": {
+    "en": "No electricity factor has been approved for this year. The simulation uses a historical reference. Keep the free CSV.",
+    "de": "Für dieses Jahr ist kein Stromfaktor freigegeben. Die Simulation nutzt einen historischen Wert. Bewahren Sie die kostenlose CSV-Datei auf."
+  },
+  "La référence électrique correspond à votre exercice. La vente reste fermée en attendant la validation de la méthode. Conservez le CSV gratuit.": {
+    "en": "The electricity reference matches your reporting year. Sales remain closed pending method approval. Keep the free CSV.",
+    "de": "Die Stromreferenz passt zu Ihrem Berichtsjahr. Der Verkauf bleibt bis zur Freigabe der Methode geschlossen. Bewahren Sie die kostenlose CSV-Datei auf."
+  },
+  "La référence électrique a changé et doit être vérifiée avant tout achat. Conservez le CSV gratuit.": {
+    "en": "The electricity reference has changed and needs to be checked before purchase. Keep the free CSV.",
+    "de": "Die Stromreferenz hat sich geändert und muss vor dem Kauf geprüft werden. Bewahren Sie die kostenlose CSV-Datei auf."
+  },
+  "Vérifiez les données et les sources signalées avant tout achat. Conservez le CSV gratuit.": {
+    "en": "Check the flagged data and sources before purchasing. Keep the free CSV.",
+    "de": "Prüfen Sie vor dem Kauf die markierten Daten und Quellen. Bewahren Sie die kostenlose CSV-Datei auf."
   },
   "Périmètre géographique à confirmer.": {
     "en": "Geographical boundary to confirm.",
@@ -1050,9 +1066,9 @@ export const DIAGNOSTIC_COPY:Record<string,{en:string;de:string}>={
     "en": "RTE 2025 electricity review",
     "de": "RTE-Strombilanz 2025"
   },
-  ". Cette moyenne annuelle de consommation tient compte des échanges d’électricité avec les autres pays. Le bilan RTE couvre la France métropolitaine, Corse incluse ; l’adéquation exacte de cet indicateur au périmètre continental du diagnostic reste à confirmer. Sa méthode diffère des facteurs ADEME historiques : une variation des émissions ne prouve pas une économie d’énergie. Son usage dans le rapport payant reste à valider.": {
-    "en": ". This annual consumption average includes electricity exchanges with other countries. RTE covers metropolitan France including Corsica; its fit with the mainland-only diagnostic remains to be confirmed. Its method differs from historical ADEME factors: a change in emissions does not prove energy savings. Use in paid reports remains under review.",
-    "de": ". Der Jahresverbrauchsmittelwert berücksichtigt Stromhandel mit anderen Ländern. RTE erfasst das französische Mutterland einschließlich Korsika; die Eignung für das Festland bleibt zu bestätigen. Die Methode unterscheidet sich von historischen ADEME-Faktoren: Eine Emissionsänderung belegt keine Energieeinsparung. Verwendung im kostenpflichtigen Bericht noch in Prüfung."
+  ". Cette moyenne annuelle de consommation tient compte des échanges d’électricité avec les autres pays. RTE inclut la Corse dans la consommation brute du bilan et l’exclut de sa série horaire continentale. Nous devons encore confirmer le périmètre de la moyenne annuelle. La méthode diffère de celle des facteurs ADEME historiques. Une variation des émissions ne prouve donc pas une économie d’énergie. Son usage dans le rapport payant reste à valider.": {
+    "en": ". This annual consumption average includes electricity exchanges with other countries. RTE includes Corsica in the gross consumption total and excludes it from its hourly mainland series. We still need to confirm the scope of the annual average. The method differs from that used for historical ADEME factors. A change in emissions alone does not prove energy savings. Use in paid reports remains under review.",
+    "de": ". Der Jahresverbrauchsmittelwert berücksichtigt Stromhandel mit anderen Ländern. RTE berücksichtigt Korsika beim Bruttostromverbrauch, aber nicht in der stündlichen Zeitreihe für das Festland. Der Geltungsbereich des Jahresmittels ist noch zu klären. Die Methode unterscheidet sich von derjenigen der früheren ADEME-Faktoren. Eine Emissionsänderung allein belegt keine Energieeinsparung. Verwendung im kostenpflichtigen Bericht noch in Prüfung."
   },
   "Résultat partiel · données renseignées uniquement": {
     "en": "Partial result · entered data only",

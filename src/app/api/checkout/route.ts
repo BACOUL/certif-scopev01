@@ -9,7 +9,8 @@ import {
 } from "@/lib/site-locales";
 import { isEuLocale, type EuLocale } from "@/lib/eu-locales-core";
 
-import { CarbonRequestError, MAX_ASSESSMENT_BYTES, recalculateOnServer } from "@/lib/carbon/server-calculation";
+import { CarbonRequestError, MAX_ASSESSMENT_BYTES } from "@/lib/carbon/server-calculation";
+import { reviewDeclarationOrder } from "@/lib/b3-order-review";
 
 import { isLocalReviewCheckoutRequest, localReviewCheckoutEnabled, LOCAL_REVIEW_IDENTITY } from "@/lib/local-review-checkout";
 import { hostedReviewLegacyTarget } from "@/lib/review-order-trial-state";
@@ -49,12 +50,15 @@ function reviewB3Checkout(body: Record<string, unknown>) {
       !body.assessment || typeof body.assessment !== "object" || Array.isArray(body.assessment)) {
     return NextResponse.json({ error: "INVALID_B3_REQUEST" }, { status: 400 });
   }
-  const { calculation, eligibility } = recalculateOnServer(JSON.stringify(body.assessment));
+  const { calculation, eligibility, orderScope } = reviewDeclarationOrder(JSON.stringify(body.assessment));
   if (calculation.assessment.locale !== "fr" || !/^\d{9}$/.test(calculation.assessment.identifier)) {
     return NextResponse.json({ error: "INVALID_B3_IDENTITY" }, { status: 400 });
   }
   if (eligibility.dataStatus !== "launch_candidate") {
     return NextResponse.json({ error: "B3_DATA_INCOMPLETE" }, { status: 422 });
+  }
+  if (orderScope !== "reference_matched") {
+    return NextResponse.json({ error: "B3_SCOPE_EXCLUDED", reason: orderScope }, { status: 422 });
   }
   // Release approval and durable order binding are not yet available.
   // Never create a legacy Stripe session for a B3 request.
@@ -109,7 +113,7 @@ async function legacyPOST(req: Request) {
       if (body.productVersion !== "b3-v2" || Object.keys(body).some(key => key !== "productVersion" && key !== "assessment") || !body.assessment || typeof body.assessment !== "object" || Array.isArray(body.assessment)) {
         return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 400});
       }
-      const {calculation, eligibility} = recalculateOnServer(JSON.stringify(body.assessment));
+      const {calculation, eligibility, orderScope} = reviewDeclarationOrder(JSON.stringify(body.assessment));
       const a = calculation.assessment;
       if (a.locale !== "fr" || Object.entries(LOCAL_REVIEW_IDENTITY).some(([key, value]) => a[key as keyof typeof LOCAL_REVIEW_IDENTITY] !== value)) {
         return NextResponse.json({error: "LOCAL_TEST_ONLY"}, {status: 400});
@@ -119,6 +123,8 @@ async function legacyPOST(req: Request) {
       }
       return NextResponse.json({
         mode: "local_review",
+        orderScope,
+        canPurchase: eligibility.canPurchase,
         amountCents: 8900,
         year: a.year,
         scope1T: calculation.report.scope1.value,

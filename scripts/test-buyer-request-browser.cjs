@@ -69,6 +69,7 @@ async function anonymousCsv(page) {
   await page.click(form + " [data-confirm-assessment]");
   await click(page, "Calculer ma simulation gratuite", form);
   await page.waitForSelector("[data-diagnostic-total]");
+  assert.match(await page.$eval("[data-order-scope=annual_rte_review]", el => el.innerText), /2025.*simulation.*CSV gratuit/);
   assert.match(await page.$eval("[data-diagnostic-total]", el => el.innerText), /0,240? tCO₂e/);
   assert.match(await page.$eval("[data-comparison-limit=method_change]", el => el.innerText), /méthode commune/);
   await page.click("[data-b3-comparisons] summary");
