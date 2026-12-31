@@ -17,6 +17,16 @@ export function hostedReviewWebhookOrigin(env:NodeJS.ProcessEnv=process.env):str
   return "https://"+host;
 }
 
+// Visibility only. Every POST still verifies the actual code and origin.
+export function canReviewOrder(env:NodeJS.ProcessEnv=process.env,now=Date.now()):boolean{
+ const primary=env.CS_REVIEW_ORDER_TRIAL_CODE;
+ const second=env.CS_REVIEW_ORDER_TRIAL_SECOND_CODE;
+ const valid=/^[a-f0-9]{64}$/;
+ return Boolean(reviewOrderTrialOrigin(env,now)&&hostedReviewWebhookOrigin(env)&&
+   env.STRIPE_REVIEW_WEBHOOK_SECRET&&primary&&valid.test(primary)&&
+   (second===undefined||(second!==primary&&valid.test(second))));
+}
+
 /** Exercise the original public API URLs in the isolated review project.
  * The rewrite target still verifies the private code or raw Stripe signature.
  * Never enable the historical payment or credit handlers during this trial. */

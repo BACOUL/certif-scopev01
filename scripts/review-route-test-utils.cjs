@@ -12,7 +12,7 @@ module.exports=function routes(fetch=()=>{throw Error("Unexpected request");}){
       compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
     const resolve=n=>n==="server-only"?{}:n.startsWith("@/")?load(n.slice(2)):
       n.startsWith(".")?load(path.posix.join(path.posix.dirname(name),n)):require(n);
-    vm.runInNewContext(source,{module:box,exports:box.exports,require:resolve,URL,URLSearchParams,Buffer,Request,Response,
+    vm.runInNewContext(source,{module:box,exports:box.exports,require:resolve,URL,URLSearchParams,Buffer,Request,Response,Headers,
       TextDecoder,Intl,Date,AbortSignal,fetch,process:{env}});
     cache.set(name,box.exports);
     return box.exports;

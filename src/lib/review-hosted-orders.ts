@@ -22,7 +22,7 @@ const operations = new Map([
 ]);
 
 // Kept separate from the health-only token and any service-role credential.
-export function createHostedReviewOrderQuery(env:NodeJS.ProcessEnv=process.env, request:typeof fetch=fetch):CheckoutQuery{
+export function createHostedReviewOrderQuery(env:NodeJS.ProcessEnv=process.env, request:typeof fetch=fetch){
   if(env.VERCEL_ENV!=="preview"||!env.VERCEL_URL)throw Error("REVIEW_PREVIEW_REQUIRED");
   requireReviewOrigin("https://"+env.VERCEL_URL);
   const registry=env.CS_REVIEW_REGISTRY_URL;
@@ -65,5 +65,13 @@ export function createHostedReviewOrderQuery(env:NodeJS.ProcessEnv=process.env, 
     if(row?.state!=="reserved")throw Error("RENDER_RESERVATION_INVALID");
     return async()=>{await call("release_render",[id,token]);};
   };
-  return query;
+  return Object.assign(query,{
+    async progress(id:string){
+      const [row]=await call("progress",[id]);
+      const state=row?.state;
+      if(state==="missing"||state==="waiting"||state==="confirmed"||
+         state==="preparing"||state==="ready"||state==="unavailable")return state;
+      throw Error("REVIEW_ORDER_PROGRESS_INVALID");
+    },
+  });
 }

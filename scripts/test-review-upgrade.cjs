@@ -51,6 +51,14 @@ async function exercise() {
     assert.deepEqual(await state(), before);
     assert.deepEqual(await rpc("report", old), bytes);
     assert.deepEqual(await rpc("confirmed", active), [{ id: active }]);
+    assert.deepEqual(await rpc("progress", old), [{ state: "ready" }]);
+    assert.deepEqual(await rpc("progress", active), [{ state: "confirmed" }]);
+    await db.exec("BEGIN");
+    await rows("UPDATE cs_v2.reports SET status='revoked' WHERE order_id=$1", [old]);
+    assert.deepEqual(await rpc("progress", old), [{ state: "unavailable" }]);
+    await db.exec("ROLLBACK");
+    assert.deepEqual(await state(), before);
+    console.log("PASS state after migration: ready, paid without PDF, unavailable on revocation, rollback unchanged");
     assert.deepEqual(await rpc("claim", old, sent), []);
     console.log("PASS repeat upgrade from 487ce7c, old PDF identical, delivery sent once, paid order without PDF retained");
 

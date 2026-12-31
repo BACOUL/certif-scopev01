@@ -8,9 +8,12 @@ import HeaderFR from "@/components/fr/Header";
 import FooterFR from "@/components/fr/Footer";
 import ScrollToTop from "@/components/ScrollToTop";
 import { isEuLocale } from "@/lib/eu-locales-core";
+import { isReviewReturn } from "@/lib/review-return";
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // The floating shortcut can cover the invoice and retry buttons on narrow screens.
+  const showShortcut = !isReviewReturn(pathname);
   const firstSegment = pathname.split("/").filter(Boolean)[0] || "fr";
   const localizedEuRoute = isEuLocale(firstSegment) ? firstSegment : null;
   const hasOwnLocalizedShell = Boolean(
@@ -27,7 +30,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     return (
       <>
         {children}
-        <ScrollToTop />
+        {showShortcut && <ScrollToTop />}
       </>
     );
   }
@@ -37,7 +40,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       <HeaderFR />
       <main className="pt-[88px] lg:pt-[110px]">{children}</main>
       <FooterFR />
-      <ScrollToTop />
+      {showShortcut && <ScrollToTop />}
     </>
   );
 }

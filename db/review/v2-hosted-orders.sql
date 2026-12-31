@@ -35,7 +35,7 @@ BEGIN
   argument_count := CASE operation
     WHEN 'pending' THEN 1 WHEN 'prepare' THEN 3 WHEN 'snapshot' THEN 1
     WHEN 'bind' THEN 2 WHEN 'paid' THEN 3 WHEN 'paid_snapshot' THEN 1
-    WHEN 'confirmed' THEN 1 WHEN 'reserve_render' THEN 3 WHEN 'release_render' THEN 2
+    WHEN 'confirmed' THEN 1 WHEN 'progress' THEN 1 WHEN 'reserve_render' THEN 3 WHEN 'release_render' THEN 2
     WHEN 'report' THEN 1 WHEN 'issue' THEN 10 WHEN 'claim' THEN 2
     WHEN 'finish' THEN 3 WHEN 'delivery' THEN 1 WHEN 'lookup' THEN 1 ELSE 0 END;
   IF argument_count=0 OR parameters IS NULL OR pg_catalog.cardinality(parameters)<>argument_count
@@ -76,6 +76,30 @@ BEGIN
           AND o.snapshot_sha256=p.snapshot_sha256 AND o.sku='single'
           AND o.amount_cents=8900 AND o.currency='eur'
       ) r;
+    WHEN 'progress' THEN
+      -- One consistent read, no payment lookup, render, lease or personal fields.
+      -- No receipt can simply mean the signed notification has not arrived yet.
+      SELECT pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('state',
+        CASE
+          WHEN p.checkout_session_id IS NULL THEN 'missing'
+          WHEN o.id IS NULL THEN 'waiting'
+          WHEN o.checkout_session_id IS DISTINCT FROM p.checkout_session_id
+            OR o.snapshot_sha256 IS DISTINCT FROM p.snapshot_sha256
+            OR o.sku<>'single' OR o.amount_cents<>8900 OR o.currency<>'eur' THEN 'unavailable'
+          WHEN r.order_id IS NOT NULL THEN
+            CASE WHEN r.status='valid' AND d.state IN ('sent','pending')
+              AND r.reference='CS-TEST-'||pg_catalog.upper(pg_catalog.left(o.id,24))
+              THEN 'ready' ELSE 'unavailable' END
+          WHEN c.expires_at>pg_catalog.clock_timestamp() THEN 'preparing'
+          ELSE 'confirmed'
+        END)) INTO result
+      FROM cs_v2.pending_checkout p
+      LEFT JOIN cs_v2.orders o ON o.id=p.id
+      LEFT JOIN cs_v2.reports r ON r.order_id=p.id
+      LEFT JOIN cs_v2.delivery d ON d.order_id=p.id
+      LEFT JOIN cs_v2.render_claim c ON c.order_id=p.id
+      WHERE p.id=parameters[1];
+      RETURN COALESCE(result,'[{"state":"missing"}]'::jsonb);
     WHEN 'reserve_render' THEN
       PERFORM 1 FROM cs_v2.orders o JOIN cs_v2.pending_checkout p ON p.id=o.id
         WHERE o.id=parameters[1] AND o.checkout_session_id=p.checkout_session_id

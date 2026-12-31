@@ -273,7 +273,7 @@ function checkReport(pages, csv, old, item) {
   assert.throws(() => verifySummary(old, pages[0]), assert.AssertionError);
 }
 
-async function run(out, trial = false) {
+async function run(out, trial = false, consume) {
   assert.ok(!fs.readdirSync(".").some(f => /^\.env($|\.)/.test(f)), "clean checkout required");
   const chromium = (await import("@sparticuz/chromium")).default;
   const browser = await puppeteer.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || await chromium.executablePath(),
@@ -310,15 +310,15 @@ async function run(out, trial = false) {
       assert.match(page.headers.get("x-robots-tag"), /noindex/);
       const html = await page.text();
       returnHtml = html;
-      for (const route of ["document", "facture", "relance", "autre"]) {
+      for (const route of ["document", "facture", "relance", "etat", "autre"]) {
         const path = "/fr/commande-test/" + route + "/";
-        if (route !== "autre") assert.ok(html.includes(path));
+        if (route !== "autre" && route !== "etat") assert.ok(html.includes(path));
         const res = await fetch(origin + path, { method: "POST", headers: { origin }, body: "code=bad" });
         assert.equal(res.status, 403);
         assert.match(res.headers.get("x-robots-tag"), /noindex/);
         assert.match(await res.text(), route === "autre" ? /Preview de consultation uniquement/ : /Accès refusé/);
       }
-      console.log("PASS actual Next proxy: document, invoice and retry reach origin check, unrelated POST remains blocked");
+      console.log("PASS actual Next proxy: document, invoice, status and retry reach origin check, unrelated POST remains blocked");
     }
     const first = await exercise(browser, origin, cases[0], out, trial);
     const second = await exercise(browser, origin, cases[1], out, trial);
@@ -328,7 +328,8 @@ async function run(out, trial = false) {
     if (trial) execFileSync(process.execPath, [path.join(__dirname, "test-review-hosted-webhook-http.cjs")], {
       stdio: "inherit", timeout: 90000, env: { PATH: process.env.PATH, CS_TRIAL_HTTP_LOCAL: origin },
     });
-    return trial ? [first, second].map(item => ({ ...item, returnHtml })) : [first, second];
+    const items = trial ? [first, second].map(item => ({ ...item, returnHtml })) : [first, second];
+    return consume ? await consume(items, origin) : items;
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
       const stopped = once(server, "exit");

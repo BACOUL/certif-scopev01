@@ -3,6 +3,7 @@ import {postgresReviewCheckoutStore, type CheckoutQuery, type sandboxInvoiceRead
 import {checkV2Payment, v2PriceCents} from "./review-payment-v2";
 import {createPostgresReportRegistry} from "./report-registry-postgres";
 import {lookupReport, matchesReportPdf} from "./report-verification-v2";
+import {reviewInvoiceTarget} from "./review-return";
 
 const headers={
   "Cache-Control":"private, no-store","X-Robots-Tag":"noindex, nofollow, noarchive",
@@ -30,11 +31,10 @@ export async function privateInvoice(query:CheckoutQuery,id:string,reader:Return
      bill.metadata?.product!=="certif-scope-v2"||bill.metadata?.sku!=="single"||
      bill.currency!=="eur"||bill.total!==price||bill.amount_paid!==price||
      bill.amount_remaining!==0||!bill.hosted_invoice_url)return pending();
-  const target=new URL(bill.hosted_invoice_url);
-  if(target.origin!=="https://invoice.stripe.com"||target.username||target.password||
-     !/^\/i\/acct_[A-Za-z0-9]+\/test_[A-Za-z0-9_-]+$/.test(target.pathname))return pending();
+  const target=reviewInvoiceTarget(bill.hosted_invoice_url);
+  if(!target)return pending();
   // 303 consumes the original POST locally. Never forward the operator code.
-  return new Response(null,{status:303,headers:{...headers,Location:target.href}});
+  return new Response(null,{status:303,headers:{...headers,Location:target}});
 }
 
 export async function readPrivateReport(query:CheckoutQuery,id:string){

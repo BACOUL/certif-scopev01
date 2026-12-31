@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { isReviewReturn, reviewReturnPaths } from "@/lib/review-return";
 import {
   paths,
   SITE_LOCALES,
@@ -25,6 +26,7 @@ export default function LanguageSwitcher({ locale }: { locale: EuLocale }) {
   const pathname = usePathname();
   const search = useSearchParams();
   const normalizedPath = `${pathname.replace(/\/$/, "") || ""}/`;
+  const privateReturn = isReviewReturn(normalizedPath);
   const coreLocale = isCoreLocale(locale) ? locale : null;
 
   const corePage: PageKey = coreLocale
@@ -48,6 +50,7 @@ export default function LanguageSwitcher({ locale }: { locale: EuLocale }) {
   const suffix = parameter && value ? `?${parameter}=${encodeURIComponent(value)}` : "";
 
   const destinationFor = (target: EuLocale) => {
+    if (privateReturn && isCoreLocale(target)) return reviewReturnPaths[target];
     // V2 verification is French-only for now. Never send its ID to legacy verification.
     if (normalizedPath === "/fr/verify/bilan/") return target === "fr" ? normalizedPath : `/${target}/`;
     if (isCoreLocale(target)) {
@@ -80,7 +83,7 @@ export default function LanguageSwitcher({ locale }: { locale: EuLocale }) {
         }}
         className="min-h-[42px] max-w-[150px] cursor-pointer rounded-xl border border-[#0B3A63]/15 bg-white px-3 py-2 pr-8 text-sm font-semibold text-[#0B3A63] shadow-sm outline-none transition hover:border-[#0B3A63]/30 focus:border-[#1FB6C1] focus:ring-2 focus:ring-[#1FB6C1]/20 sm:max-w-[180px]"
       >
-        {EU_LOCALES.map((target) => (
+        {EU_LOCALES.filter(target => !privateReturn || isCoreLocale(target)).map((target) => (
           <option key={target} value={target} lang={target}>
             {EU_LOCALE_LABELS[target]}
           </option>

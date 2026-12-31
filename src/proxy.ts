@@ -26,7 +26,7 @@ export function proxy(request: NextRequest) {
   const localCheckout = (path === "/api/checkout" || path === "/api/checkout/") && isLocalReviewCheckoutRequest(request);
   // Only this isolated synthetic form can pass; it also validates its own
   // origin, time window and private code before any Stripe or registry call.
-  const trialStart = request.method === "POST" && /^\/fr\/commande-test\/(?:demarrer|questionnaire|document|facture|relance)\/?$/.test(path) && reviewOrderTrialOrigin() !== null;
+  const trialStart = request.method === "POST" && /^\/fr\/commande-test\/(?:demarrer|questionnaire|document|facture|relance|etat)\/?$/.test(path) && reviewOrderTrialOrigin() !== null;
   const trialWebhook = request.method === "POST" && /^\/fr\/commande-test\/confirmation\/?$/.test(path) && hostedReviewWebhookOrigin() !== null;
   if (!legacyTarget && !localCheckout && !trialStart && !trialWebhook && (isApi || isPrivateFlow || !isReadOnlyMethod)) {
     return new NextResponse("Preview de consultation uniquement : paiement, API et donnees clients desactives.", {

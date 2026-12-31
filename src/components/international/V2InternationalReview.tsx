@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { RecoveryLink } from "@/components/review/RecoveryPage";
 import SupplierPreviewForm from "@/components/fr/SupplierPreviewForm";
 import { V2_METHOD_COPY } from "@/lib/v2-international-method";
 import { V2_INTL_REVIEW, V2_LEGACY_CREDIT_NOTICE, V2_SPECIMEN_PATH, historicalVerifyPath, type InternationalReviewLocale } from "@/lib/v2-international-review";
@@ -24,6 +25,7 @@ export default function V2InternationalReview({ locale, diagnostic=false }: { lo
           <p id="features" className="mt-5 scroll-mt-24 text-lg leading-relaxed text-slate-700">{description}</p>
           <p id="cas-adaptes" role="status" className="mt-6 scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 text-slate-700">{availability}</p>
           {handoff && <p id="diagnostic-handoff" className="mt-4 text-sm leading-relaxed text-slate-700">{handoff}</p>}
+          {diagnostic && local && <RecoveryLink locale={locale} />}
           <div className="mt-6 flex flex-wrap gap-3">
             {diagnostic && local ? <a href={simulationHref} hrefLang={locale} aria-describedby="diagnostic-handoff" className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</a> : <Link href={simulationHref} hrefLang={local ? locale : "fr"} aria-describedby={handoff ? "diagnostic-handoff" : undefined} className="rounded-xl bg-[#0B3A63] px-5 py-3 font-semibold text-white">{simulation}</Link>}
             <a href={V2_SPECIMEN_PATH} hrefLang="fr" className="rounded-xl border border-[#0B3A63]/20 bg-white px-5 py-3 font-semibold text-[#0B3A63]">{specimen}</a>

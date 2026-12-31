@@ -130,7 +130,7 @@ async function prepareCreditCheck(load, sql, cases) {
   };
 }
 
-async function exercise(cases, out) {
+async function exercise(cases, out, local) {
   let db = new PGlite(), browser, renders = 0, sessionReads = 0, current;
   let paymentOffline = false, lostCommit = false, failedCleanup = false;
   const failedRenders = new Set(), rendering = Promise.withResolvers(), resume = Promise.withResolvers();
@@ -138,6 +138,16 @@ async function exercise(cases, out) {
   const waiting = Promise.withResolvers(), release = Promise.withResolvers();
   const { env, origin, load, post: send } = require("./review-route-test-utils.cjs")(transport);
   const post = (kind, code = current.code) => send(kind, code);
+  const activity = () => [sessions.size, sessionReads, renders, messages.size, attempts.length];
+  async function progress(state) {
+    const before = activity();
+    const response = await post("etat");
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.match(response.headers.get("x-robots-tag"), /noindex/);
+    assert.deepEqual(await response.json(), { state });
+    assert.deepEqual(activity(), before);
+  }
   const unknownCode = random();
   Object.assign(env, {
     CS_REVIEW_ORDER_TRIAL_CODE: cases[0].code, CS_REVIEW_ORDER_TRIAL_SECOND_CODE: cases[1].code,
@@ -331,6 +341,8 @@ async function exercise(cases, out) {
       if (i === 0) {
         for (const bad of [current.code, "short"]) {
           env.CS_REVIEW_ORDER_TRIAL_SECOND_CODE = bad;
+          assert.equal(load("lib/review-order-trial-state").canReviewOrder(), false);
+          assert.equal((await post("etat")).status, 404);
           assert.equal((await begin()).status, 404);
         }
         env.CS_REVIEW_ORDER_TRIAL_SECOND_CODE = cases[1].code;
@@ -350,7 +362,10 @@ async function exercise(cases, out) {
       ]) assert.equal((await begin(bad)).status, status);
       assert.equal(sessions.size, i);
       assert.deepEqual(await counts(), [i, i, i, i, i]);
+      assert.equal(load("lib/review-order-trial-state").canReviewOrder(), true);
+      await progress("missing");
       assert.equal((await begin()).status, 303);
+      await progress("waiting");
       assert.equal((await begin()).headers.get("location"), current.session.url);
       assert.equal((await begin(change(cases[1-i].formBody, "code", current.code))).status, 409);
       assert.equal(sessions.size, i + 1);
@@ -363,6 +378,7 @@ async function exercise(cases, out) {
       current.session.amount_total = 8899;
       if (i === 0) assert.equal(await confirm(), 400);
       assert.equal((await post("document")).status, 409);
+      await progress("waiting");
       current.session.amount_total = 8900;
       assert.deepEqual(await counts(), [i + 1, i + 1, i, i, i]);
       // Payment is persisted but conversion fails before a single byte is stored.
@@ -379,6 +395,7 @@ async function exercise(cases, out) {
       paymentOffline = true;
       await restart();
       assert.deepEqual(await paidRows(), receipt);
+      await progress(i === 0 ? "confirmed" : "preparing");
       assert.equal((await post("relance")).status, 409);
       if (i === 0) {
         // The second conversion commits, then the RPC response is lost.
@@ -411,10 +428,12 @@ async function exercise(cases, out) {
         const [abandoned] = await claims();
         await pendingRender();
         await sql("UPDATE cs_v2.render_claim SET expires_at=clock_timestamp()-interval '1 second' WHERE order_id=$1", [current.id]);
+        await progress("confirmed");
         const first = download();
         try {
           await Promise.race([rendering.promise, first.then(() => { throw Error("Premature download"); })]);
           const [owner] = await claims();
+          await progress("preparing");
           assert.notEqual(owner.token, abandoned.token);
           const [late] = await sql("SELECT public.cs_review_orders('release_render',$1) AS reply", [[current.id, abandoned.token]]);
           assert.deepEqual(late.reply, [{ changed: false }]);
@@ -428,6 +447,7 @@ async function exercise(cases, out) {
         assert.equal(sessionReads, reads);
         console.log("PASS no webhook, abandoned lock restored, simulated expiry, overlapping withdrawals 409 / 200, retry 200 identical, no new payment read");
         assert.deepEqual(await delivery(), { state: "pending", attempts: 1 });
+        await progress("ready");
         assert.equal((await post("relance")).status, 409);
         assert.equal((await post("relance", unknownCode)).status, 403);
         env.CS_REVIEW_DELIVERY_MODE = "download";
@@ -519,6 +539,14 @@ async function exercise(cases, out) {
     await restart();
     for (const [i, item] of cases.entries()) {
       current = item;
+      await progress("ready");
+      assert.equal((await post("etat", unknownCode)).status, 403);
+      assert.equal((await post("etat", item.code + "&orderId=" + cases[1-i].id)).status, 403);
+      const before = activity();
+      await require("./test-review-return-browser.cjs")({ browser, local, load, origin, item, env, unknownCode });
+      // Only the two explicit invoice requests read a checkout session.
+      before[1] += 2;
+      assert.deepEqual(activity(), before);
       assert.equal((await post("document", unknownCode)).status, 403);
       assert.equal((await post("facture", unknownCode)).status, 403);
       assert.ok((await download()).equals(item.pdf));
@@ -542,6 +570,6 @@ async function exercise(cases, out) {
 if (require.main === module) {
   const out = process.argv[2] ? path.resolve(process.argv[2]) : fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-recovery-"));
   if (process.argv[2]) fs.mkdirSync(out);
-  run(out, true).then(cases => exercise(cases, out)).catch(e => { console.error(e); process.exitCode = 1; })
+  run(out, true, (cases, local) => exercise(cases, out, local)).catch(e => { console.error(e); process.exitCode = 1; })
     .finally(() => { if (!process.argv[2]) fs.rmSync(out, { recursive: true, force: true }); });
 }
