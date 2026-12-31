@@ -1,12 +1,23 @@
 -- Dedicated synthetic Stripe sandbox only. Orders are not exposed to the site.
+-- Reapply on an existing review DB while the trial is closed. Keep the token,
+-- orders and issued files. The hosted app and RPC must be upgraded together.
 BEGIN;
-CREATE TABLE cs_v2.hosted_order_access (
+CREATE TABLE IF NOT EXISTS cs_v2.hosted_order_access (
   singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
   token_sha256 text NOT NULL CHECK (token_sha256 ~ '^[0-9a-f]{64}$')
 );
 REVOKE ALL ON cs_v2.hosted_order_access FROM PUBLIC, anon, authenticated;
 
-CREATE FUNCTION public.cs_review_orders(operation text, parameters text[])
+-- One short reservation across workers. Never hold a transaction during a
+-- network render. The fresh QR token fences stale workers at commit.
+CREATE TABLE IF NOT EXISTS cs_v2.render_claim (
+  order_id text PRIMARY KEY REFERENCES cs_v2.orders(id),
+  token text NOT NULL CHECK (token ~ '^[a-f0-9]{48}$'),
+  expires_at timestamptz NOT NULL
+);
+REVOKE ALL ON cs_v2.render_claim FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.cs_review_orders(operation text, parameters text[])
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $orders$
@@ -24,6 +35,7 @@ BEGIN
   argument_count := CASE operation
     WHEN 'pending' THEN 1 WHEN 'prepare' THEN 3 WHEN 'snapshot' THEN 1
     WHEN 'bind' THEN 2 WHEN 'paid' THEN 3 WHEN 'paid_snapshot' THEN 1
+    WHEN 'confirmed' THEN 1 WHEN 'reserve_render' THEN 3 WHEN 'release_render' THEN 2
     WHEN 'report' THEN 1 WHEN 'issue' THEN 10 WHEN 'claim' THEN 2
     WHEN 'finish' THEN 3 WHEN 'delivery' THEN 1 WHEN 'lookup' THEN 1 ELSE 0 END;
   IF argument_count=0 OR parameters IS NULL OR pg_catalog.cardinality(parameters)<>argument_count
@@ -57,6 +69,34 @@ BEGIN
         cs_v2.record_test_payment(parameters[1],parameters[2],parameters[3])));
     WHEN 'paid_snapshot' THEN
       SELECT pg_catalog.jsonb_agg(r) INTO result FROM cs_v2.read_paid_test_snapshot(parameters[1]) r;
+    WHEN 'confirmed' THEN
+      SELECT pg_catalog.jsonb_agg(r) INTO result FROM (
+        SELECT o.id FROM cs_v2.orders o JOIN cs_v2.pending_checkout p ON p.id=o.id
+        WHERE o.id=parameters[1] AND o.checkout_session_id=p.checkout_session_id
+          AND o.snapshot_sha256=p.snapshot_sha256 AND o.sku='single'
+          AND o.amount_cents=8900 AND o.currency='eur'
+      ) r;
+    WHEN 'reserve_render' THEN
+      PERFORM 1 FROM cs_v2.orders o JOIN cs_v2.pending_checkout p ON p.id=o.id
+        WHERE o.id=parameters[1] AND o.checkout_session_id=p.checkout_session_id
+          AND o.snapshot_sha256=p.snapshot_sha256 AND o.snapshot_sha256=parameters[2]
+          AND o.sku='single' AND o.amount_cents=8900 AND o.currency='eur'
+        FOR UPDATE OF o;
+      IF NOT FOUND OR parameters[3] !~ '^[a-f0-9]{48}$' THEN
+        RAISE EXCEPTION 'ORDER_OR_SNAPSHOT_INVALID';
+      END IF;
+      IF EXISTS (SELECT 1 FROM cs_v2.reports WHERE order_id=parameters[1]) THEN
+        RETURN '[{"state":"issued"}]'::jsonb;
+      END IF;
+      INSERT INTO cs_v2.render_claim AS c(order_id,token,expires_at)
+        VALUES(parameters[1],parameters[3],pg_catalog.clock_timestamp()+interval '90 seconds')
+        ON CONFLICT (order_id) DO UPDATE SET token=excluded.token,expires_at=excluded.expires_at
+        WHERE c.expires_at<=pg_catalog.clock_timestamp();
+      IF NOT FOUND THEN RETURN '[{"state":"busy"}]'::jsonb; END IF;
+      RETURN '[{"state":"reserved"}]'::jsonb;
+    WHEN 'release_render' THEN
+      DELETE FROM cs_v2.render_claim WHERE order_id=parameters[1] AND token=parameters[2];
+      RETURN pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object('changed',FOUND));
     WHEN 'report' THEN
       SELECT pg_catalog.jsonb_agg(r) INTO result FROM (
         SELECT reference,token,pg_catalog.encode(pdf,'base64') AS pdf_base64,pdf_sha256
@@ -66,6 +106,12 @@ BEGIN
       IF pg_catalog.octet_length(parameters[10]) NOT BETWEEN 5000 AND 4194304
          OR parameters[6] <> '000000000' THEN
         RAISE EXCEPTION 'INVALID_REVIEW_PDF' USING ERRCODE='22023';
+      END IF;
+      PERFORM 1 FROM cs_v2.orders WHERE id=parameters[1] FOR UPDATE;
+      DELETE FROM cs_v2.render_claim
+        WHERE order_id=parameters[1] AND token=parameters[3] AND expires_at>pg_catalog.clock_timestamp();
+      IF NOT FOUND AND NOT EXISTS (SELECT 1 FROM cs_v2.reports WHERE order_id=parameters[1]) THEN
+        RAISE EXCEPTION 'RENDER_RESERVATION_REQUIRED';
       END IF;
       SELECT pg_catalog.jsonb_agg(r) INTO result FROM cs_v2.issue_test_report(
         parameters[1],parameters[2],parameters[3],parameters[4],parameters[5],parameters[6],

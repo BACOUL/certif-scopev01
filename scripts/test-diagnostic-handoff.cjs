@@ -303,11 +303,13 @@ async function run(out, trial = false) {
         if (url && output.includes("Ready in")) resolve(url[0]);
       });
     });
+    let returnHtml;
     if (trial) {
       const page = await fetch(origin + "/fr/retour-commande-test/");
       assert.equal(page.status, 200);
       assert.match(page.headers.get("x-robots-tag"), /noindex/);
       const html = await page.text();
+      returnHtml = html;
       for (const route of ["document", "facture", "relance", "autre"]) {
         const path = "/fr/commande-test/" + route + "/";
         if (route !== "autre") assert.ok(html.includes(path));
@@ -326,7 +328,7 @@ async function run(out, trial = false) {
     if (trial) execFileSync(process.execPath, [path.join(__dirname, "test-review-hosted-webhook-http.cjs")], {
       stdio: "inherit", timeout: 90000, env: { PATH: process.env.PATH, CS_TRIAL_HTTP_LOCAL: origin },
     });
-    return [first, second];
+    return trial ? [first, second].map(item => ({ ...item, returnHtml })) : [first, second];
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
       const stopped = once(server, "exit");

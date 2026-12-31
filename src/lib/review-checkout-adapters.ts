@@ -3,7 +3,15 @@ import type { ReviewCheckoutOrder, ReviewCheckoutStore, ReviewStripe } from "./r
 import type { ExpectedV2Order } from "./review-payment-v2";
 
 type Row=Record<string,unknown>;
-export type CheckoutQuery=(sql:string,params:readonly string[])=>Promise<readonly Row[]>;
+export type CheckoutQuery={
+ (sql:string,params:readonly string[]):Promise<readonly Row[]>;
+ // Hosted workers reserve the first render in the database. The direct
+ // single-process SQL fixture has no external rendering service.
+ reserveRender?:(id:string,digest:string,token:string)=>Promise<"busy"|"issued"|(()=>Promise<void>)>;
+};
+export const confirmedReviewSql="SELECT o.id FROM cs_v2.orders o JOIN cs_v2.pending_checkout p ON p.id=o.id "+
+ "WHERE o.id=$1 AND o.checkout_session_id=p.checkout_session_id AND o.snapshot_sha256=p.snapshot_sha256 "+
+ "AND o.sku='single' AND o.amount_cents=8900 AND o.currency='eur'";
 // Use a trusted dedicated database role. SQL is static and parameters bound.
 // This adapter targets only the test schema; no production activation.
 export function postgresReviewCheckoutStore(query:CheckoutQuery):ReviewCheckoutStore{

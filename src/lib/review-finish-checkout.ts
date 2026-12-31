@@ -1,5 +1,5 @@
 import "server-only";
-import { postgresReviewCheckoutStore, type CheckoutQuery } from "./review-checkout-adapters";
+import { confirmedReviewSql, postgresReviewCheckoutStore, type CheckoutQuery } from "./review-checkout-adapters";
 import { reconcileReviewPayment, type ReviewStripe } from "./review-checkout-v2";
 import { deliverReviewReport, postgresReviewDeliveryStore, type ReviewSender } from "./review-delivery-v2";
 import { issuePaidReviewReport } from "./review-fulfillment-v2";
@@ -48,12 +48,21 @@ export function createFictionalReviewCompletion(options:CompletionOptions&{sandb
  };
 }
 /** Private test recovery only, called after the operator code is validated.
- * Stripe is queried server-side using the sandbox SDK, not a forged event.
+ * A previously verified single payment survives a failed render. If there
+ * is no such receipt, only the server-side sandbox SDK can confirm payment.
  */
 export function createFictionalReviewRecovery(options:CompletionOptions,stripe:Pick<ReviewStripe,"getSession">){
  const store=postgresReviewCheckoutStore(options.query);
  const complete=createPaidCompletion(options);
  return async(orderId:string)=>{
+  if(!/^[a-f0-9]{48}$/.test(orderId))throw Error("INVALID_ORDER_ID");
+  const receipt=await options.query(confirmedReviewSql,[orderId]);
+  if(receipt.length){
+   if(receipt.length!==1||receipt[0].id!==orderId)throw Error("INVALID_PAYMENT_RECEIPT");
+   // Completion still reloads the immutable snapshot, checks its digest
+   // against the paid order and replays the calculation before issuance.
+   return complete(orderId);
+  }
   const payment=await reconcileReviewPayment(store,stripe,orderId);
   if(!payment.accepted)return payment;
   return complete(payment.orderId);

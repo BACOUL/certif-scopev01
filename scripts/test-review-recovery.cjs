@@ -13,6 +13,85 @@ const { run, checkReport } = require("./test-diagnostic-handoff.cjs");
 const random = () => crypto.randomBytes(32).toString("hex");
 const digest = data => crypto.createHash("sha256").update(data).digest("hex");
 
+// Exercise the actual server-rendered return form without scripts or any
+// external navigation. Pass its POST bytes to the private route in memory.
+async function withdrawInBrowser(browser, load, origin, item) {
+  const page = await browser.newPage();
+  const session = await page.createCDPSession();
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "cs-withdraw-"));
+  const local = "http://127.0.0.1:35874";
+  const done = Promise.withResolvers();
+  const actions = [];
+  try {
+    const width = item.item.width;
+    await page.setViewport({ width, height: 850, isMobile: width < 600, hasTouch: width < 600 });
+    await page.setJavaScriptEnabled(false);
+    await page.setRequestInterception(true);
+    page.on("request", async req => {
+      try {
+        if (req.url() === local + "/fr/retour-commande-test/" && req.method() === "GET")
+          return await req.respond({ status: 200, contentType: "text/html; charset=utf-8", body: item.returnHtml });
+        if (req.method() !== "POST") return await req.abort();
+        const action = new URL(req.url()).pathname;
+        const kind = actions.length === 0 ? "document" : "facture";
+        assert.equal(req.url(), local + "/fr/commande-test/" + kind + "/");
+        const body = req.postData();
+        assert.ok(body === "code=" + item.code);
+        const response = await load("app/fr/commande-test/" + kind + "/route").POST(new Request(origin + action, {
+          method: "POST", headers: { origin, "content-type": req.headers()["content-type"],
+            "content-length": String(Buffer.byteLength(body)) }, body,
+        }));
+        assert.match(response.headers.get("cache-control"), /no-store/);
+        actions.push(kind);
+        if (kind === "facture") {
+          assert.equal(response.status, 303);
+          assert.equal(response.headers.get("location"), item.bill.hosted_invoice_url);
+          // Verify the exact destination but do not follow the link.
+          await req.respond({ status: 204 });
+          done.resolve();
+          return;
+        }
+        assert.equal(response.status, 200);
+        await req.respond({ status: 200, headers: Object.fromEntries(response.headers),
+          body: Buffer.from(await response.arrayBuffer()) });
+      } catch (error) {
+        done.reject(error);
+        await req.abort().catch(() => {});
+      }
+    });
+    await page.goto(local + "/fr/retour-commande-test/");
+    await session.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dir, eventsEnabled: true });
+    const saved = Promise.withResolvers();
+    session.on("Browser.downloadProgress", ({ state }) => {
+      if (state === "completed") saved.resolve();
+      if (state === "canceled") saved.reject(Error("Private PDF cancelled"));
+    });
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(Error("Return form timeout")), 12000).unref());
+    await page.focus("#cs-download-code");
+    await page.keyboard.sendCharacter(item.code);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await Promise.race([saved.promise, done.promise, timeout]);
+    const files = fs.readdirSync(dir);
+    assert.equal(files.length, 1);
+    assert.equal(files[0], "CS-TEST-" + item.id.slice(0, 24).toUpperCase() + ".pdf");
+    const pdf = fs.readFileSync(path.join(dir, files[0]));
+    assert.ok(pdf.equals(item.pdf));
+    await page.focus("#cs-download-code");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await Promise.race([done.promise, timeout]);
+    assert.deepEqual(actions, ["document", "facture"]);
+    console.log("PASS", width, "px, return form keyboard, downloaded PDF identical, invoice target checked without navigation");
+    return pdf;
+  } finally {
+    await session.detach();
+    await page.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // Exercise a separate pack-5 ledger in the same backup. No historical key or real customer.
 async function prepareCreditCheck(load, sql, cases) {
   const { prepareTestPack, recordTestPackPayment, redeemFictionalPackCredit } = load("lib/review-packs-v2");
@@ -53,9 +132,11 @@ async function prepareCreditCheck(load, sql, cases) {
 
 async function exercise(cases, out) {
   let db = new PGlite(), browser, renders = 0, sessionReads = 0, current;
+  let paymentOffline = false, lostCommit = false, failedCleanup = false;
+  const failedRenders = new Set(), rendering = Promise.withResolvers(), resume = Promise.withResolvers();
   const attempts = [], messages = new Map(), sessions = new Map();
   const waiting = Promise.withResolvers(), release = Promise.withResolvers();
-  const { env, origin, load, cache, post: send } = require("./review-route-test-utils.cjs")(transport);
+  const { env, origin, load, post: send } = require("./review-route-test-utils.cjs")(transport);
   const post = (kind, code = current.code) => send(kind, code);
   const unknownCode = random();
   Object.assign(env, {
@@ -72,13 +153,37 @@ async function exercise(cases, out) {
     if (url === env.CS_REVIEW_REGISTRY_URL + "/rest/v1/rpc/cs_review_orders") {
       assert.equal(options.headers["x-cs-registry-orders"], env.CS_REVIEW_REGISTRY_ORDER_TOKEN);
       const { operation, parameters } = JSON.parse(options.body);
+      if (operation === "release_render" && current === cases[1]) {
+        failedCleanup = true;
+        return new Response(null, { status: 503 });
+      }
       try {
         const [row] = await sql("SELECT public.cs_review_orders($1,$2) AS result", [operation, parameters]);
+        if (operation === "issue" && current === cases[0] && !lostCommit) {
+          lostCommit = true;
+          return new Response(null, { status: 503 });
+        }
         return Response.json(row.result);
       } catch (error) {
         if (error.message !== "SNAPSHOT_CONFLICT") throw error;
         return Response.json({ message: error.message }, { status: 409 });
       }
+    }
+    if (url === "https://api.pdfshift.io/v3/convert/pdf") {
+      const request = JSON.parse(options.body);
+      assert.equal(request.sandbox, true);
+      assert.equal(request.format, "A4");
+      assert.equal(request.use_print, true);
+      assert.equal(options.headers["X-API-Key"], undefined);
+      if (!failedRenders.has(current.id)) {
+        failedRenders.add(current.id);
+        return new Response(null, { status: 503 });
+      }
+      if (current === cases[1]) {
+        rendering.resolve();
+        await resume.promise;
+      }
+      return new Response(await render(request.source), { headers: { "content-type": "application/pdf" } });
     }
     assert.equal(url, "https://api.resend.com/emails");
     const key = options.headers["Idempotency-Key"];
@@ -117,6 +222,7 @@ async function exercise(cases, out) {
     checkout: { sessions: {
       retrieve: async sid => {
         sessionReads++;
+        if (paymentOffline) throw Error("offline checkout provider");
         assert.equal(sid, current.session.id);
         return sessions.get(sid);
       },
@@ -148,7 +254,6 @@ async function exercise(cases, out) {
   const reader = adapters.sandboxInvoiceReader("sk_test_fixture", () => sdk);
   adapters.createSandboxStripeGateway = () => gateway;
   adapters.sandboxInvoiceReader = () => reader;
-  cache.set("lib/review-pdfshift", { renderReviewPdfWithPdfShift: render });
   const query = load("lib/review-hosted-orders").createHostedReviewOrderQuery();
   // Replay the unmodified browser POST at the isolated origin in memory.
   // Only service adapters are simulated. The route chooses the assessment.
@@ -190,6 +295,18 @@ async function exercise(cases, out) {
     return Buffer.from(await response.arrayBuffer());
   }
   const delivery = async () => (await sql("SELECT state,attempts FROM cs_v2.delivery WHERE order_id=$1", [current.id]))[0];
+  const claims = () => sql("SELECT token FROM cs_v2.render_claim WHERE order_id=$1", [current.id]);
+  async function pendingRender(status = 409) {
+    const response = await post("document");
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("retry-after"), "90");
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.match(response.headers.get("x-robots-tag"), /noindex/);
+    const text = await response.text();
+    assert.match(text, status === 409 ? /en préparation/ : /temporairement indisponible/);
+    assert.match(text, /même code.*sans repayer/);
+    assert.ok(!text.includes(current.code) && !text.includes(current.id));
+  }
   const counts = async () => {
     const rows = [];
     for (const table of ["checkout_snapshot", "pending_checkout", "orders", "reports", "delivery"])
@@ -200,6 +317,8 @@ async function exercise(cases, out) {
     await db.exec("CREATE ROLE anon; CREATE ROLE authenticated;");
     for (const name of ["registry", "checkout", "delivery", "hosted-orders"])
       await db.exec(fs.readFileSync("db/review/v2-" + name + ".sql", "utf8"));
+    await db.exec("BEGIN;\n" + fs.readFileSync("db/review/check-hosted-orders.sql", "utf8") + "\nROLLBACK;");
+    console.log("PASS restricted SQL role, unpaid and wrong snapshot denied, foreign release and issue denied");
     await sql("INSERT INTO cs_v2.hosted_order_access(token_sha256) VALUES ($1)", [digest(env.CS_REVIEW_REGISTRY_ORDER_TOKEN)]);
     await setHeaders();
     const chromium = (await import("@sparticuz/chromium")).default;
@@ -246,7 +365,32 @@ async function exercise(cases, out) {
       assert.equal((await post("document")).status, 409);
       current.session.amount_total = 8900;
       assert.deepEqual(await counts(), [i + 1, i + 1, i, i, i]);
+      // Payment is persisted but conversion fails before a single byte is stored.
+      if (i === 0) assert.equal(await confirm(), 503);
+      else await pendingRender(503);
+      assert.equal(failedRenders.size, i + 1);
+      assert.deepEqual(await counts(), [i + 1, i + 1, i + 1, i, i]);
+      assert.equal(messages.size, i);
+      assert.equal((await claims()).length, i);
+      const paidRows = () => sql("SELECT id,paid_at,amount_cents FROM cs_v2.orders WHERE id=$1", [current.id]);
+      const receipt = await paidRows();
+      assert.equal(receipt[0].amount_cents, 8900);
+      const reads = sessionReads;
+      paymentOffline = true;
+      await restart();
+      assert.deepEqual(await paidRows(), receipt);
+      assert.equal((await post("relance")).status, 409);
       if (i === 0) {
+        // The second conversion commits, then the RPC response is lost.
+        assert.equal(await confirm(), 503);
+        assert.ok(lostCommit);
+        assert.deepEqual(await counts(), [1, 1, 1, 1, 1]);
+        assert.deepEqual(await delivery(), { state: "pending", attempts: 0 });
+        assert.equal(attempts.length, 0);
+        await restart();
+        const [preserved] = await sql("SELECT pdf_sha256 FROM cs_v2.reports WHERE order_id=$1", [current.id]);
+        assert.equal(renders, 1);
+        console.log("PASS signed payment, render outage, restored receipt, lost commit response, restored unsent PDF");
         // Signed event with no browser return. Hold the delivery acknowledgment open.
         const first = confirm();
         try {
@@ -258,11 +402,31 @@ async function exercise(cases, out) {
           const [a, b] = await Promise.all([download(), download()]);
           assert.equal(sessionReads, before);
           assert.ok(a.equals(b));
+          assert.equal(digest(a), preserved.pdf_sha256);
           current.pdf = a;
         } finally { release.resolve(); assert.equal(await first, 204); }
       } else {
         // No webhook ever arrives for this order, even after the database restarts.
-        current.pdf = await download();
+        assert.ok(failedCleanup);
+        const [abandoned] = await claims();
+        await pendingRender();
+        await sql("UPDATE cs_v2.render_claim SET expires_at=clock_timestamp()-interval '1 second' WHERE order_id=$1", [current.id]);
+        const first = download();
+        try {
+          await Promise.race([rendering.promise, first.then(() => { throw Error("Premature download"); })]);
+          const [owner] = await claims();
+          assert.notEqual(owner.token, abandoned.token);
+          const [late] = await sql("SELECT public.cs_review_orders('release_render',$1) AS reply", [[current.id, abandoned.token]]);
+          assert.deepEqual(late.reply, [{ changed: false }]);
+          await pendingRender();
+          assert.deepEqual(await claims(), [owner]);
+          assert.deepEqual(await counts(), [2, 2, 2, 1, 1]);
+          assert.equal(messages.size, 1);
+        } finally { resume.resolve(); current.pdf = await first; }
+        assert.ok((await download()).equals(current.pdf));
+        assert.equal(renders, 2);
+        assert.equal(sessionReads, reads);
+        console.log("PASS no webhook, abandoned lock restored, simulated expiry, overlapping withdrawals 409 / 200, retry 200 identical, no new payment read");
         assert.deepEqual(await delivery(), { state: "pending", attempts: 1 });
         assert.equal((await post("relance")).status, 409);
         assert.equal((await post("relance", unknownCode)).status, 403);
@@ -297,6 +461,10 @@ async function exercise(cases, out) {
         assert.deepEqual([sessionReads, renders, sessions.size], before.slice(0, 3));
         console.log("PASS no webhook, lost mail ack, cold restore pending, retry caps, revoked PDF, no new payment lookup or render");
       }
+      assert.equal(sessionReads, reads);
+      assert.deepEqual(await paidRows(), receipt);
+      assert.deepEqual(await claims(), []);
+      paymentOffline = false;
       if (i === 0) assert.equal(await confirm(), 204);
       assert.match(await (await post("relance")).text(), /déjà traitée/);
       assert.deepEqual(await delivery(), { state: "sent", attempts: i + 1 });
@@ -317,7 +485,7 @@ async function exercise(cases, out) {
       assert.equal(current.assessment.identifier, "TEST-ONLY");
       assert.equal(load("lib/b3-preview-reporting").simulationCsv(paid.record.calculation), current.csv);
       const file = path.join(out, "issued-" + current.item.width + ".pdf");
-      fs.writeFileSync(file, current.pdf);
+      fs.writeFileSync(file, await withdrawInBrowser(browser, load, origin, current));
       const pages = execFileSync("pdftotext", ["-layout", file, "-"], { encoding: "utf8" }).split("\f").filter(s => s.trim());
       checkReport(pages, current.csv, current.old, current.item);
       assert.throws(() => verifySummary(cases[1-i].csv, pages[0]), assert.AssertionError);
@@ -368,7 +536,7 @@ async function exercise(cases, out) {
     await checkCredit();
     assert.deepEqual(await counts(), [4, 4, 3, 2, 2]);
     assert.deepEqual([sessions.size, renders, messages.size, attempts.length], [2, 2, 2, 3]);
-    console.log("PASS local database restored, 2 single purchases, 2 renders, 2 unique mock messages in 3 attempts, repeated events, no live services");
+    console.log("PASS 2 simulated paid orders, 2 failed and 2 successful conversions, 2 saved reports, 2 unique mock messages in 3 attempts, no live services");
   } finally { if (browser) await browser.close(); await db.close(); }
 }
 if (require.main === module) {

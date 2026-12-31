@@ -28,10 +28,31 @@ BEGIN
   IF public.cs_review_orders('prepare',ARRAY[order_id,body,digest]) <> '[{"changed":true}]' THEN RAISE EXCEPTION 'Prepare failed'; END IF;
   IF public.cs_review_orders('prepare',ARRAY[order_id,body,digest]) <> '[{"changed":false}]' THEN RAISE EXCEPTION 'Prepare retry failed'; END IF;
   IF public.cs_review_orders('paid_snapshot',ARRAY[order_id]) <> '[]' THEN RAISE EXCEPTION 'Unpaid snapshot read'; END IF;
+  IF public.cs_review_orders('confirmed',ARRAY[order_id]) <> '[]' THEN RAISE EXCEPTION 'Premature receipt'; END IF;
+  BEGIN
+    PERFORM public.cs_review_orders('reserve_render',ARRAY[order_id,digest,token]);
+    RAISE EXCEPTION 'Unpaid reservation accepted';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'ORDER_OR_SNAPSHOT_INVALID' THEN RAISE; END IF;
+  END;
   IF public.cs_review_orders('bind',ARRAY[order_id,session]) <> '[{"changed":true}]' THEN RAISE EXCEPTION 'Bind failed'; END IF;
   IF public.cs_review_orders('paid',ARRAY[order_id,session,digest]) <> '[{"changed":true}]' THEN RAISE EXCEPTION 'Payment record failed'; END IF;
   IF public.cs_review_orders('paid_snapshot',ARRAY[order_id])->0->>'body' IS DISTINCT FROM body THEN RAISE EXCEPTION 'Paid snapshot mismatch'; END IF;
+  IF public.cs_review_orders('confirmed',ARRAY[order_id])->0->>'id' IS DISTINCT FROM order_id THEN RAISE EXCEPTION 'Missing receipt'; END IF;
+  BEGIN
+    PERFORM public.cs_review_orders('reserve_render',ARRAY[order_id,repeat('0',64),token]);
+    RAISE EXCEPTION 'Mismatched snapshot accepted';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'ORDER_OR_SNAPSHOT_INVALID' THEN RAISE; END IF;
+  END;
+  IF public.cs_review_orders('reserve_render',ARRAY[order_id,digest,token]) <> '[{"state":"reserved"}]' THEN RAISE EXCEPTION 'Reservation failed'; END IF;
+  IF public.cs_review_orders('release_render',ARRAY[order_id,claim]) <> '[{"changed":false}]' THEN RAISE EXCEPTION 'Foreign release'; END IF;
+  IF public.cs_review_orders('reserve_render',ARRAY[order_id,digest,claim]) <> '[{"state":"busy"}]' THEN RAISE EXCEPTION 'Concurrent reservation'; END IF;
+  BEGIN
+    PERFORM public.cs_review_orders('issue',ARRAY[order_id,digest,claim,'CS-TEST-HOSTED-RPC','Entreprise fictive','000000000','2025-01-01','2025-12-31','2026-12-03',pdf]);
+    RAISE EXCEPTION 'Foreign issue accepted';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'RENDER_RESERVATION_REQUIRED' THEN RAISE; END IF;
+  END;
   IF public.cs_review_orders('issue',ARRAY[order_id,digest,token,'CS-TEST-HOSTED-RPC','Entreprise fictive','000000000','2025-01-01','2025-12-31','2026-12-03',pdf])->0->>'token' IS DISTINCT FROM token THEN RAISE EXCEPTION 'Issue failed'; END IF;
+  IF public.cs_review_orders('reserve_render',ARRAY[order_id,digest,claim]) <> '[{"state":"issued"}]' THEN RAISE EXCEPTION 'Duplicate render'; END IF;
   IF public.cs_review_orders('lookup',ARRAY[token])->0->>'reference' IS DISTINCT FROM 'CS-TEST-HOSTED-RPC' THEN RAISE EXCEPTION 'QR lookup failed'; END IF;
   IF public.cs_review_orders('lookup',ARRAY[repeat('f',48)]) <> '[]' THEN RAISE EXCEPTION 'Unknown QR lookup failed'; END IF;
   IF public.cs_review_orders('report',ARRAY[order_id])->0->>'pdf_base64' IS NULL THEN RAISE EXCEPTION 'PDF read failed'; END IF;

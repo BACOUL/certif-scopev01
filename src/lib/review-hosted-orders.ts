@@ -1,6 +1,6 @@
 import "server-only";
 import { Buffer } from "node:buffer";
-import type { CheckoutQuery } from "./review-checkout-adapters";
+import { confirmedReviewSql, type CheckoutQuery } from "./review-checkout-adapters";
 import { requireReviewOrigin } from "./review-origin";
 
 // The server transport accepts only the static statements already used by the
@@ -12,6 +12,7 @@ const operations = new Map([
   ["SELECT body,sha256 FROM cs_v2.checkout_snapshot WHERE order_id=$1","snapshot"],
   ["SELECT cs_v2.bind_test_checkout($1,$2) AS changed","bind"],
   ["SELECT cs_v2.record_test_payment($1,$2,$3) AS changed","paid"],
+  [confirmedReviewSql,"confirmed"],
   ["SELECT * FROM cs_v2.read_paid_test_snapshot($1)","paid_snapshot"],
   ["SELECT reference,token,pdf,pdf_sha256 FROM cs_v2.reports WHERE order_id=$1","report"],
   ["SELECT * FROM cs_v2.issue_test_report($1,$2,$3,$4,$5,$6,$7::date,$8::date,$9::date,decode($10,'hex'))","issue"],
@@ -28,9 +29,7 @@ export function createHostedReviewOrderQuery(env:NodeJS.ProcessEnv=process.env, 
   const key=env.CS_REVIEW_REGISTRY_PUBLISHABLE_KEY;
   const token=env.CS_REVIEW_REGISTRY_ORDER_TOKEN;
   if(registry!=="https://ruuyieypopvyxmmylsyy.supabase.co"||!key||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)||!token||!(/^[a-f0-9]{64}$/.test(token)))throw Error("REVIEW_ORDER_REGISTRY_CONFIG");
-  return async(sql,parameters)=>{
-    const operation=operations.get(sql);
-    if(!operation)throw Error("REVIEW_ORDER_OPERATION_NOT_ALLOWED");
+  const call=async(operation:string,parameters:readonly string[])=>{
     const response=await request(registry+"/rest/v1/rpc/cs_review_orders",{
       method:"POST",headers:{apikey:key,"x-cs-registry-orders":token,"content-type":"application/json"},
       body:JSON.stringify({operation,parameters}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(12000),
@@ -55,4 +54,16 @@ export function createHostedReviewOrderQuery(env:NodeJS.ProcessEnv=process.env, 
       return data;
     });
   };
+  const query:CheckoutQuery=async(sql,parameters)=>{
+    const operation=operations.get(sql);
+    if(!operation)throw Error("REVIEW_ORDER_OPERATION_NOT_ALLOWED");
+    return call(operation,parameters);
+  };
+  query.reserveRender=async(id,digest,token)=>{
+    const [row]=await call("reserve_render",[id,digest,token]);
+    if(row?.state==="issued"||row?.state==="busy")return row.state;
+    if(row?.state!=="reserved")throw Error("RENDER_RESERVATION_INVALID");
+    return async()=>{await call("release_render",[id,token]);};
+  };
+  return query;
 }

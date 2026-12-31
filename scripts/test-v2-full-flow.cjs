@@ -268,7 +268,7 @@ const {CATEGORIES}=load("carbon/factors"),{REVIEW_GEOGRAPHY}=load("carbon/period
    assert.equal(first.accepted,true);assert.equal(first.delivery,"sent");
    const second=await recovery(recoveryId);
    assert.equal(second.accepted,true);assert.equal(second.delivery,"already_sent");
-   assert.equal(recoveryReads,3);assert.equal(recoverySends,1);assert.equal(renders,before+1);
+   assert.equal(recoveryReads,2);assert.equal(recoverySends,1);assert.equal(renders,before+1);
    const report=await issuePaidReviewReport(query,providerRender,makeQr,recoveryId,logo,"2026-11-29",input.reviewOrigin);
    assert.equal(report.reference,first.reference);assert.deepEqual(report.pdf,recoveryMail.pdf);
    assert.equal(report.pdfSha256,pdfSha256(report.pdf));
