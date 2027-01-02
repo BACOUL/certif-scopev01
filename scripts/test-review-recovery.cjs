@@ -555,6 +555,28 @@ async function exercise(cases, out, local) {
       const otherPdf = Buffer.from(await other.arrayBuffer());
       assert.ok(otherPdf.equals(cases[1-i].pdf) && !otherPdf.equals(item.pdf));
       assert.equal((await post("document", item.code + "&orderId=" + cases[1-i].id)).status, 403);
+      // Same price on both orders. Isolate each mismatch after cold restore.
+      const original = item.bill, foreign = cases[1-i].bill;
+      const snapshot = activity();
+      const mismatches = [foreign, { ...original, customer: foreign.customer },
+        { ...original, metadata: foreign.metadata }, { ...original, amount_paid: 8899 },
+        { ...original, amount_remaining: 1 }, { ...original, status: "open" }];
+      try {
+        for (const bill of mismatches) {
+          item.bill = bill;
+          const denied = await post("facture");
+          assert.equal(denied.status, 409);
+          assert.equal(denied.headers.get("location"), null);
+          assert.match(denied.headers.get("cache-control"), /no-store/);
+          assert.ok(!(await denied.text()).includes(bill.hosted_invoice_url));
+        }
+      } finally {
+        item.bill = original;
+      }
+      assert.ok((await download()).equals(item.pdf));
+      snapshot[1] += mismatches.length;
+      assert.deepEqual(activity(), snapshot);
+      console.log("PASS six invoice mismatches after restart, unchanged PDF and no duplicate", i + 1);
       assert.equal((await post("facture")).headers.get("location"), item.bill.hosted_invoice_url);
       if (i === 0) assert.equal(await confirm(), 204);
       assert.equal((await post("relance")).status, 200);
